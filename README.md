@@ -9,7 +9,7 @@ uses that game's penguins, sea, sky, sounds and interface painter. See "Whose is
 
 ## Play
 
-Start `Packaged\Windows\Bellyache.exe`. If there is no such folder yet, run `Tools\package.ps1`.
+**[Download the game for Windows](https://github.com/BiscottiDev/bellyache/releases/latest)**, unpack it and start `Bellyache.exe`. Or build it yourself: see "Build it".
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
