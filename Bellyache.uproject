@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Category": "Games",
+	"Description": "A rage game about a penguin that never stands up.",
+	"DisableEnginePluginsByDefault": true,
+	"Modules": [
+		{ "Name": "Tip", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "TipEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "ProceduralMeshComponent", "Enabled": true },
+		{ "Name": "Cascade", "Enabled": true },
+		{ "Name": "ACLPlugin", "Enabled": true },
+		{ "Name": "TextureFormatOodle", "Enabled": true },
+		{ "Name": "WindowsDeviceProfileSelector", "Enabled": true },
+		{ "Name": "XInputDevice", "Enabled": true, "SupportedTargetPlatforms": [ "Win64" ] },
+		{ "Name": "OnlineSubsystem", "Enabled": true },
+		{ "Name": "OnlineSubsystemUtils", "Enabled": true }
+	],
+	"TargetPlatforms": [ "Windows" ]
+}

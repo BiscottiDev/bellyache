@@ -1,0 +1,12 @@
+# Made by the build, the tests and the packaging
+/Binaries/
+/Intermediate/
+/DerivedDataCache/
+/Saved/
+/Packaged/
+/Build/Windows/FileOpenOrder/
+*.log
+.vs/
+.vscode/
+*.sln
+*.slnx

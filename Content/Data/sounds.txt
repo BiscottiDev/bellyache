@@ -1,0 +1,207 @@
+; made by Art/python/soundlist.py: name bus volume pitch-variation range(metres, 0 = no place) loop files
+tool_0_loop world 0.165 0 26 1 tool_0_loop
+tool_0_start world 0.216 0.02 26 0 tool_0_start_1 tool_0_start_2
+tool_0_stop world 0.144 0.02 26 0 tool_0_stop_1 tool_0_stop_2
+tool_1_loop world 0.168 0 28 1 tool_1_loop
+tool_1_start world 0.152 0.02 28 0 tool_1_start_1 tool_1_start_2
+tool_1_stop world 0.157 0.02 28 0 tool_1_stop_1 tool_1_stop_2
+tool_2_loop world 0.225 0 30 1 tool_2_loop
+tool_2_start world 0.196 0.02 30 0 tool_2_start_1 tool_2_start_2
+tool_2_stop world 0.21 0.02 30 0 tool_2_stop_1 tool_2_stop_2
+tool_3_loop world 0.365 0 38 1 tool_3_loop
+tool_3_start world 0.313 0.02 38 0 tool_3_start_1 tool_3_start_2
+tool_3_stop world 0.225 0.02 38 0 tool_3_stop_1 tool_3_stop_2
+tool_4_loop world 0.269 0 34 1 tool_4_loop
+tool_4_start world 0.157 0.02 34 0 tool_4_start_1 tool_4_start_2
+tool_4_stop world 0.158 0.02 34 0 tool_4_stop_1 tool_4_stop_2
+tool_5_loop world 0.276 0 36 1 tool_5_loop
+tool_5_start world 0.159 0.02 36 0 tool_5_start_1 tool_5_start_2
+tool_5_stop world 0.16 0.02 36 0 tool_5_stop_1 tool_5_stop_2
+tool_6_loop world 0.331 0 42 1 tool_6_loop
+tool_6_start world 0.242 0.02 42 0 tool_6_start_1 tool_6_start_2
+tool_6_stop world 0.238 0.02 42 0 tool_6_stop_1 tool_6_stop_2
+steam_loop world 0.276 0 22 1 steam_loop
+surge_charge world 0.221 0 24 0 surge_charge
+surge_hold world 0.265 0 24 1 surge_hold
+surge_small world 0.278 0.05 45 0 surge_small_1 surge_small_2
+surge_medium world 0.379 0.05 60 0 surge_medium_1 surge_medium_2
+surge_big world 0.52 0.05 80 0 surge_big_1 surge_big_2
+tool_empty world 0.492 0.05 14 0 tool_empty_1 tool_empty_2 tool_empty_3
+tool_out world 0.28 0.05 12 0 tool_out_1 tool_out_2 tool_out_3
+tool_away world 0.27 0.05 12 0 tool_away_1 tool_away_2 tool_away_3
+chip world 0.567 0.12 18 0 chip_1 chip_2 chip_3 chip_4 chip_5 chip_6 chip_7 chip_8
+crumble world 0.251 0.1 28 0 crumble_1 crumble_2 crumble_3 crumble_4 crumble_5 crumble_6
+drip_low world 0.143 0.05 10 0 drip_low_1 drip_low_2 drip_low_3 drip_low_4 drip_low_5 drip_low_6
+drip world 0.224 0.05 10 0 drip_1 drip_2 drip_3 drip_4 drip_5 drip_6
+drip_high world 0.249 0.05 10 0 drip_high_1 drip_high_2 drip_high_3 drip_high_4 drip_high_5 drip_high_6
+fill_loop world 0.156 0 10 1 fill_loop
+full ui 0.233 0.02 0 0 full_1 full_2
+crack world 0.975 0.08 75 0 crack_1 crack_2 crack_3 crack_4 crack_5
+crack_far world 0.332 0.12 260 0 crack_far_1 crack_far_2 crack_far_3 crack_far_4 crack_far_5
+groan world 0.64 0.1 240 0 groan_1 groan_2 groan_3 groan_4 groan_5
+calve_small world 0.27 0.06 60 0 calve_small_1 calve_small_2 calve_small_3
+calve_medium world 0.539 0.06 130 0 calve_medium_1 calve_medium_2 calve_medium_3
+calve_huge world 0.973 0.06 400 0 calve_huge_1 calve_huge_2
+slab_splash world 0.649 0.06 260 0 slab_splash_1 slab_splash_2 slab_splash_3
+chunk_slide world 0.317 0.12 45 0 chunk_slide_1 chunk_slide_2 chunk_slide_3
+bell_low world 0.174 0.004 60 0 bell_low_1 bell_low_2
+bell_mid world 0.161 0.004 60 0 bell_mid_1 bell_mid_2
+bell_high world 0.162 0.004 60 0 bell_high_1 bell_high_2
+chord world 0.406 0 120 0 chord
+core_loop world 0.094 0 16 1 core_loop
+core world 0.656 0.02 60 0 core_1 core_2
+vent_warn world 0.198 0.05 40 0 vent_warn_1 vent_warn_2
+vent world 0.412 0.05 90 0 vent_1 vent_2
+vent_loop world 0.311 0 55 1 vent_loop
+ember world 0.338 0 90 0 ember
+loot world 0.277 0.03 25 0 loot_1 loot_2 loot_3
+step_ice world 0.274 0.07 20 0 step_ice_1 step_ice_2 step_ice_3 step_ice_4 step_ice_5 step_ice_6 step_ice_7 step_ice_8
+step_snow world 0.265 0.07 20 0 step_snow_1 step_snow_2 step_snow_3 step_snow_4 step_snow_5 step_snow_6 step_snow_7 step_snow_8
+step_wood world 0.34 0.06 20 0 step_wood_1 step_wood_2 step_wood_3 step_wood_4 step_wood_5 step_wood_6 step_wood_7 step_wood_8
+step_wet world 0.324 0.07 20 0 step_wet_1 step_wet_2 step_wet_3 step_wet_4 step_wet_5 step_wet_6 step_wet_7 step_wet_8
+jump world 0.151 0.07 16 0 jump_1 jump_2 jump_3 jump_4 jump_5
+land_soft world 0.266 0.07 20 0 land_soft_1 land_soft_2 land_soft_3 land_soft_4 land_soft_5
+land_hard world 0.53 0.06 35 0 land_hard_1 land_hard_2 land_hard_3 land_hard_4
+slide_start world 0.235 0.06 25 0 slide_start_1 slide_start_2 slide_start_3
+slide_loop world 0.197 0 26 1 slide_loop
+flop world 0.512 0.06 35 0 flop_1 flop_2 flop_3 flop_4
+swim world 0.137 0.08 20 0 swim_1 swim_2 swim_3 swim_4 swim_5 swim_6
+splash_small world 0.416 0.08 45 0 splash_small_1 splash_small_2 splash_small_3 splash_small_4 splash_small_5
+splash_big world 0.568 0.07 90 0 splash_big_1 splash_big_2 splash_big_3 splash_big_4
+dive world 0.207 0.05 30 0 dive_1 dive_2 dive_3
+leap world 0.268 0.06 40 0 leap_1 leap_2 leap_3
+shake world 0.222 0.06 22 0 shake_1 shake_2 shake_3
+whoosh world 0.148 0.1 14 0 whoosh_1 whoosh_2 whoosh_3 whoosh_4 whoosh_5
+slap_swing world 0.216 0.08 14 0 slap_swing_1 slap_swing_2 slap_swing_3 slap_swing_4
+slap world 0.661 0.07 30 0 slap_1 slap_2 slap_3 slap_4 slap_5
+squawk voice 0.274 0.05 70 0 squawk_1 squawk_2 squawk_3 squawk_4 squawk_5 squawk_6 squawk_7 squawk_8
+chirp_hello voice 0.134 0.05 25 0 chirp_hello_1 chirp_hello_2 chirp_hello_3
+chirp_yes voice 0.135 0.05 25 0 chirp_yes_1 chirp_yes_2 chirp_yes_3
+chirp_ask voice 0.104 0.05 25 0 chirp_ask_1 chirp_ask_2 chirp_ask_3
+chirp_sigh voice 0.106 0.05 25 0 chirp_sigh_1 chirp_sigh_2 chirp_sigh_3
+shiver voice 0.134 0.06 18 0 shiver_1 shiver_2 shiver_3
+throw world 0.272 0.07 18 0 throw_1 throw_2 throw_3
+splat world 0.521 0.07 30 0 splat_1 splat_2 splat_3
+eat voice 0.37 0.06 14 0 eat_1 eat_2 eat_3 eat_4
+fizz world 0.152 0.06 35 0 fizz_1 fizz_2
+boom world 0.668 0.06 170 0 boom_1 boom_2 boom_3
+jet_loop world 0.298 0 60 1 jet_loop
+jet_start world 0.206 0.04 60 0 jet_start_1 jet_start_2
+jet_stop world 0.214 0.04 60 0 jet_stop_1 jet_stop_2
+hook world 0.429 0.05 45 0 hook_1 hook_2 hook_3
+hook_bite world 0.924 0.07 70 0 hook_bite_1 hook_bite_2 hook_bite_3 hook_bite_4
+reel_loop world 0.367 0 30 1 reel_loop
+hook_release world 0.316 0.06 30 0 hook_release_1 hook_release_2 hook_release_3
+cannon_fuse world 0.26 0 20 1 cannon_fuse
+cannon world 0.81 0.04 260 0 cannon_1 cannon_2
+cannon_whoosh world 0.403 0.05 45 0 cannon_whoosh_1 cannon_whoosh_2
+zip world 0.45 0.05 30 0 zip_1 zip_2
+zip_loop world 0.214 0 35 1 zip_loop
+boing world 0.276 0.08 40 0 boing_1 boing_2 boing_3 boing_4
+creak world 0.175 0.12 30 0 creak_1 creak_2 creak_3 creak_4 creak_5 creak_6 creak_7
+sell_loop world 0.178 0 22 1 sell_loop
+sell_start world 0.201 0.05 22 0 sell_start_1 sell_start_2
+sell_stop world 0.204 0.05 22 0 sell_stop_1 sell_stop_2
+coin world 0.236 0.06 18 0 coin_1 coin_2 coin_3 coin_4 coin_5 coin_6 coin_7 coin_8
+sold world 0.602 0.03 30 0 sold_1 sold_2 sold_3
+bottle world 0.159 0.05 24 0 bottle_1 bottle_2 bottle_3 bottle_4
+pour world 0.225 0.03 30 0 pour_1 pour_2
+ship_bell world 0.398 0.01 120 0 ship_bell_1 ship_bell_2 ship_bell_3
+happy world 0.398 0 160 0 happy
+radio world 0.08 0.04 16 0 radio_1 radio_2 radio_3 radio_4 radio_5
+order ui 0.559 0.03 0 0 order_1 order_2 order_3
+special ui 0.197 0.03 0 0 special_1 special_2
+orderDone ui 0.586 0.02 0 0 order_done_1 order_done_2
+late ui 0.47 0.03 0 0 late_1 late_2
+sonar world 0.151 0 140 0 sonar
+blip world 0.182 0.03 160 0 blip_1 blip_2 blip_3 blip_4
+gadget world 0.48 0.05 45 0 gadget_1 gadget_2 gadget_3
+gadget_pack world 0.341 0.05 35 0 gadget_pack_1 gadget_pack_2 gadget_pack_3
+lamp_loop world 0.064 0 12 1 lamp_loop
+pump_loop world 0.265 0 26 1 pump_loop
+mole_loop world 0.364 0 70 1 mole_loop
+balloon world 0.111 0.12 11 0 balloon_1 balloon_2 balloon_3 balloon_4 balloon_5
+crew world 0.348 0.03 60 0 crew_1 crew_2
+rise world 0.701 0 700 0 rise
+quake_loop world 0.608 0 300 1 quake_loop
+heart world 0.393 0.02 400 0 heart_1 heart_2 heart_3 heart_4
+whale world 0.435 0.03 900 0 whale_1 whale_2 whale_3 whale_4 whale_5 whale_6 whale_7
+whale_ice world 0.142 0.03 500 0 whale_ice_1 whale_ice_2 whale_ice_3 whale_ice_4
+whale_break world 0.936 0 1200 0 whale_break
+meteor world 0.462 0.03 350 0 meteor_1 meteor_2
+impact world 0.844 0.05 350 0 impact_1 impact_2
+star world 0.206 0.03 30 0 star_1 star_2 star_3
+horn world 0.242 0 2500 0 horn
+gull world 0.056 0.08 300 0 gull_1 gull_2 gull_3 gull_4 gull_5 gull_6 gull_7
+seal world 0.208 0.07 120 0 seal_1 seal_2 seal_3 seal_4 seal_5 seal_6
+blow world 0.259 0.06 160 0 blow_1 blow_2 blow_3 blow_4
+fish_splash world 0.161 0.12 60 0 fish_splash_1 fish_splash_2 fish_splash_3 fish_splash_4 fish_splash_5
+thunder world 0.219 0.08 3000 0 thunder_1 thunder_2 thunder_3 thunder_4
+jelly_shimmer world 0.081 0.05 22 0 jelly_shimmer_1 jelly_shimmer_2 jelly_shimmer_3 jelly_shimmer_4
+weather_blizzard ambient 0.305 0 0 0 weather_blizzard
+weather_aurora ambient 0.1 0 0 0 weather_aurora
+weather_meteors ambient 0.186 0 0 0 weather_meteors
+weather_heatwave ambient 0.183 0 0 0 weather_heatwave
+amb_sea ambient 0.123 0 0 1 amb_sea
+amb_wind ambient 0.105 0 0 1 amb_wind
+amb_cave ambient 0.104 0 0 1 amb_cave
+amb_under ambient 0.193 0 0 1 amb_under
+amb_blizzard ambient 0.266 0 0 1 amb_blizzard
+amb_heat ambient 0.061 0 0 1 amb_heat
+amb_aurora ambient 0.049 0 0 1 amb_aurora
+amb_storm ambient 0.243 0 0 1 amb_storm
+hover ui 0.153 0.05 0 0 hover_1 hover_2 hover_3 hover_4 hover_5 hover_6
+click ui 0.388 0.04 0 0 click_1 click_2 click_3 click_4 click_5
+back ui 0.3 0.04 0 0 back_1 back_2 back_3
+nope ui 0.31 0.03 0 0 nope_1 nope_2 nope_3
+denied ui 0.406 0.03 0 0 denied_1 denied_2 denied_3
+tab ui 0.139 0.05 0 0 tab_1 tab_2 tab_3 tab_4
+slider ui 0.234 0.05 0 0 slider_1 slider_2 slider_3 slider_4 slider_5
+toggle_on ui 0.252 0.03 0 0 toggle_on_1 toggle_on_2
+toggle_off ui 0.236 0.03 0 0 toggle_off_1 toggle_off_2
+type ui 0.242 0.06 0 0 type_1 type_2 type_3 type_4 type_5 type_6 type_7 type_8
+count ui 0.252 0.05 0 0 count_1 count_2 count_3 count_4 count_5 count_6
+open ui 0.217 0.04 0 0 open_1 open_2 open_3
+close ui 0.204 0.04 0 0 close_1 close_2 close_3
+buy ui 0.364 0.01 0 0 buy_1 buy_2 buy_3 buy_4
+tool ui 0.232 0 0 0 tool
+chat ui 0.145 0.03 0 0 chat_1 chat_2 chat_3
+hint ui 0.05 0.02 0 0 hint_1 hint_2
+toast ui 0.126 0.05 0 0 toast_1 toast_2 toast_3 toast_4
+banner ui 0.193 0.02 0 0 banner_1 banner_2
+cards ui 0.171 0.03 0 0 cards_1 cards_2
+card_deal ui 0.25 0.05 0 0 card_deal_1 card_deal_2 card_deal_3 card_deal_4 card_deal_5
+card_hover ui 0.094 0.05 0 0 card_hover_1 card_hover_2 card_hover_3 card_hover_4
+card_flip ui 0.221 0.05 0 0 card_flip_1 card_flip_2 card_flip_3 card_flip_4
+shuffle ui 0.176 0.03 0 0 shuffle_1 shuffle_2
+perk ui 0.259 0 0 0 perk_1 perk_2
+perk_fancy ui 0.37 0 0 0 perk_fancy_1 perk_fancy_2
+perk_ridiculous ui 0.33 0 0 0 perk_ridiculous
+flake ui 0.129 0.02 0 0 flake_1 flake_2 flake_3
+learn ui 0.292 0 0 0 learn_1 learn_2 learn_3
+page ui 0.184 0.05 0 0 page_1 page_2 page_3 page_4 page_5
+recipe ui 0.127 0 0 0 recipe_1 recipe_2
+perfect ui 0.206 0 0 0 perfect
+relic ui 0.2 0 0 0 relic
+note ui 0.165 0 0 0 note_1 note_2
+crew_found ui 0.136 0 0 0 crew_found
+hat ui 0.203 0.02 0 0 hat_1 hat_2
+shutter ui 0.556 0 0 0 shutter_1 shutter_2
+voyage ui 0.135 0 0 0 voyage
+join ui 0.106 0 0 0 join_1 join_2
+leave ui 0.078 0 0 0 leave_1 leave_2
+invite ui 0.141 0 0 0 invite
+ping ui 0.135 0 0 0 ping_1 ping_2
+hype ui 0.16 0 0 0 hype_1 hype_2
+sail ui 0.275 0 0 0 sail
+swell_title swell 0.243 0 0 0 swell_title
+swell_first_rise swell 0.318 0 0 0 swell_first_rise
+swell_big_rise swell 0.35 0 0 0 swell_big_rise
+swell_golden swell 0.305 0 0 0 swell_golden
+swell_aurora swell 0.2 0 0 0 swell_aurora
+swell_deep_ice swell 0.255 0 0 0 swell_deep_ice
+swell_whale_near swell 0.305 0 0 0 swell_whale_near
+swell_whale_free swell 0.317 0 0 0 swell_whale_free
+swell_voyage swell 0.269 0 0 0 swell_voyage
+swell_credits swell 0.324 0 0 0 swell_credits
+layer swell 0.207 0 0 0 layer_1 layer_2 layer_3 layer_4 layer_5

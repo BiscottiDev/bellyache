@@ -1,0 +1,9 @@
+# name value(r,g,b,a)   the numbers every shader shares, set by the stage each frame
+SunDir     0.4,0.3,0.86,1        # towards the sun or moon, a: how much of it is up
+SunCol     1.0,0.93,0.82,1       # its light, ready to multiply with a colour
+AmbSky     0.36,0.50,0.72,1      # light from above for things without real lighting (steam, sparks, sprites)
+AmbGround  0.20,0.26,0.34,1      # light from below
+Berg       0,0,0,0               # where the field's corner stands in the world (cm), a: 1 when there is one
+Sea        0,0,0,0               # wave clock, swell, sea level offset, 1 when the camera is under water
+Weather    0,0,0,0               # snow on the ground, wetness, wind, heat
+Heart      0,0,0,0               # x: pulse of the thing in the ice, y: quake, z: glow of the deep, a: aurora

@@ -1,0 +1,674 @@
+; motions, see Source/Tip/Anim/TipClips.h for how to write them
+
+; ================================================================ voice
+clip squawk 0.55 layer=face in=0.03 out=0.12
+  0     jaw 0 +head.p 0 +neck.long 0
+  0.08  <jaw 34 <+head.p -16 <+neck.long 3 lid 1
+  0.30  jaw 24 +head.p -12 +neck.long 2
+  0.55  jaw 0 +head.p 0 +neck.long 0 lid 0.84
+
+; ================================================================ things that happen to it
+clip land_hard 1.05 layer=body in=0.02 out=0.25
+  0     w.lift 60 w.swing -10 +spine.p 0 +head.p 0 +root.z 0 jaw 0
+  0.09  <w.lift 96 <w.swing 12 <+spine.p 16 <+head.p 18 <+root.z -6 lid 0.15 tilt -10 <jaw 16
+  0.30  w.lift 74 w.swing 16 +spine.p 11 +head.p 9 +root.z -4 lid 0.25 jaw 6
+  0.46  +head.y 0 +head.r 0 lid 0.1
+  0.54  =+head.y 15 =+head.r -9 w.lift 48
+  0.62  =+head.y -14 =+head.r 9 +spine.p 4 +head.p 0 +root.z 0
+  0.70  =+head.y 10 =+head.r -6 jaw 0
+  0.79  =+head.y -6 =+head.r 4 w.lift 30 lid 1
+  0.90  +head.y 0 +head.r 0 w.swing 0 tilt 0
+  1.05  w.lift 22 +spine.p 0 lid 0.84
+
+; hit by a flipper: spins on the spot, arms flying
+clip knocked 0.95 layer=body in=0.02 out=0.25
+  0     root.y 0 plant 1 w.lift 40 w.swing 0 jaw 0 +root.z 0 +root.r 0
+  0.05  plant 0
+  0.10  <+root.z 12 <w.lift 118 <jaw 26 lid 1 pupil 0.2 tilt -14 +root.r -16
+  0.42  =root.y 330 +root.z 5 w.lift 104 +root.r 9
+  0.50  root.y 356 +root.z 0 plant 1 <+spine.p 14 !step
+  0.62  #root.y 0 w.lift 78 +spine.p 5 +spine.r -9 +root.r 0 jaw 8
+  0.76  +spine.r 6 w.lift 50 pupil 0.5
+  0.95  +spine.r 0 +spine.p 0 w.lift 22 jaw 0 lid 0.84 tilt 0
+
+; out of the water: a shake that starts at the beak and runs down to the tail
+clip shake_off 1.25 layer=body in=0.08 out=0.22
+  0     +head.r 0 +spine.r 0 +hip.r 0 +tail.y 0 w.lift 22 lid 0.72 +neck.long 0 +spine.p 0
+  0.16  +spine.p 9 +neck.long 3 lid 0.05 w.lift 34 !shake
+  0.22  =+head.r 24 =+head.y 10
+  0.30  =+head.r -26 =+head.y -10 =+spine.r 7
+  0.38  =+head.r 26 =+head.y 10 =+spine.r -10 =w.lift 62
+  0.46  =+head.r -25 =+head.y -9 =+spine.r 11 =+hip.r -5 =w.lift 38
+  0.54  =+head.r 20 =+head.y 7 =+spine.r -11 =+hip.r 7 =w.lift 66 =+tail.y 20
+  0.62  =+head.r -14 =+head.y -4 =+spine.r 9 =+hip.r -7 =w.lift 40 =+tail.y -26
+  0.70  =+head.r 8 =+head.y 0 =+spine.r -6 =+hip.r 6 =w.lift 56 =+tail.y 28
+  0.78  =+head.r -3 =+spine.r 3 =+hip.r -4 w.lift 32 =+tail.y -26
+  0.86  +head.r 0 +spine.r 0 +hip.r 2 =+tail.y 20 lid 0.2
+  0.95  +hip.r 0 =+tail.y -12 +spine.p 0 +neck.long 4 lid 1
+  1.10  +tail.y 0 +neck.long 0 w.lift 21
+  1.25  lid 0.84
+
+; ================================================================ handwork
+clip clipboard 3.2 loop layer=upper in=0.22 out=0.22
+  0     prop 1 look 0.25 wl.lift 8 wl.swing 66 wl.sweep 44 wl.elbow 24 wl.wrist 8 wl.twist 0 wr.lift 6 wr.swing 62 wr.sweep 30 wr.elbow 22 wr.wrist 8 +head.p 30 +head.y -9 +head.r 4 eye.y -4 lid 0.66 low 0.2 stow 1
+  0.25  =wr.swing 66 =wr.sweep 33
+  0.45  =wr.swing 61 =wr.sweep 34 eye.y -1
+  0.65  =wr.swing 66 =wr.sweep 36
+  0.85  =wr.swing 61 =wr.sweep 37 eye.y 3
+  1.05  =wr.swing 66 =wr.sweep 39 +head.y -4
+  1.30  wr.swing 63 wr.sweep 28 eye.y -4 +head.r 4
+  1.60  wr.swing 78 wr.sweep 24 +head.p 20 +head.r -7 lid 0.84
+  2.20  wr.swing 80 wr.sweep 25 +head.p 21 +head.r -8 jaw 0
+  2.30  <jaw 7
+  2.45  jaw 0
+  2.70  +head.p 30 +head.r 4 +head.y -9 lid 0.66
+  3.20  wr.swing 62 wr.sweep 30
+
+clip talk 1.6 loop layer=upper in=0.18 out=0.18
+  0     prop 2 wl.lift 6 wl.swing 116 wl.sweep 36 wl.elbow 26 wl.wrist 4 jaw 2 +head.r -7 +head.p 4 +head.y -6
+  0.12  jaw 15
+  0.24  jaw 4 +head.p 1
+  0.38  jaw 18
+  0.50  jaw 6
+  0.62  jaw 13 +head.p 5
+  0.78  jaw 1
+  0.98  jaw 1 +head.r -5
+  1.10  jaw 17 +head.p 0
+  1.26  jaw 5
+  1.38  jaw 12 +head.p 4
+  1.60  jaw 2 +head.r -7
+
+clip slap 0.62 layer=upper in=0.02 out=0.20
+  0     wr.lift 30 wr.swing 0 wr.sweep 0 wr.elbow 0 wr.wrist 0 +spine.y 0 +root.y 0 lid 0.84
+  0.06  <wr.lift 88 <wr.sweep -38 <wr.elbow -14 <+spine.y 26 lid 0.6 low 0.35 tilt 12
+  0.15  >wr.sweep 66 wr.lift 84 =wr.elbow 10 =wr.wrist -26 >+spine.y -30 +root.y -8 !slap
+  0.24  <wr.sweep 82 wr.lift 62 wr.wrist 16 +spine.y -34 jaw 10
+  0.42  wr.sweep 40 wr.lift 36 wr.elbow 8 +spine.y -10 jaw 0
+  0.62  wr.sweep 0 wr.lift 21 wr.elbow 7 wr.wrist 5 +spine.y 0 +root.y 0 low 0.1 lid 0.84 tilt 0
+
+clip throw 0.70 layer=upper in=0.03 out=0.22
+  0     prop 7 wr.lift 20 wr.swing 0 wr.sweep 0 +spine.p 0 +spine.y 0 +root.p 0
+  0.13  <wr.swing 196 wr.lift 14 <+spine.p -14 <+spine.y 18 wl.swing 48 wl.lift 24 +head.p 8 wr.elbow -16 lid 0.6 tilt 8
+  0.24  >wr.swing 74 =wr.elbow 14 >+spine.p 20 >+spine.y -16 wl.swing -18 !throw
+  0.25  #prop 0
+  0.34  <wr.swing 22 +spine.p 24 +spine.y -20 +head.p -14
+  0.52  wr.swing 10 +spine.p 6 +spine.y -4 wr.elbow 8 +head.p 0
+  0.70  wr.swing 0 wr.lift 21 +spine.p 0 +spine.y 0 wl.swing 0 wl.lift 21 lid 0.84 tilt 0
+
+clip hook 0.55 layer=upper in=0.02 out=0.22
+  0     wl.swing 40 wl.lift 14 wl.sweep 0 +spine.y 0 +spine.p 0
+  0.05  <wl.swing 96 wl.lift 4 wl.sweep 6 wl.elbow 0 wl.wrist 0 +spine.y 14 !hook
+  0.12  <wl.swing 122 +spine.p -10 +head.p 4 lid 0.6
+  0.28  wl.swing 98 +spine.p -2
+  0.55  wl.swing 0 wl.lift 21 +spine.y 0 +spine.p 0 +head.p 0 lid 0.84
+
+; kneels down, puts it there, pats it twice
+clip place 1.15 layer=body in=0.06 out=0.24
+  0     +root.z 0 +root.p 0 w.swing 30 w.sweep 10 w.lift 12 +head.p 0
+  0.16  +root.z -9 +root.p 26 w.swing 58 w.sweep 24 w.elbow 16 +head.p 12
+  0.30  <+root.z -13 <+root.p 36 w.swing 46 !place
+  0.42  +root.z -11 +root.p 33 wr.swing 74 wl.swing 40
+  0.50  >wr.swing 50 !pat
+  0.60  <wr.swing 76
+  0.68  >wr.swing 50 !pat
+  0.80  +root.z -5 +root.p 14 w.swing 26 w.sweep 6 +head.p 4
+  1.15  +root.z 0 +root.p 0 w.swing 0 w.sweep 0 w.elbow 7 w.lift 21 +head.p 0
+
+clip pickup 0.75 layer=body in=0.05 out=0.24
+  0     +root.z 0 +root.p 0 w.swing 20 w.sweep 6 w.lift 14 +head.p 0
+  0.15  <+root.z -13 <+root.p 36 w.swing 50 w.sweep 26 w.elbow 18 +head.p 14
+  0.24  !pickup
+  0.42  <+root.z 3 <+root.p -6 w.swing 84 w.sweep 30 +head.p -4
+  0.75  +root.z 0 +root.p 0 w.swing 0 w.sweep 0 w.elbow 7 w.lift 21 +head.p 0
+
+; look at this!
+clip hoist 2.3 layer=body in=0.10 out=0.30
+  0     +root.z 0 +root.p 0 w.swing 40 w.sweep 24 w.lift 10 +head.p 10 lid 0.84
+  0.22  <+root.z -10 +root.p 12 w.swing 52 w.sweep 32 +head.p 18
+  0.52  ^+root.z 3 +root.p -9 ^w.swing 158 w.sweep 20 w.elbow 10 +head.p -34 look 0.3 lid 1 low 0.3 !hoist
+  0.80  +root.r 3 jaw 12
+  1.25  +root.r -3 +root.z 2 low 0.5 lid 0.9
+  1.70  +root.r 2 jaw 6 w.swing 154
+  2.00  +root.r 0 w.swing 96 w.sweep 26 +head.p -8 jaw 0 +root.z 0
+  2.30  +root.p 0 w.swing 0 w.sweep 0 w.elbow 7 w.lift 21 +head.p 0 look 1 lid 0.84 low 0.1
+
+clip ring 1.0 layer=upper in=0.08 out=0.22
+  0     wr.swing 60 wr.lift 10 wr.sweep 10 +spine.p 0 +root.z 0
+  0.16  wr.swing 146 wr.sweep 16 wr.elbow 12 +head.p -18 +spine.p -4
+  0.30  >wr.swing 104 >+root.z -5 +spine.p 5 !ring
+  0.44  <wr.swing 142 +root.z 0 +spine.p -3
+  0.58  >wr.swing 102 >+root.z -5 +spine.p 5 !ring
+  0.74  wr.swing 120 +root.z 0
+  1.00  wr.swing 0 wr.lift 21 wr.sweep 0 wr.elbow 7 +spine.p 0 +head.p 0
+
+clip drink 2.2 layer=upper in=0.14 out=0.26
+  0     prop 3 wl.lift 8 wl.swing 60 wl.sweep 34 wl.elbow 20 +head.p 0 +spine.p 0
+  0.35  wl.swing 104 wl.sweep 38 wl.elbow 28 +head.p 8 eye.p 8
+  0.60  wl.swing 122 +head.p -24 +spine.p -7 jaw 9 lid 0.42
+  0.85  +neck.long 2 jaw 5
+  1.02  +neck.long 0 jaw 9
+  1.18  +neck.long 2 jaw 5 wl.swing . +head.p . +spine.p .
+  1.36  wl.swing 88 +head.p 4 +spine.p 0 +neck.long 0 jaw 0 lid 0.0
+  1.55  +head.r 0 wl.swing 66 wl.sweep . wl.elbow . lid 0.66 low 0.55 tilt -6
+  1.72  <jaw 14 +head.p -4
+  1.90  jaw 0 +head.p 0
+  2.20  wl.swing 0 wl.sweep 0 wl.lift 21 wl.elbow 7 lid 0.84 low 0.1 tilt 0
+
+clip read 4.0 loop layer=upper in=0.25 out=0.25
+  0     prop 4 look 0.2 w.lift 6 w.swing 72 w.sweep 36 w.elbow 26 w.wrist 6 +head.p 26 +head.y -6 eye.y -6 lid 0.7 stow 1
+  1.10  +head.y 4 eye.y 7
+  1.30  +head.y -6 eye.y -7 +head.p 28
+  2.40  +head.y 4 eye.y 7
+  2.60  +head.y -6 eye.y -7 +head.p 30
+  3.30  eye.y 2 tilt -7
+  3.60  +head.r 6 tilt 0
+  4.00  +head.p 26 +head.r 0 eye.y -6
+
+; ================================================================ emotes
+clip wave 1.9 layer=upper in=0.10 out=0.26
+  0     wl.lift 30 wl.sweep 0 wl.twist 0 wl.elbow 0 +spine.r 0 +head.r 0 lid 0.84 low 0.1
+  0.22  <wl.lift 152 wl.sweep 14 +spine.r 8 +head.r -8 lid 0.82 low 0.42 tilt -5 jaw 9
+  0.42  wl.lift 132 wl.elbow 16 wl.wrist 12
+  0.62  wl.lift 158 wl.elbow -8 wl.wrist -10
+  0.82  wl.lift 134 wl.elbow 16 wl.wrist 12 jaw 5
+  1.02  wl.lift 158 wl.elbow -8 wl.wrist -10
+  1.22  wl.lift 136 wl.elbow 14 wl.wrist 10
+  1.40  wl.lift 150 wl.elbow 0 jaw 0
+  1.90  wl.lift 21 wl.sweep 0 wl.elbow 7 wl.wrist 5 +spine.r 0 +head.r 0 low 0.1 lid 0.84 tilt 0
+
+clip cheer 1.9 layer=body in=0.05 out=0.28
+  0     +root.z 0 plant 1 squash 0 w.lift 22 jaw 0 +head.p 0
+  0.13  squash 0.24 w.lift 8 w.swing -24
+  0.17  plant 0
+  0.32  <+root.z 26 <squash -0.14 <w.lift 158 w.swing 8 jaw 26 +head.p -16 lid 1 low 0.7
+  0.50  >+root.z 0 plant 0
+  0.54  plant 1 <squash 0.26 w.lift 128 !step
+  0.68  squash 0.2 w.lift 118 jaw 12
+  0.71  plant 0
+  0.86  <+root.z 26 <squash -0.14 <w.lift 162 jaw 28 +root.y 0
+  1.04  >+root.z 0
+  1.08  plant 1 <squash 0.26 w.lift 130 !step
+  1.24  squash -0.04 w.lift 146 w.swing 4
+  1.40  squash 0 w.lift 136 jaw 10
+  1.90  w.lift 21 w.swing 0 jaw 0 +head.p 0 lid 0.84 low 0.1
+
+; four beats to the bar
+clip dance 2.0 loop layer=body in=0.18 out=0.25
+  0     squash 0.13 +hip.r 9 +spine.r -8 +head.r 7 wr.lift 128 wl.lift 50 w.swing 24 +root.y 14 +head.p 7 fl.z 0 fr.z 0 +root.s 3 lid 0.74 low 0.44 jaw 4 !step stow 1
+  0.25  squash -0.07 +hip.r 0 +spine.r 0 +head.p -3 fl.z 6
+  0.50  squash 0.13 +hip.r -9 +spine.r 8 +head.r -7 wr.lift 50 wl.lift 128 +root.y -14 +head.p 7 fl.z 0 +root.s -3 !step
+  0.75  squash -0.07 +hip.r 0 +spine.r 0 +head.p -3 fr.z 6
+  1.00  squash 0.13 +hip.r 9 +spine.r -8 +head.r 7 wr.lift 74 wl.lift 74 w.swing 40 w.sweep 26 w.elbow 24 +root.y 10 +head.p 8 fr.z 0 +root.s 3 !step
+  1.25  squash -0.07 w.sweep 46 +hip.r 0 +head.p -3
+  1.50  squash 0.13 +hip.r -9 +spine.r 8 +head.r -7 w.sweep 20 +root.y -10 +head.p 8 +root.s -3 !step
+  1.75  squash -0.07 w.sweep 46 +hip.r 0 +head.p -3 jaw 12
+  2.00  squash 0.13 +hip.r 9 +spine.r -8 +head.r 7 wr.lift 128 wl.lift 50 w.swing 24 w.sweep 0 w.elbow 7 +root.y 14 +head.p 7 +root.s 3 jaw 4
+
+clip sit 5.0 loop layer=body in=0.35 out=0.35
+  0     root.z -10.5 root.p -15 root.x -7 f.x 15 f.p -62 f.s 2 +spine.p 9 +hip.r 0 w.lift 24 w.swing -16 w.elbow 6 squash 0.10 belly 1 lid 0.72
+  1.6   f.p -54 +hip.r 1.5 squash 0.07 belly 1.6
+  2.4   fr.p -40 fl.p -62
+  2.9   fr.p -64
+  3.4   fr.p -44
+  4.0   f.p -62 +hip.r -1 squash 0.10
+  5.0   +hip.r 0 belly 1
+
+clip clap 1.7 layer=upper in=0.08 out=0.25
+  0     w.swing 70 w.sweep 6 w.lift 14 w.elbow 4 +head.p 0 low 0.1 stow 0
+  0.14  >w.sweep 40 w.swing 82 w.elbow 16 !clap
+  0.26  <w.sweep 10 jaw 10 low 0.45 stow 1
+  0.38  >w.sweep 40 !clap
+  0.50  <w.sweep 10 +head.p 5
+  0.62  >w.sweep 40 !clap
+  0.74  <w.sweep 10 +head.p -2
+  0.86  >w.sweep 40 !clap
+  0.98  <w.sweep 10 +head.p 5
+  1.10  >w.sweep 40 !clap
+  1.24  <w.sweep 14 jaw 0 w.swing . w.elbow . stow 1
+  1.70  w.sweep 0 w.swing 0 w.lift 21 w.elbow 7 low 0.1 +head.p 0 stow 0
+
+clip point 1.6 layer=upper in=0.06 out=0.26
+  0     wl.swing 30 wl.lift 16 wl.sweep 0 +spine.y 0 +spine.p 0
+  0.14  ^wl.swing 98 wl.lift 6 wl.sweep 8 wl.elbow 0 wl.wrist 0 wl.tip 0 <+spine.y 16 +spine.p 9 wr.swing -26 wr.lift 30 lid 0.72 tilt 5
+  0.34  wl.swing 92 jaw 8
+  0.48  wl.swing 100 jaw 2
+  0.62  wl.swing 92 jaw 8
+  0.80  jaw 0 wl.swing 97
+  1.15  wl.swing 95 wr.swing . wr.lift . +spine.y . +spine.p . wl.sweep .
+  1.60  wl.swing 0 wl.lift 21 wl.sweep 0 wl.elbow 7 wl.wrist 5 +spine.y 0 +spine.p 0 wr.swing 0 wr.lift 21 lid 0.84 tilt 0
+
+clip nod 1.25 layer=face in=0.05 out=0.22
+  0     +head.p 0 +neck.p 0 +spine.p 0 +neck.long 0 +root.z 0
+  0.13  <+head.p -9 <+neck.p -4 +neck.long 2.5 lid 1
+  0.29  +head.p 30 +neck.p 11 +spine.p 5 +neck.long -1.5 +root.z -1 lid 0.36 low 0.35
+  0.46  <+head.p -5 <+neck.p -3 +spine.p 0 +neck.long 1.5 +root.z 0
+  0.63  +head.p 26 +neck.p 9 +spine.p 4 +neck.long -1 +root.z -0.8
+  0.80  <+head.p -5 <+neck.p -2 +spine.p 0 +neck.long 1 +root.z 0 lid 0.78
+  1.05  +head.p 0 +neck.p 0 +neck.long 0 lid 0.84 low 0.1
+  1.25  +head.p 0
+
+clip nope 1.2 layer=face in=0.06 out=0.22
+  0     +head.y 0 +head.p 0
+  0.15  +head.y 24 +head.p 6 lid 0.5 tilt 6
+  0.36  +head.y -24
+  0.57  +head.y 20
+  0.78  +head.y -13
+  0.96  +head.y 4
+  1.20  +head.y 0 +head.p 0 lid 0.84 tilt 0
+
+; there are no words
+clip facepalm 2.5 layer=upper in=0.10 out=0.28
+  0     w.swing 24 w.sweep 4 w.lift 16 w.twist 0 w.elbow 7 w.wrist 5 +head.p 0 +spine.p 0 +spine.y 0 stow 0
+  0.17  w.swing 86 w.sweep 6 w.twist 60 w.elbow 18 +head.p -9 +spine.p -3 lid 1
+  0.33  <w.swing 110 <w.sweep 35 <w.twist 82 <w.elbow 61 <w.wrist 30 w.lift 10 >+head.p 28 >+spine.p 9 lid 0 look 0.3 !slap stow 1
+  0.46  <+head.p 22 <+spine.p 7
+  0.80  +head.p 27 +spine.p 11
+  1.05  +spine.y 8
+  1.32  +spine.y -8
+  1.58  +spine.y 5
+  1.80  +spine.y 0 w.swing 110 w.sweep 35 w.twist 82 w.elbow 61 w.wrist 30 lid 0 +head.p 25 +spine.p 9 look 0.3 stow 1
+  2.12  w.swing 62 w.sweep 12 w.twist 38 w.elbow 22 w.wrist 8 lid 0.42 +head.p 8
+  2.50  w.swing 0 w.sweep 0 w.twist 0 w.lift 21 w.elbow 7 w.wrist 5 +head.p 0 +spine.p 0 lid 0.84 look 1 stow 0
+
+clip shrug 1.4 layer=upper in=0.08 out=0.26
+  0     w.lift 21 w.swing 10 w.twist 0 +neck.long 0 +head.r 0 stow 0
+  0.20  ^w.lift 62 w.swing 34 w.twist -40 w.elbow -12 +neck.long -4 +head.r 13 lid 1 low 0.3 tilt -12 jaw 3 stow 1
+  0.80  w.lift 58 +head.r 15 +neck.long -3.4
+  1.00  jaw 0 w.swing . w.twist . w.elbow . w.lift 57 +head.r . +neck.long . stow 1
+  1.40  w.lift 21 w.swing 0 w.twist 0 w.elbow 7 +neck.long 0 +head.r 0 lid 0.84 low 0.1 tilt 0 stow 0
+
+clip bow 2.0 layer=body in=0.08 out=0.28
+  0     root.p 0 w.swing 0 w.lift 22 +head.p 0 look 1 +spine.p 0 stow 0
+  0.40  root.p 27 +spine.p 22 wr.swing 46 wr.sweep 46 wr.lift 10 wr.elbow 24 wl.swing -46 wl.lift 46 +head.p 14 look 0.2 lid 0.1 hat.p 5 stow 1
+  1.05  root.p 28 +spine.p 24
+  1.55  root.p 4 +spine.p 0 +head.p -5 lid 0.84 hat.p 0 look 1 stow 1
+  2.00  root.p 0 w.swing 0 w.sweep 0 w.lift 21 w.elbow 7 +head.p 0 stow 0
+
+clip laugh 2.1 layer=body in=0.10 out=0.28
+  0     w.swing 40 w.sweep 6 w.lift 16 squash 0 +head.p 0 jaw 0 stow 0
+  0.18  w.swing 66 w.sweep 12 w.elbow 44 w.wrist 24 +spine.p -8 +head.p -22 jaw 28 lid 0.95 low 1.15
+  0.30  squash 0.10 jaw 14 stow 1
+  0.42  squash -0.03 jaw 28
+  0.54  squash 0.10 jaw 14 +root.r 4
+  0.66  squash -0.03 jaw 27
+  0.78  squash 0.10 jaw 12
+  0.90  squash -0.03 jaw 26 +root.r -4 +head.p -26 +spine.p .
+  1.05  +spine.p 20 +head.p 16 squash 0.09 jaw 12
+  1.20  squash -0.02 jaw 22
+  1.35  squash 0.09 jaw 9 +root.r 0
+  1.50  squash 0 jaw 16
+  1.70  +spine.p 4 +head.p 0 jaw 3 lid 0.48 w.swing . w.sweep . w.elbow . w.wrist . stow 1
+  2.10  +spine.p 0 w.swing 0 w.sweep 0 w.lift 21 w.elbow 7 w.wrist 5 jaw 0 lid 0.84 low 0.1 stow 0
+
+; asleep on its feet, beak on the chest
+clip nap 6.0 loop layer=body in=0.6 out=0.35
+  0     look 0 +head.p 40 +head.y -16 +head.r -10 +neck.long -5 +spine.p 7 squash 0.09 w.lift 9 lid 0 low 0.1 root.r 0 belly 0 stow 1
+  1.5   squash 0.03 belly 1.3 +head.p 36 root.r 1.2
+  3.0   squash 0.10 belly 0 +head.p 42 root.r -1.2 jaw 0
+  4.3   squash 0.02 belly 1.5 +head.p 35 jaw 5
+  5.2   jaw 1
+  6.0   squash 0.09 belly 0 +head.p 40 root.r 0 jaw 0
+
+; ================================================================ waiting around
+clip fid_look 3.0 layer=fidget in=0.2 out=0.3
+  0     +head.y 0 +head.p 0 +neck.long 0
+  0.40  +head.y 46 +head.p -6 +neck.long 4 eye.y 8
+  1.10  +head.y 50
+  1.45  +head.y -38 +head.p 5 eye.y -8 +spine.y -8
+  2.20  +head.y -42 +neck.long 5
+  2.70  +head.y 0 +head.p 0 +neck.long 0 eye.y 0 +spine.y 0
+
+clip fid_shake 1.5 layer=fidget in=0.1 out=0.2
+  0     +spine.r 0 +tail.y 0 w.lift 21 squash 0
+  0.20  squash -0.07 w.lift 40 +neck.long 3
+  0.30  =+spine.r 6 =+head.r -10 =w.lift 58
+  0.38  =+spine.r -7 =+head.r 11 =w.lift 42
+  0.46  =+spine.r 7 =+head.r -10 =w.lift 58 =+tail.y 14
+  0.54  =+spine.r -6 =+head.r 8 =w.lift 42 =+tail.y -20
+  0.62  =+spine.r 4 =+head.r -5 =w.lift 52 =+tail.y 22
+  0.72  +spine.r 0 +head.r 0 =+tail.y -22
+  0.84  =+tail.y 16 w.lift 26 squash 0.04
+  0.98  =+tail.y -9 +neck.long 0
+  1.15  +tail.y 0 squash 0
+  1.50  w.lift 21
+
+clip fid_tail 1.6 layer=fidget in=0.15 out=0.25
+  0     +tail.y 0 +head.y 0 +spine.y 0 +hip.r 0
+  0.35  +head.y -62 +head.p 14 +spine.y -20 eye.y -10
+  0.60  =+tail.y 24
+  0.72  =+tail.y -24 +hip.r 2
+  0.84  =+tail.y 24
+  0.96  =+tail.y -20 +hip.r -2
+  1.10  +tail.y 0 +hip.r 0 +head.y . +head.p . +spine.y . eye.y .
+  1.60  +head.y 0 +head.p 0 +spine.y 0 eye.y 0
+
+clip fid_stretch 3.0 layer=fidget in=0.2 out=0.35
+  0     squash 0 w.lift 21 w.swing 0 +spine.p 0 +head.p 0 +neck.long 0
+  0.60  squash 0.08 w.lift 14 +spine.p 6 +head.p 8
+  1.30  squash -0.16 w.lift 102 w.swing -22 w.tip -20 +spine.p -11 +head.p -24 +neck.long 6 lid 0.05 f.toes 0
+  1.90  squash -0.18 w.lift 112 w.tip -26 +spine.r 3 jaw 12
+  2.30  squash 0.05 w.lift 40 w.swing 0 +spine.p 0 +head.p 3 +neck.long 0 +spine.r 0 jaw 0
+  2.60  w.lift 21 w.tip 0 squash 0 lid 0.84
+  3.00  +head.p 0
+
+; tidies the feathers on its shoulder
+clip fid_preen 3.4 layer=fidget in=0.25 out=0.35
+  0     look 1 +head.y 0 +head.p 0 +head.r 0 wr.lift 21 +spine.y 0
+  0.60  look 0.1 +head.y 74 +head.p 40 +head.r 16 wr.lift 46 wr.swing 6 +spine.y 16 +neck.long -2 lid 0.54
+  0.80  +head.p 48 jaw 8
+  0.95  +head.p 43 jaw 2
+  1.10  +head.p 50 jaw 9
+  1.25  +head.p 44 jaw 2
+  1.45  +head.p 53 +head.y 70 jaw 8
+  1.65  +head.p 45 jaw 1
+  1.90  +head.p 54 +head.y 78 jaw 8
+  2.10  +head.p 46 jaw 0
+  2.50  look 1 +head.y 10 +head.p -4 +head.r 0 wr.lift 34 +spine.y 0 lid 0.96
+  2.70  =wr.lift 26
+  2.82  =wr.lift 36
+  3.00  wr.lift 21 wr.swing 0 +head.y 0 +head.p 0 +neck.long 0 lid 0.84
+  3.40  jaw 0
+
+; heels, toes, heels
+clip fid_rock 3.0 layer=fidget in=0.2 out=0.3
+  0     +root.p 0 +root.x 0 w.swing 0 +head.p 0
+  0.50  +root.p 7 +root.x 2 w.swing -20 w.lift 16 f.toes 0
+  1.00  +root.p -6 +root.x -2 w.swing -26
+  1.50  +root.p 7 +root.x 2 +head.p -4
+  2.00  +root.p -6 +root.x -2
+  2.50  +root.p 3 +root.x 1 w.swing -8
+  3.00  +root.p 0 +root.x 0 w.swing 0 w.lift 21 +head.p 0
+
+clip fid_hat 2.4 layer=fidget in=0.15 out=0.3
+  0     wr.swing 0 wr.lift 21 wr.sweep 0 wr.elbow 7 +head.p 0 +head.r 0 +spine.r 0 hat.r 0 hat.z 0
+  0.28  wr.lift 96 wr.elbow 6
+  0.52  wr.lift 150 wr.elbow -60 wr.swing 10 +head.r 8 +head.p 6 +spine.r -3
+  0.72  <hat.r -9 <hat.z 1.2 wr.lift 154 wr.elbow -54 eye.p -8 lid 0.6
+  0.96  hat.r 7 hat.z 0.6 wr.lift 147 wr.elbow -63
+  1.18  hat.r -3 hat.z 0 wr.lift 151 wr.elbow -58 +head.r 6
+  1.40  hat.r 0 +head.p -3 eye.p 0 lid 0.96 wr.lift 150 wr.elbow -58
+  1.66  wr.lift 104 wr.elbow 4 +head.r 0 +spine.r 0
+  2.08  wr.lift 26 wr.elbow 8 wr.swing 0
+  2.40  wr.lift 21 wr.elbow 7 +head.p 0 lid 0.84
+
+; an itch behind the ear, seen to with a foot
+clip fid_scratch 2.0 layer=fidget in=0.18 out=0.3
+  0     +root.r 0 +root.s 0 fr.z 0 fr.x 0 fr.s 0 fr.p 0 wl.lift 21 +head.r 0 +head.y 0
+  0.40  +root.r -19 +root.s -8 fr.z 34 fr.x 9 fr.s 25 fr.p -40 wl.lift 70 +head.r 28 +head.y 24 +head.p 16 lid 0.2 low 0.4
+  0.50  =fr.z 41
+  0.58  =fr.z 34
+  0.66  =fr.z 41
+  0.74  =fr.z 34
+  0.82  =fr.z 41 lid 0.05
+  0.90  =fr.z 34
+  0.98  =fr.z 41
+  1.06  =fr.z 34
+  1.14  =fr.z 40 fr.x . fr.s . fr.p . wl.lift . +root.r . +root.s . +head.r . +head.y . +head.p . lid .
+  1.50  +root.r 0 +root.s 0 fr.z 0 fr.x 0 fr.s 0 fr.p 0 wl.lift 34 +head.r 0 +head.y 0 +head.p 0 lid 0.96 low 0.1
+  2.00  wl.lift 21 lid 0.84
+
+clip fid_yawn 2.8 layer=fidget in=0.25 out=0.35
+  0     jaw 0 +head.p 0 +neck.long 0 lid 0.84 squash 0 wl.swing 0
+  0.50  jaw 6 +head.p 5 lid 0.48 squash 0.04
+  1.10  jaw 36 +head.p -26 +neck.long 5 lid 0.02 squash -0.08 wl.swing 90 wl.sweep 30 wl.elbow 26 wl.lift 8
+  1.70  jaw 38 +head.p -30 wl.swing 112 wl.sweep 36
+  2.10  jaw 4 +head.p 4 +neck.long 0 squash 0.05 lid 0.2
+  2.30  jaw 9
+  2.45  jaw 0 lid 0.6 wl.swing 40
+  2.80  +head.p 0 squash 0 lid 0.84 wl.swing 0 wl.sweep 0 wl.elbow 7 wl.lift 21
+
+; nods off, catches itself
+clip fid_doze 5.2 layer=fidget in=0.4 out=0.3
+  0     look 1 +head.p 0 lid 0.84 +spine.p 0 +root.p 0
+  1.0   lid 0.36 +head.p 9 look 0.6
+  1.5   lid 0.5
+  2.3   lid 0.05 +head.p 25 look 0.2 +spine.p 5
+  3.2   lid 0 +head.p 36 +spine.p 9 +root.p 5 +neck.long -4
+  3.9   >+head.p 42 >+root.p 11
+  4.02  <+head.p -13 <+root.p -5 <+neck.long 5 +spine.p -3 lid 1 pupil 0.25 w.lift 58 look 1
+  4.30  +head.p 0 +root.p 0 w.lift 34
+  4.45  +head.y 28
+  4.75  +head.y -24 pupil 0.5
+  5.2   +head.y 0 +neck.long 0 +spine.p 0 w.lift 21 lid 0.84
+
+; nobody saw anything
+clip fid_whistle 3.6 layer=fidget in=0.2 out=0.3
+  0     w.swing 0 w.lift 21 +head.p 0 +head.y 0 +root.r 0 jaw 0
+  0.50  w.swing -40 w.lift 14 +head.p -20 +head.y 24 eye.p -6 jaw 5
+  1.00  +root.r 3 +head.r 6 jaw 6
+  1.50  +root.r -3 +head.r -6 +head.y 8
+  2.00  +root.r 3 +head.r 6 +head.y -20 jaw 4
+  2.50  +root.r -3 +head.r -6 +head.y .
+  3.00  +root.r 0 +head.r 0 +head.p -4 jaw 0 w.swing . w.lift .
+  3.60  w.swing 0 w.lift 21 +head.p 0 +head.y 0 eye.p 0
+
+; ================================================================ crew under their balloons
+clip crew_hang 3.6 loop layer=body in=0.3 out=0.3
+  0     plant 0 wl.lift 172 wl.swing 6 wl.sweep 8 wl.elbow 6 wl.tip 24 root.r -5 +hip.r 5 +hip.p 6 fl.p 24 fr.p 32 fl.x 0 fr.x 0
+  0.9   root.r -2 +hip.p -5 fr.x 5 fl.x -4
+  1.8   root.r 3 +hip.r 2 +hip.p 4 fr.x -3 fl.x 5
+  2.7   root.r 0 +hip.p -4 fr.x 3 fl.x -3
+  3.6   root.r -5 +hip.r 5 +hip.p 6 fl.x 0 fr.x 0
+
+; the balloon has just caught it
+clip crew_lift 1.6 layer=add in=0.05 out=0.3
+  0     +root.p 0 +neck.long 0 jaw 0 +hip.p 0
+  0.20  <+root.p 16 +neck.long 5 jaw 22 lid 1 pupil 0.2 +hip.p -22 wr.lift 96
+  0.60  +root.p -9 +hip.p 14 wr.lift 66
+  1.00  +root.p 4 +hip.p -6 jaw 6 pupil 0.5
+  1.60  +root.p 0 +neck.long 0 jaw 0 +hip.p 0 wr.lift 24 lid 0.84
+
+; ================================================================ stuck in the ice since who knows when
+clip ice_wave 1 loop layer=body in=0 out=0.4
+  0     wr.lift 150 wr.elbow 10 wl.lift 40 +spine.r -9 +head.r 12 jaw 18 lid 1 low 0.3 root.p -5 look 0
+clip ice_run 1 loop layer=body in=0 out=0.4
+  0     plant 0 root.p 26 wr.swing 62 wl.swing -58 w.lift 30 fr.x 14 fl.x -14 fl.p 40 fr.p -20 +spine.y -14 jaw 26 lid 1 pupil 0.15 tilt -12 look 0
+clip ice_dive 1 loop layer=body in=0 out=0.4
+  0     plant 0 root.p 74 w.swing 168 w.lift 26 f.p 70 +head.p -44 lid 1 look 0
+clip ice_shrug 1 loop layer=body in=0 out=0.4
+  0     w.lift 66 w.swing 34 w.twist -40 +neck.long -4 +head.r 16 lid 1 tilt -12 look 0
+clip ice_nap 1 loop layer=body in=0 out=0.4
+  0     +head.p 40 +head.y -16 +neck.long -5 w.lift 10 lid 0 look 0 squash 0.08
+clip ice_reach 1 loop layer=body in=0 out=0.4
+  0     wr.swing 112 wr.sweep 10 wl.swing 60 wl.lift 24 root.p 12 +head.p -14 jaw 14 lid 1 pupil 0.2 look 0
+
+; ################################################################ first person ################################################################
+; hl/hr: x away, s outwards, z up (cm, wrist), p nods down, y turns outwards, r 90 = thumb up, grip 1 = goes where the tool goes
+; the picture ends at s = +-0.60 x and z = +-0.34 x
+; ---------------------------------------------------------------- how the seven tools are held
+; 0 hair dryer, 1 heat gun: strapped along the flipper, like everybody sees it from outside
+clip hold_0 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 74 tool.s 24 tool.z -31 tool.p 2 tool.y -5 tool.r -5 hr.on 1 hr.grip 1 hr.x 60 hr.s 37 hr.z -20 hr.p -4 hr.y -15 hr.r 52 hr.curl 24 hr.spread 5 hr.thumb 6 hl.on 0 hl.x 56 hl.s 26 hl.z -34 hl.p -14 hl.y -8 hl.r 20 hl.curl 18
+  2.5   hr.curl 20 hl.curl 22
+  5     hr.curl 24 hl.curl 18
+clip hold_1 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 74 tool.s 24 tool.z -31 tool.p 2 tool.y -5 tool.r -5 hr.on 1 hr.grip 1 hr.x 60 hr.s 36 hr.z -20 hr.p -4 hr.y -15 hr.r 52 hr.curl 24 hr.spread 5 hr.thumb 6 hl.on 0 hl.x 56 hl.s 26 hl.z -34 hl.p -14 hl.y -8 hl.r 20 hl.curl 18
+  2.5   hr.curl 20 hl.curl 22
+  5     hr.curl 24 hl.curl 18
+; 2 the blow lamp hangs in one flipper by its wooden handle, nobody touches the barrel of a blow lamp
+clip hold_2 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 68 tool.s 21 tool.z -25 tool.p 2 tool.y -7 tool.r -8 hr.on 1 hr.grip 1 hr.x 53 hr.s 34 hr.z -20 hr.p -2 hr.y -18 hr.r 58 hr.curl 30 hr.spread 4 hr.thumb 10 hl.on 0 hl.x 56 hl.s 26 hl.z -34 hl.p -14 hl.y -8 hl.r 20 hl.curl 18
+  2.5   hr.curl 27 hl.curl 22
+  5     hr.curl 30 hl.curl 18
+; 3 and up need both: the left flipper steadies the front
+clip hold_3 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 66 tool.s 20 tool.z -31 tool.p 1 tool.y -6 tool.r -3 hr.on 1 hr.grip 1 hr.x 54 hr.s 32 hr.z -21 hr.p -6 hr.y -16 hr.r 56 hr.curl 30 hr.spread 4 hr.thumb 10 hl.on 1 hl.grip 1 hl.x 72 hl.s -3 hl.z -20 hl.p 4 hl.y -24 hl.r 42 hl.curl 34 hl.spread 4 hl.thumb 24 hl.bend 2
+  2.5   hr.curl 27 hl.curl 30
+  5     hr.curl 30 hl.curl 34
+clip hold_4 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 70 tool.s 21 tool.z -33 tool.p 1 tool.y -6 tool.r -3 hr.on 1 hr.grip 1 hr.x 58 hr.s 34 hr.z -21 hr.p -6 hr.y -16 hr.r 56 hr.curl 30 hr.spread 4 hr.thumb 10 hl.on 1 hl.grip 1 hl.x 68 hl.s -1 hl.z -24 hl.p 6 hl.y -30 hl.r 46 hl.curl 30 hl.spread 5 hl.thumb 24 hl.bend 2
+  2.5   hr.curl 27 hl.curl 27
+  5     hr.curl 30 hl.curl 30
+clip hold_5 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 70 tool.s 20 tool.z -33 tool.p 1 tool.y -6 tool.r -3 hr.on 1 hr.grip 1 hr.x 58 hr.s 33 hr.z -21 hr.p -6 hr.y -16 hr.r 56 hr.curl 30 hr.spread 4 hr.thumb 10 hl.on 1 hl.grip 1 hl.x 66 hl.s 4 hl.z -17 hl.p 4 hl.y -34 hl.r 30 hl.curl 34 hl.spread 4 hl.thumb 24 hl.bend 2
+  2.5   hr.curl 27 hl.curl 30
+  5     hr.curl 30 hl.curl 34
+; 6 a small sun: the left flipper is held up to it like to a stove
+clip hold_6 5 loop rig=hands layer=hold in=0.16 out=0.16
+  0     tool.x 72 tool.s 23 tool.z -37 tool.p 1 tool.y -6 tool.r -3 hr.on 1 hr.grip 1 hr.x 60 hr.s 36 hr.z -25 hr.p -6 hr.y -16 hr.r 56 hr.curl 30 hr.spread 4 hr.thumb 10 hl.on 1 hl.grip 0.5 hl.x 66 hl.s 3 hl.z -22 hl.p 14 hl.y 4 hl.r 62 hl.curl 14 hl.spread 9 hl.thumb 12 hl.bend 2
+  1.6   hl.curl 20 hl.spread 6 hl.x 67
+  2.5   hr.curl 27
+  3.4   hl.curl 10 hl.spread 11 hl.x 65
+  5     hr.curl 30 hl.curl 14 hl.spread 9 hl.x 66
+clip fp_empty 5 loop rig=hands layer=hold in=0.2 out=0.2
+  0     tool.z -100 hr.on 0 hl.on 0 hr.x 56 hr.s 26 hr.z -34 hr.p -14 hl.x 56 hl.s 26 hl.z -34 hl.p -14
+; ---------------------------------------------------------------- moving about
+clip fp_swim 1.15 loop rig=hands layer=hold in=0.25 out=0.22
+  0     tool.x 60 tool.s 34 tool.z -84 tool.p 40 h.on 1 h.grip 0 h.x 60 h.s 8 h.z -13 h.p -4 h.y -8 h.r 12 h.curl 4 h.spread 5 h.thumb 0 cam.p 0
+  0.16  h.x 66 h.s 10 h.z -11 h.r 0 h.y 2
+  0.48  >h.s 38 h.x 52 >h.y 56 h.r -34 h.z -13 h.p 4 h.curl 10 cam.p -0.7
+  0.72  h.s 44 h.x 36 h.y 74 h.z -22 h.p 24 h.r -10
+  0.95  h.s 24 h.x 42 h.y 10 h.z -28 h.p -14 h.r 20 h.curl 14 cam.p 0.4
+  1.15  h.x 60 h.s 8 h.z -13 h.p -4 h.y -8 h.r 12 h.curl 4 cam.p 0
+clip fp_tread 2.4 loop rig=hands layer=hold in=0.3 out=0.25
+  0     tool.x 60 tool.s 34 tool.z -84 tool.p 40 h.on 1 h.grip 0 h.x 58 h.s 25 h.z -18 h.p 4 h.y 14 h.r 8 h.curl 6 h.spread 6 h.thumb 0
+  0.6   h.s 31 h.y 28 h.r -16 h.z -16
+  1.2   h.s 24 h.y 10 h.r 14 h.z -20
+  1.8   h.s 31 h.y 30 h.r -14 h.z -17
+  2.4   h.s 25 h.y 14 h.r 8 h.z -18
+; on the belly: the left flipper is the rudder
+clip fp_slide 2 loop rig=hands layer=add in=0.18 out=0.2
+  0     hl.on 1 hl.grip 0 hl.x 62 hl.s 30 hl.z -17 hl.p 3 hl.y 18 hl.r -8 hl.curl 8 hl.spread 6 +tool.z 2.5 +tool.r -9 +tool.s 2
+  1     hl.z -16 hl.curl 5
+  2     hl.z -17 hl.curl 8
+clip fp_cannon 3 loop rig=hands layer=hold in=0.2 out=0.12
+  0     tool.z -100 h.on 1 h.grip 0 h.x 60 h.s 20 h.z -16 h.p -20 h.y -14 h.r 14 h.curl 62 h.thumb 10 h.spread 3
+  1.5   h.curl 58 h.z -16.6
+  3     h.curl 62 h.z -16
+clip fp_carry 4 loop rig=hands layer=hold in=0.2 out=0.16
+  0     tool.z -100 h.on 1 h.grip 0 h.x 62 h.s 21 h.z -19 h.p -8 h.y -18 h.r 62 h.curl 22 h.thumb 8 h.spread 4 prop.x 80 prop.z -26 prop.s 0 prop.y 0
+  2     h.z -18.5 prop.z -25.5
+  4     h.z -19 prop.z -26
+; hanging on the rope
+clip fp_rope 2 loop rig=hands layer=left in=0.07 out=0.16
+  0     hl.on 1 hl.grip 0 hl.x 56 hl.s 14 hl.z 2 hl.p -62 hl.y -10 hl.r 40 hl.curl 80 hl.thumb 46 hl.spread -3 hl.bend -4
+  1     hl.z 1
+  2     hl.z 2
+; ---------------------------------------------------------------- the tool comes and goes
+clip fp_stow 0.30 rig=hands layer=tool in=0.02 out=0.10
+  0     +tool.z 0 +tool.p 0 +tool.r 0
+  0.17  >+tool.z -40 >+tool.p 44 >+tool.r 14
+  0.30  +tool.z -40 +tool.p 44 +tool.r 14
+clip fp_draw 0.72 rig=hands layer=tool in=0 out=0.05
+  0     +tool.z -44 +tool.p 56 +tool.r -34 +tool.y 26 +tool.x -6 !draw
+  0.24  <+tool.z 3 <+tool.p -13 <+tool.r 12 <+tool.y -5 +tool.x 1
+  0.40  +tool.z -1.2 +tool.p 3 +tool.r -4 +tool.y 1
+  0.56  +tool.z 0.3 +tool.p -0.6 +tool.r 1 +tool.y 0 +tool.x 0
+  0.72  +tool.z 0 +tool.p 0 +tool.r 0
+; turned over once to look at it
+clip fp_inspect 3.4 rig=hands layer=tool in=0.05 out=0.16
+  0     +tool.x 0 +tool.s 0 +tool.z 0 +tool.p 0 +tool.y 0 +tool.r 0
+  0.46  +tool.x -6 +tool.s -11 +tool.z 10 +tool.y -44 +tool.p -10 +tool.r 13
+  1.08  +tool.y -48 +tool.p -13 +tool.r 16 +tool.s -11 +tool.z 10.6
+  1.13  <+tool.r 12 <+tool.s -9.6
+  1.28  +tool.r 16 +tool.s -11
+  1.38  +tool.r 16 +tool.s -11
+  1.43  <+tool.r 12 <+tool.s -9.6
+  1.62  +tool.r 17 +tool.s -11
+  2.00  +tool.y -52 +tool.p -15 +tool.r 19 +tool.z 11 +tool.x -6
+  2.42  +tool.y 18 +tool.p -11 +tool.r -26 +tool.s -9 +tool.x -4
+  2.78  +tool.y 22 +tool.p -13 +tool.r -30 +tool.z 10
+  3.12  +tool.y -4 +tool.r 4 +tool.p 3 +tool.x 1 +tool.z -1.5 +tool.s 0.6
+  3.4   +tool.x 0 +tool.s 0 +tool.z 0 +tool.p 0 +tool.y 0 +tool.r 0
+; meanwhile the other flipper raps on it twice
+clip fp_rap 3.2 rig=hands layer=left in=0.22 out=0.30
+  0     hl.on 0 hl.x 40 hl.s 26 hl.z -48 hl.p 0 hl.y 30 hl.r 40 hl.curl 10 hl.spread 4 hl.thumb 8 hl.grip 0
+  0.60  hl.on 0 hl.x 40 hl.s 26 hl.z -48 hl.p 0 hl.y 30
+  0.96  <hl.on 1 <hl.x 50 <hl.s 17 <hl.z -20 <hl.y 44 hl.p -8
+  1.08  >hl.s 11.5 >hl.x 54 >hl.y 50 !rap
+  1.22  <hl.s 16.5 <hl.x 50.5 <hl.y 43
+  1.38  >hl.s 11.5 >hl.x 54 >hl.y 50 !rap
+  1.62  hl.s 18 hl.x 48 hl.y 38 hl.on 1 hl.z -21
+  1.95  hl.on 0 hl.z -48 hl.s 26
+  3.2   hl.on 0
+; ---------------------------------------------------------------- handwork
+clip fp_slap 0.62 rig=hands layer=left in=0.02 out=0.12
+  0     hl.on 0.6 hl.grip 0 hl.x 48 hl.s 40 hl.z -14 hl.p -6 hl.y 40 hl.r 60 hl.curl 0 hl.spread 7 cam.y 0 cam.r 0
+  0.07  <hl.on 1 <hl.s 44 <hl.x 46 hl.z -4 <hl.y 56 cam.y -1.2
+  0.17  >hl.s -14 hl.x 70 hl.z -5 >hl.y -34 hl.r 88 hl.curl -10 >cam.y 2.6 cam.r 1.4 !slap
+  0.31  <hl.s -36 hl.x 54 hl.z -16 hl.y -62 hl.curl 14 cam.y 0.6 cam.r 0 hl.on 1
+  0.50  hl.on 0 hl.z -40 cam.y 0
+  0.62  hl.on 0
+clip fp_throw 0.92 rig=hands layer=left in=0.02 out=0.14
+  0     prop 7 prop.on 1 hl.on 0.7 hl.grip 0 hl.x 50 hl.s 26 hl.z -22 hl.p -20 hl.y -6 hl.r 40 hl.curl 44 hl.thumb 40 cam.p 0
+  0.16  <hl.on 1 <hl.x 40 <hl.s 21 <hl.z 2 hl.p -78 hl.r 20 cam.p -1.4
+  0.27  >hl.x 80 hl.s 9 >hl.z 3 >hl.p 14 hl.curl 30 >cam.p 1.8 !throw
+  0.28  #prop 0 hl.curl 4 hl.thumb 0 hl.spread 8
+  0.40  <hl.x 77 <hl.z -9 <hl.p 38 <hl.s 4 cam.p 0.3
+  0.54  hl.on 1 hl.x 73 hl.z -12 hl.p 30 hl.curl 14 hl.spread 4
+  0.78  hl.on 0 hl.z -40 hl.x 60 cam.p 0
+  0.92  hl.on 0
+clip fp_hook 0.62 rig=hands layer=left in=0.02 out=0.12
+  0     hl.on 0.7 hl.grip 0 hl.x 46 hl.s 20 hl.z -24 hl.p -20 hl.y -8 hl.r 40 hl.curl 70 hl.thumb 40 cam.p 0
+  0.05  hl.on 1
+  0.10  <hl.x 78 hl.s 14 hl.z -9 hl.p -12 hl.curl 40 cam.p 0.5 !hook
+  0.20  <hl.x 62 hl.z -4 hl.p -40 cam.p -0.9
+  0.36  hl.on 1 hl.x 66 hl.z -9 hl.p -26 cam.p 0
+  0.62  hl.on 0 hl.z -40
+clip fp_ping 0.90 rig=hands layer=left in=0.03 out=0.18
+  0     hl.on 0.6 hl.grip 0 hl.x 52 hl.s 20 hl.z -28 hl.p -10 hl.y -6 hl.r 8 hl.curl 30 hl.thumb 10
+  0.16  ^hl.x 84 ^hl.z -9 hl.s 12 hl.p -5 hl.y -9 hl.curl 0 hl.on 1 !ping
+  0.28  hl.x 78 hl.p -9
+  0.42  ^hl.x 85 hl.p -4
+  0.58  hl.on 1 hl.x 82 hl.z -9.6
+  0.90  hl.on 0 hl.z -42 hl.x 62
+clip fp_place 1.02 rig=hands layer=both in=0.02 out=0.2
+  0     h.on 1 h.grip 0 h.x 62 h.s 19 h.z -20 h.p -8 h.y -14 h.r 56 h.curl 14 cam.p 0 cam.z 0
+  0.16  <h.x 78 h.z -25 h.p 20 h.s 16 cam.p 3.4 cam.z -9 !place
+  0.32  h.z -15 h.r 0 h.y -4 h.curl 2 h.p -4
+  0.42  >h.z -23 >h.p 12 !pat
+  0.52  <h.z -14 <h.p -4 cam.p 2.2
+  0.62  >h.z -23 >h.p 12 !pat
+  0.74  h.on 1 h.z -20 h.p 4 cam.p 1 cam.z -3
+  1.02  h.on 0 h.z -50 cam.p 0 cam.z 0
+clip fp_pickup 0.74 rig=hands layer=both in=0.02 out=0.18
+  0     h.on 0.8 h.grip 0 h.x 70 h.s 26 h.z -26 h.p 24 h.y -6 h.r 40 h.curl 10 cam.p 0 cam.z 0
+  0.14  <h.on 1 h.s 13 h.curl 30 cam.p 3 cam.z -8 !pickup
+  0.34  <h.x 56 h.z -15 h.p -16 h.s 14 cam.p -0.8 cam.z 1
+  0.46  h.on 1 h.z -17
+  0.74  h.on 0 h.z -46 cam.p 0 cam.z 0
+clip fp_ring 1.05 rig=hands layer=left in=0.04 out=0.2
+  0     hl.on 0.7 hl.grip 0 hl.x 54 hl.s 16 hl.z -8 hl.p -40 hl.y -8 hl.r 40 hl.curl 20 hl.thumb 10
+  0.14  hl.on 1 hl.z 5 hl.p -54 hl.curl 78 hl.thumb 46
+  0.28  >hl.z -9 cam.p 0.9 !ring
+  0.42  <hl.z 4 cam.p 0
+  0.56  >hl.z -9 cam.p 0.9 !ring hl.curl .
+  0.72  hl.on 1 hl.z -5 hl.curl 20 cam.p 0
+  1.05  hl.on 0 hl.z -36
+clip fp_drink 1.9 rig=hands layer=left in=0.06 out=0.2
+  0     prop 3 prop.on 1 prop.p 0 hl.on 0.5 hl.grip 0 hl.x 56 hl.s 18 hl.z -24 hl.p -10 hl.y -14 hl.r 72 hl.curl 54 hl.thumb 46 cam.p 0
+  0.40  hl.on 1 hl.x 50 hl.s 11 hl.z -14
+  0.65  hl.x 36 hl.s 6 hl.z -9 hl.p -26 prop.p -46 cam.p -7
+  0.90  prop.p -58 cam.p -9 !gulp
+  1.12  prop.p -52 cam.p -8
+  1.28  prop.p -62 cam.p -9.5 hl.x 35 hl.s 5 hl.z -8 hl.p -28 !gulp
+  1.52  hl.on 1 hl.x 48 hl.s 12 hl.z -17 hl.p -12 prop.p 0 cam.p 0.6
+  1.90  hl.on 0 hl.z -40 cam.p 0
+clip fp_talk 2.2 loop rig=hands layer=left in=0.14 out=0.14
+  0     prop 2 prop.on 1 prop.y 14 hl.on 1 hl.grip 0 hl.x 58 hl.s 22 hl.z -19 hl.p -30 hl.y -14 hl.r 60 hl.curl 56 hl.thumb 40
+  0.5   hl.z -18 hl.p -32
+  1.1   hl.z -19.6 hl.thumb 46
+  1.6   hl.z -18.4 hl.p -29
+  2.2   hl.z -19 hl.p -30 hl.thumb 40
+; a proper squawk is felt in the whole head
+clip fp_squawk 0.50 rig=hands layer=face in=0.02 out=0.14
+  0     cam.p 0 cam.fov 0 cam.z 0
+  0.07  <cam.p -2.2 <cam.fov 3 cam.z 1
+  0.24  cam.p -1.2 cam.fov 1.5
+  0.50  cam.p 0 cam.fov 0 cam.z 0
+; out of the water: drops fly
+clip fp_shake 0.80 rig=hands layer=face in=0.03 out=0.14
+  0     cam.r 0 cam.y 0 !shake
+  0.08  =cam.r 3.2 =cam.y 1.4
+  0.16  =cam.r -3.6 =cam.y -1.6
+  0.24  =cam.r 3.4 =cam.y 1.4
+  0.32  =cam.r -2.8 =cam.y -1.1
+  0.40  =cam.r 2.0 =cam.y 0.8
+  0.48  =cam.r -1.2 =cam.y -0.4
+  0.56  =cam.r 0.6 =cam.y 0.2
+  0.80  cam.r 0 cam.y 0
+clip fp_land 0.60 rig=hands layer=both in=0.02 out=0.2
+  0     h.on 0.5 h.grip 0 h.x 60 h.s 28 h.z -30 h.p 10 h.y 16 h.r 0 h.spread 10 cam.p 0
+  0.10  <h.on 1 <h.z -13 h.p -10 h.y 28 cam.p 3
+  0.26  h.on 1 h.z -18 cam.p 0.6
+  0.60  h.on 0 h.z -44 cam.p 0

@@ -1,0 +1,34 @@
+﻿# Plays by itself and takes pictures (Saved\Shots).
+#   Tools\shots.ps1 menus | play -Level 1,2,3 | death -Level 2 | marathon | net     [-Slot x: with a save file of its own]
+#   -Exe Packaged\Windows\Bellyache\Binaries\Win64\Bellyache-Win64-Shipping.exe     tests the finished game
+param([string]$Kind = 'menus', [int[]]$Level = @(1), [int]$AtOnce = 3, [string]$Exe = '', [string]$Size = '1600x900', [int]$Limit = 75, [string]$Slot = '')
+$root = Split-Path $PSScriptRoot
+$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { "$env:USERPROFILE\Epic Games\UE_5.9" }
+$out = "$root\Saved\Shots"
+New-Item -ItemType Directory -Force $out | Out-Null
+$w, $h = $Size -split 'x'
+function Start-One([string]$What, [int]$N, [string]$More) {
+	$log = "$root\Saved\test_${What}_$N.log"
+	$said = "$out\test_${What}_$N.txt"
+	if (Test-Path $said) { Remove-Item $said }
+	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash -nosound -unattended -NoLogTimes -abslog=`"$log`" $More"
+	if ($Slot) { $a += " -bellyslot=$Slot" }
+	if ($Exe) { $p = Start-Process $Exe -ArgumentList $a -PassThru } else { $p = Start-Process "$ue\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList "`"$root\Bellyache.uproject`" -game $a" -PassThru }
+	[pscustomobject]@{ P = $p; Log = $log; Said = $said }
+}
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$jobs = @(if ($Kind -eq 'net') { @{ K = 'host'; N = 0; M = '-tipname=Hosty -tipcolour=1 -tiphat=beanie' }; @{ K = 'join'; N = 0; M = '-tipname=Guesty -tipcolour=6' } } else { foreach ($n in $Level) { @{ K = $Kind; N = $n; M = '' } } })
+if ($Kind -eq 'net') { $AtOnce = 2 }
+$all = @()
+foreach ($j in $jobs) {
+	while (@($all | Where-Object { -not $_.P.HasExited }).Count -ge $AtOnce) { Start-Sleep -Milliseconds 300 }
+	$all += Start-One $j.K $j.N $j.M
+}
+foreach ($x in $all) {
+	$left = [int][Math]::Max(1000, $Limit * 1000 - $sw.ElapsedMilliseconds)
+	if (-not $x.P.WaitForExit($left)) { "TIMEOUT $($x.Log)"; $x.P.Kill() }
+	if (Test-Path $x.Said) { Get-Content $x.Said } else { "NOTHING SAID $($x.Said)" }
+	# the finished game writes no log
+	if (-not $Exe) { Select-String -Path $x.Log -Pattern 'Fatal|Assertion|Ensure|Missing asset|LogTip: (Error|Warning)|LogMaterial: (Error|Warning)|LogNet: (Error|Warning)' | Select-Object -First 25 | ForEach-Object { $_.Line } }
+}
+"$([int]$sw.Elapsed.TotalSeconds) s"
