@@ -28,7 +28,9 @@ uses that game's penguins, sea, sky, sounds and interface painter. See "Whose is
 **Gamepads** from Sony (DualSense, DualSense Edge, DualShock 4) and everything that speaks like an Xbox pad work as they are, with a
 cable or without, and may be plugged in while you play. No other program is needed. A DualSense also rumbles, shines in your colour
 and pushes back at its triggers; on an Edge the paddles at the back are *hop* and *beans*. Should nothing happen: the
-first page says at the bottom right which pad the game has found, or that another program keeps it for itself.
+first page says at the bottom right which pad the game has found, or that another program keeps it for itself. So far only a
+DualSense Edge on a cable has been seen by the game for real. The other pads, Bluetooth, rumble and triggers are tested with
+imitated signals.
 
 ### The hop
 
@@ -101,8 +103,10 @@ Over the internet the host has to forward UDP port **24788**.
 
 **From 2.0:** penguins turn much better now, and there are more laps. So the old times are gone: there is nothing left to compare them
 with. Medals, fish, wins, cups, hats and everything that was open stay. Both sides of a race need the same version.
+Older versions forgot your name, your colour, the hat you wore and all settings as soon as you closed them. Choose them once more,
+from now on they stay.
 
-**From 1:** other physics and other levels. Your name, your colour, your hats and your deaths stay, and so does every level that was open.
+**From 1:** other physics and other levels. The hats you have earned and your deaths stay, and so does every level that was open.
 The old times do not.
 
 ## Build it
