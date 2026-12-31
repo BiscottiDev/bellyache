@@ -23,8 +23,42 @@ namespace
 {
 	const FLinearColor MedalInk[5] = { Hex(0xBFF3FF), Hex(0xFFD06A), Hex(0xC9D6E0), Hex(0xD98B4F), Hex(0x5F7F95) };
 
+	const FLinearColor Shade = Hex(0x04101A, 0.62f), Rim = Hex(0x04101A, 0.85f);
+
 	FString DeathsOf(int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("death") : TEXT("deaths")); }
+	/** Capitals, with everything on top of them */
+	FString Caps(FString S) { for (TCHAR& C : S) C = C >= 0xE0 && C <= 0xFE && C != 0xF7 ? (TCHAR)(C - 0x20) : FChar::ToUpper(C); return S; }
 	FString Net1(float V) { return FString::Printf(TEXT("%.0f"), V); }
+	FString Km(double Metres) { return FString::Printf(TEXT("%.1f km"), Metres * 0.001); }
+	FString LapsOf(const FBellyLevel& L) { return L.Laps == 1 ? FString::Printf(TEXT("one lap of %s"), *Km(L.Lap)) : FString::Printf(TEXT("%d laps of %s"), L.Laps, *Km(L.Lap)); }
+	/** What a row of good landings looks like */
+	FLinearColor ChainInk(int32 N) { return N < 4 ? Ice : N < 10 ? Mix(Ice, Gold, (N - 3) / 7.f) : N < 18 ? Mix(Gold, Orange, (N - 10) / 8.f) : Violet; }
+	const TCHAR* const RivalSay[4] = { TEXT("Sunday trip"), TEXT("Race day"), TEXT("Blood feud"), TEXT("Just me and the clock") };
+	const TCHAR* const RivalMore[4] = { TEXT("Seven penguins who have brought sandwiches"), TEXT("Seven penguins who have brought beans"), TEXT("Seven penguins who have brought lawyers"), TEXT("Nobody but you, earlier") };
+}
+
+void FBellyMap::Make(const FBellyLevel& L)
+{
+	FBox Box(ForceInit);
+	for (const FBellyRibbon::FPoint& P : L.Ribbons[0].Points) Box += P.P;
+	Mid = FVector2D(Box.GetCenter().X, Box.GetCenter().Y);
+	Far = FMath::Max(Box.GetExtent().X, Box.GetExtent().Y);
+	Range = Box.GetSize().Z;
+	Rise = 0.0;
+	for (const FBellyRibbon& B : L.Ribbons)
+	{
+		TArray<FVector2f>& To = Lines.AddDefaulted_GetRef();
+		const int32 N = B.Points.Num(), Step = B.bLoop ? FMath::Max(1, N / 420) : 4;
+		for (int32 i = 0; i < N; i += Step)
+		{
+			To.Add(At(B.Points[i].P));
+			if (!B.bLoop) continue;
+			Up.Add((float)((B.Points[i].P.Z - Box.Min.Z) / FMath::Max(1.0, Range)));
+			Rise += FMath::Max(0.0, B.Points[FMath::Min(i + Step, N - 1)].P.Z - B.Points[i].P.Z);
+		}
+		if (B.bLoop && To.Num()) { const FVector2f First = To[0]; const float High = Up[0]; To.Add(First); Up.Add(High); }
+		else if (N) To.Add(At(B.Points.Last().P));
+	}
 }
 
 void SBellyRoot::Construct(const FArguments& A)
@@ -72,7 +106,7 @@ void SBellyRoot::Back()
 		S->Turn(S->Before == EBellyPage::Pause || S->Before == EBellyPage::Lobby ? S->Before : bNet ? EBellyPage::Lobby : EBellyPage::Title);
 		break;
 	case EBellyPage::Levels: case EBellyPage::Net: BellyNet::Trouble.Reset(); S->Turn(EBellyPage::Title); break;
-	case EBellyPage::Result: if (!bNet) { S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); } break;
+	case EBellyPage::Result: if (!bNet && !S->bGrand) { Chosen = S->L->Number; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); } break;
 	default: break;
 	}
 }
@@ -289,6 +323,20 @@ void SBellyRoot::Paint(FTipCanvas& U)
 {
 	ABellyStage* S = Boss();
 	const FTipRect All(0, 0, U.Size.X, U.Size.Y);
+	if (S->Cover >= 1.f || !S->L)
+	{
+		// ---- a curtain. Behind it somebody builds a world
+		U.Box(All, Hex(0x041019));
+		U.Glyph(TEXT("penguin"), All.Cx(), All.Cy() - 60.f, 110.f, Ice, FMath::Sin(Clock * 5.f) * 14.f);
+		if (S->bLoaded && S->L)
+		{
+			U.Text(S->L->Name, All.Cx(), All.Cy() + 54.f, ETipFont::NumBold, 58.f, White, 1);
+			U.Text(LapsOf(*S->L), All.Cx(), All.Cy() + 108.f, ETipFont::Num, 26.f, Soft, 1);
+		}
+		else U.Text(TEXT("Polishing bellies"), All.Cx(), All.Cy() + 54.f, ETipFont::Num, 28.f, Soft, 1);
+		U.Bar(FTipRect::Mid(All.Cx(), All.Cy() + 160.f, 360.f, 8.f), S->bLoaded ? 1.f : TipAssets::Share(), Orange, Fade(White, 0.12f));
+		return;
+	}
 	if (S->Mode != EBellyMode::Show && S->Page != EBellyPage::Result) { Tags(U); Hud(U); }
 	const bool bBoard = S->Page != EBellyPage::Play && S->Page != EBellyPage::Title;
 	if (bBoard) U.Box(All, Hex(0x020A12, S->Page == EBellyPage::Result ? 0.30f : 0.38f * FMath::Clamp(S->PageT / 0.2f, 0.f, 1.f)));
@@ -306,85 +354,122 @@ void SBellyRoot::Paint(FTipCanvas& U)
 	case EBellyPage::Play: Speech(U); break;
 	}
 	if (Touch.bPad && Touch.bActive) if (const FTipTouch::FSpot* F = Touch.Find(Touch.Focus)) U.Frame(F->R.In(-5.f), Orange, 18.f, 3.f);
-	if (S->Cover > 0.f)
-	{
-		U.Box(All, Hex(0x041019, S->Cover >= 1.f ? 1.f : FMath::Clamp(S->Cover * 1.3f, 0.f, 1.f)));
-		if (S->Cover >= 1.f)
-		{
-			U.Glyph(TEXT("penguin"), All.Cx(), All.Cy() - 40.f, 110.f, Ice, FMath::Sin(Clock * 5.f) * 14.f);
-			U.Text(TEXT("Polishing bellies"), All.Cx(), All.Cy() + 62.f, ETipFont::Num, 28.f, Soft, 1);
-			U.Bar(FTipRect::Mid(All.Cx(), All.Cy() + 110.f, 360.f, 8.f), TipAssets::Share(), Orange, Fade(White, 0.12f));
-		}
-	}
+	if (S->Cover > 0.f) U.Box(All, Hex(0x041019, FMath::Clamp(S->Cover * 1.3f, 0.f, 1.f)));
 }
 
+
 // ------------------------------------------------------------------------------------------------ pages
+
+const FBellyMap& SBellyRoot::MapOf(int32 Level)
+{
+	if (const FBellyMap* M = Maps.Find(Level)) return *M;
+	FBellyMap& M = Maps.Add(Level);
+	M.Make(BellyLevels::Get(Level));
+	return M;
+}
+
+/** The track from above: the higher, the warmer. Live: with everybody who is on it */
+void SBellyRoot::Circuit(FTipCanvas& U, const FTipRect& R, int32 Level, float Thick, bool bLive)
+{
+	const FBellyLevel& L = BellyLevels::Get(Level);
+	const FBellyMap& M = MapOf(Level);
+	const float Half = FMath::Min(R.W, R.H) * 0.5f - Thick;
+	const auto Put = [&](const FVector2f& P) { return FVector2f(R.Cx() + P.X * Half, R.Cy() + P.Y * Half); };
+	const TArray<FVector2f>& Lap = M.Lines[0];
+	TArray<FVector2f> Way;
+	for (const FVector2f& P : Lap) Way.Add(Put(P));
+	U.Path(Way, Hex(0x04101A, bLive ? 0.55f : 0.8f), Thick + 5.f);
+	for (int32 i = 1; i < M.Lines.Num(); ++i) for (int32 k = 0; k + 1 < M.Lines[i].Num(); k += 2) U.Line(Put(M.Lines[i][k]), Put(M.Lines[i][k + 1]), Fade(Orange, 0.9f), Thick * 0.55f);
+	for (int32 i = 0; i + 1 < Way.Num(); ++i) U.Line(Way[i], Way[i + 1], bLive ? Fade(White, 0.85f) : M.Up[i] < 0.5f ? Mix(Blue, Ice, M.Up[i] * 2.f) : Mix(Ice, Rose, M.Up[i] * 2.f - 1.f), Thick);
+	{
+		// where it begins, and which way round
+		const FBellySpot A = BellySim::OnWay(L, 0.0);
+		const FVector2f P = Put(M.At(A.C)), D = (Put(M.At(A.C + A.F * 50.0)) - P).GetSafeNormal(), N(-D.Y, D.X);
+		U.Line(P - N * (Thick * 1.8f + 3.f), P + N * (Thick * 1.8f + 3.f), Orange, 3.f);
+		if (!bLive) { const FVector2f Q = P + D * 26.f + N * (Thick + 12.f); U.Path({ Q - D * 13.f, Q + D * 13.f }, Orange, 2.5f); U.Path({ Q + D * 4.f + N * 7.f, Q + D * 13.f, Q + D * 4.f - N * 7.f }, Orange, 2.5f); }
+	}
+	if (!bLive) return;
+	const ABellyStage* S = Boss();
+	for (int32 i = S->Ranks.Num() - 1; i >= 0; --i) if (const FBellyRacer* Q = S->Of(S->Ranks[i])) U.Disc(Put(M.At(Q->P)), 5.5f, Hex(tip::COLORS[(size_t)(Q->Colour & 7)]), Rim, 1.5f);
+	U.Disc(Put(M.At(S->S.P)), 8.f, Orange, White, 2.5f);
+}
 
 void SBellyRoot::Title(FTipCanvas& U)
 {
 	ABellyStage* S = Boss();
 	UBellySave* Save = UBellySave::Get();
 	const float H = U.Size.Y, X = 110.f;
-	U.Grad(FTipRect(0, 0, 900.f, H), Hex(0x041019, 0.80f), Hex(0x041019, 0.f), 0.f, true);
+	U.Grad(FTipRect(0, 0, 900.f, H), Hex(0x041019, 0.82f), Hex(0x041019, 0.f), 0.f, true);
 	const float Wob = FMath::Sin(Clock * 1.7f);
-	U.Push(FVector2f(X + 260.f, 205.f), 1.f, -3.f + Wob * 0.8f);
-	U.Text(TEXT("BELLYACHE"), X, 190.f, ETipFont::NumBold, 132.f, White, 0, 0.f, 5.f, Hex(0x0B2C44));
+	U.Push(FVector2f(X + 260.f, 185.f), 1.f, -3.f + Wob * 0.8f);
+	U.Text(TEXT("BELLYACHE"), X, 170.f, ETipFont::NumBold, 132.f, White, 0, 0.f, 5.f, Hex(0x0B2C44));
 	U.Pop();
-	U.Text(TEXT("A rage game about a penguin that never stands up"), X + 6.f, 292.f, ETipFont::Text, 25.f, Soft);
-	float Y = 352.f;
+	U.Text(TEXT("Ten circuits of ice. No legs. A lot of beans"), X + 6.f, 270.f, ETipFont::Text, 25.f, Soft);
+	float Y = 324.f;
 	const float W = 430.f;
 	const int32 Next = [&] { for (int32 i = 1; i <= BellyLevels::Count; ++i) if (Save->Open(i) && !Save->Of(i).bDone) return i; return 0; }();
-	const auto Row = [&](float Hh) { const FTipRect R(X, Y, W, Hh); Y += Hh + 12.f; return R; };
-	if (Entry(U, TEXT("t_play"), Row(80.f), Next == 1 ? TEXT("Start sliding") : Next ? FString::Printf(TEXT("Continue: level %d"), Next) : FString(TEXT("Play again")), TEXT("slide"), true))
-		Todo.Add([this, S, Next] { if (Next) { Chosen = Next; S->bMarathon = false; S->Open(Next, EBellyMode::Ready); S->Turn(EBellyPage::Play); } else S->Turn(EBellyPage::Levels); });
-	if (Entry(U, TEXT("t_levels"), Row(62.f), TEXT("Levels and rivals"), TEXT("mountain"))) Todo.Add([S] { S->Turn(EBellyPage::Levels); });
-	if (Entry(U, TEXT("t_net"), Row(62.f), TEXT("Race against friends"), TEXT("users"))) Todo.Add([S] { S->Turn(EBellyPage::Net); });
-	if (Entry(U, TEXT("t_hats"), Row(62.f), TEXT("Hats"), TEXT("crown"))) Todo.Add([S] { S->Turn(EBellyPage::Hats); });
-	if (Entry(U, TEXT("t_help"), Row(62.f), TEXT("How to belly"), TEXT("help"))) Todo.Add([S] { S->Turn(EBellyPage::Help); });
-	if (Entry(U, TEXT("t_set"), Row(62.f), TEXT("Settings"), TEXT("gear"))) Todo.Add([S] { S->Turn(EBellyPage::Settings); });
-	if (Entry(U, TEXT("t_quit"), Row(62.f), TEXT("Rage quit"), TEXT("exit"))) Todo.Add([S] { UBellySave::Get()->Store(); UTipSettings::Get()->Store(); UKismetSystemLibrary::QuitGame(S, S->Boss, EQuitPreference::Quit, false); });
+	const auto Row = [&](float Hh) { const FTipRect R(X, Y, W, Hh); Y += Hh + 11.f; return R; };
+	if (Entry(U, TEXT("t_play"), Row(80.f), Next == 1 ? FString(TEXT("Start sliding")) : Next ? FString::Printf(TEXT("Race on: %s"), *BellyLevels::Get(Next).Name) : FString(TEXT("Race again")), TEXT("flag"), true))
+		Todo.Add([this, S, Next] { if (Next) { Chosen = Next; S->Open(Next, EBellyMode::Ready); S->Turn(EBellyPage::Play); } else S->Turn(EBellyPage::Levels); });
+	if (Entry(U, TEXT("t_levels"), Row(60.f), TEXT("Circuits and rivals"), TEXT("mountain"))) Todo.Add([S] { S->Turn(EBellyPage::Levels); });
+	if (Entry(U, TEXT("t_grand"), Row(60.f), Save->Open(BellyLevels::Count) ? TEXT("The Grand Slide: all ten") : TEXT("The Grand Slide (locked)"), Save->Open(BellyLevels::Count) ? TEXT("trophy") : TEXT("lock")))
+	{
+		if (Save->Open(BellyLevels::Count)) Todo.Add([S] { S->StartGrand(); });
+		else { U.Sound(TEXT("denied")); Todo.Add([S] { S->Turn(EBellyPage::Levels); }); }
+	}
+	if (Entry(U, TEXT("t_net"), Row(60.f), TEXT("Race against friends"), TEXT("users"))) Todo.Add([S] { S->Turn(EBellyPage::Net); });
+	if (Entry(U, TEXT("t_hats"), Row(60.f), TEXT("Hats"), TEXT("crown"))) Todo.Add([S] { S->Turn(EBellyPage::Hats); });
+	if (Entry(U, TEXT("t_help"), Row(60.f), TEXT("How to belly"), TEXT("help"))) Todo.Add([S] { S->Turn(EBellyPage::Help); });
+	if (Entry(U, TEXT("t_set"), Row(60.f), TEXT("Settings"), TEXT("gear"))) Todo.Add([S] { S->Turn(EBellyPage::Settings); });
+	if (Entry(U, TEXT("t_quit"), Row(60.f), TEXT("Rage quit"), TEXT("exit"))) Todo.Add([S] { UBellySave::Get()->Store(); UTipSettings::Get()->Store(); UKismetSystemLibrary::QuitGame(S, S->Boss, EQuitPreference::Quit, false); });
 	const int32 Points = Save->Points();
 	U.Text(FString::Printf(TEXT("%s, %s"), *UTipSettings::Get()->NiceName(), *BellyWords::Rank(Points, Save->Deaths)), X + 4.f, H - 82.f, ETipFont::TextBold, 24.f, Gold);
-	U.Text(FString::Printf(TEXT("%d of 50 points   ·   %d deaths, all of them your fault"), Points, Save->Deaths), X + 4.f, H - 48.f, ETipFont::Text, 20.f, Soft);
+	U.Text(FString::Printf(TEXT("%d of %d points   ·   %d deaths, all of them your fault"), Points, UBellySave::MostPoints, Save->Deaths), X + 4.f, H - 48.f, ETipFont::Text, 20.f, Soft);
+	// ---- what one can see there
+	const FString Live = FString::Printf(TEXT("live from %s"), *S->L->Name);
+	const float Lw = U.Width(Live, ETipFont::TextMid, 20.f);
+	U.Box(FTipRect(U.Size.X - Lw - 96.f, H - 66.f, Lw + 62.f, 36.f), Shade, 18.f);
+	U.Disc(FVector2f(U.Size.X - Lw - 74.f, H - 48.f), 5.f, Fade(Bad, 0.5f + 0.5f * FMath::Sin(Clock * 4.f)));
+	U.Text(Live, U.Size.X - 52.f, H - 48.f, ETipFont::TextMid, 20.f, Frost, 2);
 }
 
 void SBellyRoot::Levels(FTipCanvas& U)
 {
 	ABellyStage* S = Boss();
 	UBellySave* Save = UBellySave::Get();
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, FMath::Min(U.Size.X - 100.f, 1640.f), 940.f);
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, FMath::Min(U.Size.X - 80.f, 1700.f), 980.f);
 	Sheet(U, R);
-	R = R.In(44.f, 34.f);
-	FTipRect Head = R.Top(62.f, 18.f);
+	R = R.In(40.f, 30.f);
+	FTipRect Head = R.Top(60.f, 16.f);
 	U.Text(TEXT("Pick your pain"), Head.X, Head.Cy(), ETipFont::NumBold, 44.f, White);
 	if (U.Button(TipId(TEXT("back")), Head.Right(150.f), TEXT("Back"), ETipButton::Quiet, true, TEXT("arrow_left"))) Todo.Add([this] { Back(); });
-	if (U.Button(TipId(TEXT("marathon")), FTipRect(Head.R() - 330.f, Head.Y, 310.f, Head.H), Save->Marathon > 0.f ? FString::Printf(TEXT("All ten: %s"), *BellyWords::Time(Save->Marathon)) : FString(TEXT("All ten in a row")), ETipButton::Quiet, Save->Open(BellyLevels::Count), TEXT("infinity")))
-		Todo.Add([S] { S->StartMarathon(); });
-	FTipRect Right = R.Right(FMath::Min(560.f, R.W * 0.40f), 30.f);
+	U.Text(FString::Printf(TEXT("%d of %d points"), Save->Points(), UBellySave::MostPoints), Head.R() - 24.f, Head.Cy(), ETipFont::Num, 24.f, Gold, 2);
+	FTipRect Right = R.Right(FMath::Min(660.f, R.W * 0.43f), 28.f);
 	for (int32 i = 1; i <= BellyLevels::Count; ++i)
 	{
 		const FBellyLevel& L = BellyLevels::Get(i);
 		const FBellyLevelSave& B = Save->Of(i);
 		const bool bOpen = Save->Open(i), bMe = Chosen == i;
-		const FTipRect C = R.Row((i - 1) / 2, 5, 14.f).Col((i - 1) % 2, 2, 14.f);
+		const FTipRect C = R.Row((i - 1) / 2, 5, 12.f).Col((i - 1) % 2, 2, 12.f);
 		const uint32 Id = TipId(TEXT("level"), i);
-		if (U.Zone(Id, C)) { Chosen = i; U.Sound(bOpen ? TEXT("click") : TEXT("denied")); if (bOpen) Todo.Add([S, i] { S->Open(i, EBellyMode::Show); }); }
+		if (U.Zone(Id, C)) { Chosen = i; U.Sound(bOpen ? TEXT("click") : TEXT("denied")); }
 		const float K = U.Warm(Id), In = FTipCanvas::Stagger(S->PageT, i);
 		U.Push(C.C(), 0.96f + 0.04f * In, 0.f, FVector2f::ZeroVector, In);
 		U.Box(C, bMe ? Hex(0x1B4766) : Mix(Hex(0x0C2030), Shelf, K), 16.f, bMe ? Orange : Fade(Ice, 0.16f + 0.4f * K), bMe ? 2.6f : 1.4f);
-		U.Text(FString::FromInt(i), C.X + 46.f, C.Cy(), ETipFont::NumBold, 58.f, bOpen ? Mix(L.IceTop, White, 0.2f) : Dim, 1);
-		U.Fit(L.Name, C.X + 96.f, C.Cy() - 26.f, C.W - 180.f, ETipFont::TextBold, 25.f, bOpen ? White : Dim);
+		U.Text(FString::FromInt(i), C.X + 40.f, C.Cy(), ETipFont::NumBold, 54.f, bOpen ? Mix(L.IceTop, White, 0.2f) : Dim, 1);
+		U.Fit(L.Name, C.X + 82.f, C.Cy() - 40.f, C.W - 160.f, ETipFont::TextBold, 25.f, bOpen ? White : Dim);
 		if (bOpen)
 		{
-			U.Text(B.Best > 0.f ? BellyWords::Time(B.Best) : B.bDone ? FString(TEXT("done, with help")) : FString(TEXT("not yet")), C.X + 96.f, C.Cy() + 12.f, ETipFont::Num, 23.f, B.Best > 0.f ? Ice : Dim);
-			for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("fish"), C.X + 106.f + f * 30.f, C.Cy() + 44.f, 22.f, (B.Fish >> f) & 1 ? Gold : Fade(Dim, 0.5f));
-			U.Text(DeathsOf(B.Deaths), C.X + 204.f, C.Cy() + 44.f, ETipFont::Text, 18.f, Soft);
-			MedalAt(U, C.R() - 46.f, C.Cy(), 56.f, B.bDone ? B.Medal : 4);
+			U.Text(LapsOf(L), C.X + 82.f, C.Cy() - 8.f, ETipFont::Text, 18.f, Soft);
+			U.Text(B.Best > 0.f ? BellyWords::Time(B.Best) : FString(TEXT("not yet")), C.X + 82.f, C.Cy() + 23.f, ETipFont::Num, 23.f, B.Best > 0.f ? Ice : Dim);
+			for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("fish"), C.X + 92.f + f * 26.f, C.Cy() + 54.f, 20.f, (B.Fish >> f) & 1 ? Gold : Fade(Dim, 0.5f));
+			for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("trophy"), C.X + 186.f + f * 26.f, C.Cy() + 54.f, 20.f, B.Won > f ? Orange : Fade(Dim, 0.5f));
+			MedalAt(U, C.R() - 44.f, C.Cy(), 54.f, B.bDone ? B.Medal : 4);
 		}
 		else
 		{
-			U.Glyph(TEXT("lock"), C.R() - 46.f, C.Cy(), 34.f, Dim);
-			U.Text(FString::Printf(TEXT("finish level %d first, or die there 40 times"), i - 1), C.X + 96.f, C.Cy() + 14.f, ETipFont::Text, 17.f, Dim);
+			U.Glyph(TEXT("lock"), C.R() - 44.f, C.Cy(), 34.f, Dim);
+			U.Wrap(FString::Printf(TEXT("Finish number %d first, or die there %d times"), i - 1, UBellySave::Mercy), FTipRect(C.X + 82.f, C.Cy() - 14.f, C.W - 170.f, 60.f), ETipFont::Text, 18.f, Dim, 0, 1.25f);
 		}
 		U.Pop();
 	}
@@ -392,46 +477,47 @@ void SBellyRoot::Levels(FTipCanvas& U)
 	const FBellyLevel& L = BellyLevels::Get(Chosen);
 	const FBellyLevelSave& B = Save->Of(Chosen);
 	U.Box(Right, Hex(0x0C2030, 0.9f), 18.f, Fade(Ice, 0.18f), 1.4f);
-	FTipRect D = Right.In(28.f, 24.f);
-	U.Fit(L.Name, D.X, D.Y + 22.f, D.W, ETipFont::NumBold, 36.f, White);
-	D.Top(48.f);
-	D.Top(U.Wrap(L.Motto, D, ETipFont::Text, 21.f, Soft) + 16.f);
-	const float* M = BellyRivals::Medals(Chosen);
-	FTipRect Med = D.Top(76.f, 16.f);
+	FTipRect D = Right.In(26.f, 22.f);
+	U.Fit(L.Name, D.X, D.Y + 20.f, D.W, ETipFont::NumBold, 36.f, White);
+	D.Top(46.f);
+	D.Top(U.Wrap(L.Motto, D, ETipFont::Text, 20.f, Soft) + 8.f);
+	{
+		FTipRect Top = D.Top(290.f, 12.f);
+		const FTipRect Side = Top.Right(210.f, 16.f);
+		Circuit(U, Top, Chosen, 4.5f, false);
+		const FBellyMap& M = MapOf(Chosen);
+		float Y = Side.Y + 16.f;
+		const auto Fact = [&](const TCHAR* Name, const FString& What) { U.Label(Name, Side.X, Y, 13.f, Dim); U.Text(What, Side.X, Y + 24.f, ETipFont::Num, 23.f, White); Y += 58.f; };
+		Fact(TEXT("Length"), Km(L.Length()));
+		Fact(TEXT("Up and down"), FString::Printf(TEXT("%.0f m, %.0f a lap"), M.Range, M.Rise));
+		Fact(TEXT("Short cuts"), FString::FromInt(L.Ribbons.Num() - 1));
+		Fact(TEXT("Best lap"), B.Lap > 0.f ? BellyWords::Time(B.Lap) : FString(TEXT("-")));
+		Fact(TEXT("Deaths here"), FString::FromInt(B.Deaths));
+	}
+	FTipRect Med = D.Top(44.f, 12.f);
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FTipRect C = Med.Col(i, 4, 8.f);
-		U.Glyph(TEXT("medal"), C.X + 20.f, C.Cy(), 32.f, MedalInk[i]);
-		U.Text(BellyWords::Time(M[i]).LeftChop(1), C.X + 42.f, C.Cy(), ETipFont::Num, 20.f, White);
+		U.Glyph(TEXT("medal"), C.X + 18.f, C.Cy(), 30.f, MedalInk[i]);
+		U.Text(BellyWords::Time(L.Medal[i]).LeftChop(3), C.X + 40.f, C.Cy(), ETipFont::Num, 22.f, B.Best > 0.f && B.Best <= L.Medal[i] ? Good : White);
 	}
-	U.Label(TEXT("Race against"), D.X, D.Y + 8.f, 15.f, Dim);
-	D.Top(26.f);
-	for (int32 i = 0; i < 5; ++i)
+	U.Label(TEXT("Race against"), D.X, D.Y + 6.f, 14.f, Dim);
+	D.Top(22.f);
+	for (int32 i = 0; i < 4; ++i)
 	{
-		const FTipRect C = D.Top(47.f, 7.f);
+		const FTipRect C = D.Top(50.f, 7.f);
 		const uint32 Id = TipId(TEXT("rival"), i);
 		const bool bMe = Save->Rival == i;
-		if (U.Zone(Id, C)) { Save->Rival = i; Save->bOwnGhost = i != 4; Save->Store(); U.Sound(TEXT("tab")); }
+		if (U.Zone(Id, C)) { Save->Rival = i; Save->Store(); U.Sound(TEXT("tab")); }
 		U.Box(C, bMe ? Hex(0x1B4766) : Mix(Hex(0x0A1A28), Shelf, U.Warm(Id)), 12.f, bMe ? Orange : Fade(Ice, 0.12f), bMe ? 2.2f : 1.2f);
-		const FBellyGhost* G = i < 3 ? BellyRivals::Run(Chosen, i) : nullptr;
-		U.Glyph(i < 3 ? TEXT("penguin") : i == 3 ? TEXT("user") : TEXT("cross"), C.X + 28.f, C.Cy(), 26.f, i < 3 ? Hex(tip::CHAT_COLORS[(size_t)BellyRivals::Who(i).Colour]) : Soft);
-		U.Text(i < 3 ? BellyRivals::Who(i).Name : i == 3 ? TEXT("Only yourself, earlier") : TEXT("Nobody. I came for the view"), C.X + 56.f, C.Cy(), ETipFont::TextMid, 21.f, White);
-		if (G) U.Text(BellyWords::Time(G->Time), C.R() - 18.f, C.Cy(), ETipFont::Num, 21.f, B.Best > 0.f && B.Best < G->Time ? Good : Soft, 2);
+		U.Glyph(i < 3 ? TEXT("users") : TEXT("clock"), C.X + 28.f, C.Cy(), 25.f, i == 0 ? Good : i == 1 ? Gold : i == 2 ? Bad : Ice);
+		U.Text(RivalSay[i], C.X + 54.f, C.Cy(), ETipFont::TextBold, 21.f, White);
+		U.Text(RivalMore[i], C.R() - 44.f, C.Cy(), ETipFont::Text, 17.f, Soft, 2);
+		if (i < 3) U.Glyph(TEXT("trophy"), C.R() - 24.f, C.Cy(), 22.f, B.Won > i ? Orange : Fade(Dim, 0.4f));
 	}
-	D.Top(10.f);
-	FTipRect Play = D.Bottom(78.f, 14.f);
 	const bool bOpen = Save->Open(Chosen);
-	if (U.Button(TipId(TEXT("go")), Play, bOpen ? TEXT("SLIDE") : TEXT("LOCKED"), ETipButton::Main, bOpen, bOpen ? TEXT("slide") : TEXT("lock"), 32.f))
-		Todo.Add([this, S] { S->bMarathon = false; S->Open(Chosen, EBellyMode::Ready); S->Turn(EBellyPage::Play); });
-	U.Label(TEXT("Your best"), D.X, D.Y + 8.f, 15.f, Dim);
-	if (!B.Top.Num()) U.Text(TEXT("Nothing yet. The board is as clean as your record."), D.X, D.Y + 42.f, ETipFont::Text, 19.f, Dim);
-	for (int32 i = 0; i < B.Top.Num(); ++i)
-	{
-		const float Yy = D.Y + 40.f + i * 27.f;
-		if (Yy > D.B() - 4.f) break;
-		U.Text(FString::Printf(TEXT("%d."), i + 1), D.X, Yy, ETipFont::Num, 20.f, Dim);
-		U.Text(BellyWords::Time(B.Top[i]), D.X + 34.f, Yy, ETipFont::Num, 20.f, i ? Soft : Gold);
-	}
+	if (U.Button(TipId(TEXT("go")), D.Bottom(74.f), bOpen ? TEXT("RACE") : TEXT("LOCKED"), ETipButton::Main, bOpen, bOpen ? TEXT("flag") : TEXT("lock"), 32.f))
+		Todo.Add([this, S] { S->bGrand = false; S->Open(Chosen, EBellyMode::Ready); S->Turn(EBellyPage::Play); });
 }
 
 void SBellyRoot::Hats(FTipCanvas& U)
@@ -443,9 +529,9 @@ void SBellyRoot::Hats(FTipCanvas& U)
 	Sheet(U, R);
 	R = R.In(40.f, 32.f);
 	FTipRect Head = R.Top(58.f, 14.f);
-	U.Text(TEXT("Dress for the fall"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
+	U.Text(TEXT("Dress for the crash"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
 	if (U.Button(TipId(TEXT("back")), Head.Right(150.f), TEXT("Back"), ETipButton::Quiet, true, TEXT("arrow_left"))) Todo.Add([this] { Back(); });
-	U.Text(FString::Printf(TEXT("%d points. Medals bring up to 4 each, all three fish of a level 1 more."), Save->Points()), R.X, R.Y + 8.f, ETipFont::Text, 20.f, Soft);
+	U.Wrap(FString::Printf(TEXT("%d points. A circuit has 8: 4 for the medal, 1 for the fish, 3 for winning."), Save->Points()), FTipRect(R.X, R.Y - 4.f, R.W, 60.f), ETipFont::Text, 19.f, Soft, 0, 1.2f);
 	R.Top(36.f);
 	if (!bNameRead) { bNameRead = true; NameNow = T->Name; }
 	FTipRect Strip = R.Top(56.f, 16.f);
@@ -478,13 +564,14 @@ void SBellyRoot::Hats(FTipCanvas& U)
 void SBellyRoot::Settings(FTipCanvas& U)
 {
 	UTipSettings* T = UTipSettings::Get();
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 980.f, 930.f);
+	UBellySave* Save = UBellySave::Get();
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 980.f, 1000.f);
 	Sheet(U, R);
 	R = R.In(48.f, 34.f);
-	FTipRect Head = R.Top(58.f, 20.f);
+	FTipRect Head = R.Top(58.f, 12.f);
 	U.Text(TEXT("Settings"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
 	if (U.Button(TipId(TEXT("back")), Head.Right(150.f), TEXT("Back"), ETipButton::Quiet, true, TEXT("arrow_left"))) Todo.Add([this] { Back(); });
-	const auto Row = [&](const TCHAR* Name) { const FTipRect L = R.Top(46.f, 10.f); U.Text(Name, L.X, L.Cy(), ETipFont::TextMid, 23.f, Frost); return FTipRect(L.X + 420.f, L.Y, L.W - 420.f, L.H); };
+	const auto Row = [&](const TCHAR* Name) { const FTipRect L = R.Top(46.f, 8.f); U.Text(Name, L.X, L.Cy(), ETipFont::TextMid, 23.f, Frost); return FTipRect(L.X + 420.f, L.Y, L.W - 420.f, L.H); };
 	const auto Slide = [&](const TCHAR* Name, float& V, float A, float B, float By, const FString& Say)
 	{
 		const FTipRect L = Row(Name);
@@ -508,6 +595,8 @@ void SBellyRoot::Settings(FTipCanvas& U)
 	Slide(TEXT("Stick speed"), T->PadSpeed, 0.2f, 3.f, 0.05f, FString::Printf(TEXT("%.2f"), T->PadSpeed));
 	Slide(TEXT("Field of view"), T->Fov, 80.f, 120.f, 1.f, Net1(T->Fov));
 	Slide(TEXT("Camera shake"), T->Shake, 0.f, 1.f, 0.f, Percent(T->Shake));
+	Flip(TEXT("Best line on the ice"), Save->bLine);
+	Flip(TEXT("Ghost of my best run"), Save->bOwnGhost);
 	Flip(TEXT("Invert up and down"), T->bInvert);
 	Flip(TEXT("Fewer flashes and shakes"), T->bCalm);
 	int32 Q = T->Level();
@@ -585,7 +674,7 @@ void SBellyRoot::Board(FTipCanvas& U, const FTipRect& R0)
 		U.Text(P.Nick, C.X + 88.f, C.Cy(), ETipFont::TextBold, 23.f, White);
 		if (!bLobby)
 		{
-			U.Text(P.Result >= 0.f ? BellyWords::Time(P.Result) : G->Phase == EBellyPhase::Race ? FString(TEXT("still falling")) : FString(TEXT("never arrived")), C.X + C.W * 0.62f, C.Cy(), ETipFont::Num, 22.f, P.Result >= 0.f ? Ice : Dim, 1);
+			U.Text(P.Result >= 0.f ? BellyWords::Time(P.Result) : G->Phase == EBellyPhase::Race ? FString(TEXT("still out there")) : FString(TEXT("never arrived")), C.X + C.W * 0.62f, C.Cy(), ETipFont::Num, 22.f, P.Result >= 0.f ? Ice : Dim, 1);
 			if (P.Gain > 0) U.Text(FString::Printf(TEXT("+%d"), P.Gain), C.R() - 110.f, C.Cy(), ETipFont::NumBold, 23.f, Good, 2);
 		}
 		U.Text(FString::Printf(TEXT("%d pt"), P.Points), C.R() - 20.f, C.Cy(), ETipFont::Num, 22.f, Gold, 2);
@@ -596,21 +685,21 @@ void SBellyRoot::Lobby(FTipCanvas& U)
 {
 	ABellyStage* S = Boss();
 	const ABellyState* G = S->GetWorld()->GetGameState<ABellyState>();
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1180.f, 860.f);
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1240.f, 940.f);
 	Sheet(U, R);
-	R = R.In(44.f, 34.f);
+	R = R.In(44.f, 32.f);
 	FTipRect Head = R.Top(58.f, 14.f);
 	U.Text(TEXT("The starting ice"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
 	if (U.Button(TipId(TEXT("leave")), Head.Right(160.f), TEXT("Leave"), ETipButton::Danger, true, TEXT("exit"))) Todo.Add([S] { S->Boss->Leave(); });
 	if (U.Button(TipId(TEXT("lhats")), FTipRect(Head.R() - 160.f, Head.Y, 145.f, Head.H), TEXT("Hats"), ETipButton::Quiet, true, TEXT("crown"))) Todo.Add([S] { S->Turn(EBellyPage::Hats); });
 	if (!G) { U.Text(TEXT("Knocking on the ice ..."), R.Cx(), R.Cy(), ETipFont::Text, 26.f, Soft, 1); return; }
 	const bool bHost = S->Boss->Hosting();
-	static FString Mine;
-	if (Mine.IsEmpty()) Mine = BellyNet::Address();
+	static FString Home;
+	if (Home.IsEmpty()) Home = BellyNet::Address();
 	const bool bSteam = bHost && BellySteam::Wired();
-	U.Text(bSteam ? FString(BellySteam::Shown() ? TEXT("Your Steam friends can see this race now and join.") : TEXT("Telling Steam about the race ...")) : bHost ? FString::Printf(TEXT("Friends join with the address  %s"), *Mine) : FString(TEXT("The host picks the level and starts. Be nice to the host.")), R.X, R.Y + 10.f, ETipFont::TextMid, 22.f, bHost ? Gold : Soft);
+	U.Text(bSteam ? FString(BellySteam::Shown() ? TEXT("Your Steam friends can see this race now and join.") : TEXT("Telling Steam about the race ...")) : bHost ? FString::Printf(TEXT("Friends join with the address  %s"), *Home) : FString(TEXT("The host picks the circuit and starts. Be nice to the host.")), R.X, R.Y + 10.f, ETipFont::TextMid, 22.f, bHost ? Gold : Soft);
 	R.Top(42.f);
-	FTipRect Pick = R.Right(500.f, 28.f);
+	FTipRect Pick = R.Right(530.f, 28.f);
 	if (bSteam)
 	{
 		FTipRect Ask = R.Bottom(196.f, 12.f);
@@ -631,17 +720,20 @@ void SBellyRoot::Lobby(FTipCanvas& U)
 	}
 	Board(U, R);
 	const FBellyLevel& L = BellyLevels::Get(G->Level);
+	FTipRect Grid = Pick.Top(150.f, 16.f);
 	for (int32 i = 1; i <= BellyLevels::Count; ++i)
 	{
-		const FTipRect C(Pick.X + ((i - 1) % 5) * 100.f, Pick.Y + ((i - 1) / 5) * 92.f, 90.f, 82.f);
-		const bool bMe = G->Level == i;
-		if (U.Button(TipId(TEXT("nlevel"), i), C, FString::FromInt(i), bMe ? ETipButton::Main : ETipButton::Quiet, bHost, nullptr, 30.f)) Todo.Add([S, i] { if (ABellyGameMode* M = S->GetWorld()->GetAuthGameMode<ABellyGameMode>()) M->Pick(i); });
+		const FTipRect C = Grid.Row((i - 1) / 5, 2, 10.f).Col((i - 1) % 5, 5, 10.f);
+		if (U.Button(TipId(TEXT("nlevel"), i), C, FString::FromInt(i), G->Level == i ? ETipButton::Main : ETipButton::Quiet, bHost, nullptr, 30.f)) Todo.Add([S, i] { if (ABellyGameMode* M = S->GetWorld()->GetAuthGameMode<ABellyGameMode>()) M->Pick(i); });
 	}
-	FTipRect D(Pick.X, Pick.Y + 204.f, Pick.W, 260.f);
-	U.Fit(L.Name, D.X, D.Y + 16.f, D.W, ETipFont::NumBold, 34.f, White);
-	U.Wrap(L.Motto, FTipRect(D.X, D.Y + 48.f, D.W, 120.f), ETipFont::Text, 21.f, Soft);
-	if (bHost) { if (U.Button(TipId(TEXT("nstart")), Pick.Bottom(84.f), TEXT("START THE RACE"), ETipButton::Main, true, TEXT("flag"), 30.f)) Todo.Add([S] { if (ABellyGameMode* M = S->GetWorld()->GetAuthGameMode<ABellyGameMode>()) M->StartRace(); }); }
-	else U.Text(TEXT("Waiting for the host"), Pick.Cx(), Pick.B() - 40.f, ETipFont::Num, 24.f, Fade(Soft, 0.6f + 0.4f * FMath::Sin(Clock * 3.f)), 1);
+	const FTipRect Foot = Pick.Bottom(84.f, 16.f);
+	U.Fit(L.Name, Pick.X, Pick.Y + 16.f, Pick.W, ETipFont::NumBold, 34.f, White);
+	U.Text(LapsOf(L), Pick.X, Pick.Y + 50.f, ETipFont::Num, 21.f, Ice);
+	Pick.Top(72.f);
+	Pick.Top(U.Wrap(L.Motto, Pick, ETipFont::Text, 20.f, Soft) + 10.f);
+	Circuit(U, Pick, G->Level, 4.5f, false);
+	if (bHost) { if (U.Button(TipId(TEXT("nstart")), Foot, TEXT("START THE RACE"), ETipButton::Main, true, TEXT("flag"), 30.f)) Todo.Add([S] { if (ABellyGameMode* M = S->GetWorld()->GetAuthGameMode<ABellyGameMode>()) M->StartRace(); }); }
+	else U.Text(TEXT("Waiting for the host"), Foot.Cx(), Foot.Cy(), ETipFont::Num, 24.f, Fade(Soft, 0.6f + 0.4f * FMath::Sin(Clock * 3.f)), 1);
 }
 
 void SBellyRoot::Pause(FTipCanvas& U)
@@ -650,39 +742,39 @@ void SBellyRoot::Pause(FTipCanvas& U)
 	const bool bNet = S->Boss->Online();
 	const float X = U.Size.X * 0.5f - 215.f;
 	float Y = 330.f;
-	U.Text(bNet ? TEXT("The others are still sliding") : TEXT("Breathe"), U.Size.X * 0.5f, 215.f, ETipFont::NumBold, 64.f, White, 1);
-	U.Text(FString::Printf(TEXT("%s   ·   %s on this run"), *S->L->Name, *DeathsOf(S->S.Deaths)), U.Size.X * 0.5f, 276.f, ETipFont::TextMid, 23.f, Frost, 1, 0.f, 2.f);
+	U.Text(bNet ? TEXT("The others are still racing") : TEXT("Pit stop"), U.Size.X * 0.5f, 215.f, ETipFont::NumBold, 64.f, White, 1);
+	U.Text(FString::Printf(TEXT("%s   ·   %s in this race"), *S->L->Name, *DeathsOf(S->S.Deaths)), U.Size.X * 0.5f, 276.f, ETipFont::TextMid, 23.f, Frost, 1, 0.f, 2.f);
 	const auto Row = [&] { const FTipRect R(X, Y, 430.f, 66.f); Y += 80.f; return R; };
-	if (Entry(U, TEXT("p_on"), Row(), TEXT("Back to the pain"), TEXT("play"), true)) Todo.Add([S] { S->Turn(EBellyPage::Play); });
-	if (!bNet && Entry(U, TEXT("p_again"), Row(), TEXT("Start over"), TEXT("refresh"))) Todo.Add([S] { S->Restart(); });
-	if (S->CanSkip() && Entry(U, TEXT("p_skip"), Row(), TEXT("Let Gary carry me"), TEXT("heart"))) Todo.Add([S] { S->Turn(EBellyPage::Play); S->Skip(); });
+	if (Entry(U, TEXT("p_on"), Row(), TEXT("Back to the ice"), TEXT("play"), true)) Todo.Add([S] { S->Turn(EBellyPage::Play); });
+	if (!bNet && !S->bGrand && Entry(U, TEXT("p_again"), Row(), TEXT("Start over"), TEXT("refresh"))) Todo.Add([S] { S->Restart(); });
 	if (Entry(U, TEXT("p_help"), Row(), TEXT("How to belly"), TEXT("help"))) Todo.Add([S] { S->Turn(EBellyPage::Help); });
 	if (Entry(U, TEXT("p_set"), Row(), TEXT("Settings"), TEXT("gear"))) Todo.Add([S] { S->Turn(EBellyPage::Settings); });
-	if (Entry(U, TEXT("p_out"), Row(), bNet ? TEXT("Leave the race") : TEXT("Give up"), TEXT("exit")))
-		Todo.Add([S, bNet] { UBellySave::Get()->Store(); if (bNet) S->Boss->Leave(); else { S->bMarathon = false; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); } });
-	U.Text(TEXT("The clock has stopped. Your blood pressure has not."), U.Size.X * 0.5f, Y + 30.f, ETipFont::TextMid, 21.f, Frost, 1, 0.f, 2.f);
+	if (Entry(U, TEXT("p_out"), Row(), bNet ? TEXT("Leave the race") : S->bGrand ? TEXT("Give up the Grand Slide") : TEXT("Give up"), TEXT("exit")))
+		Todo.Add([this, S, bNet] { UBellySave::Get()->Store(); if (bNet) { S->Boss->Leave(); return; } Chosen = S->L->Number; S->bGrand = false; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); });
+	U.Text(bNet ? TEXT("They will not wait. Would you?") : TEXT("The clock has stopped. Your blood pressure has not."), U.Size.X * 0.5f, Y + 30.f, ETipFont::TextMid, 21.f, Frost, 1, 0.f, 2.f);
 }
 
 void SBellyRoot::Result(FTipCanvas& U)
 {
 	ABellyStage* S = Boss();
 	const bool bNet = S->Boss->Online();
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1120.f, 850.f);
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1240.f, 900.f);
 	U.Push(R.C(), FTipCanvas::Back(FMath::Clamp(S->PageT / 0.35f, 0.f, 1.f), 0.8f) * 0.08f + 0.92f);
 	Sheet(U, R);
-	R = R.In(48.f, 36.f);
+	R = R.In(48.f, 34.f);
 	if (bNet)
 	{
 		const ABellyState* G = S->GetWorld()->GetGameState<ABellyState>();
-		U.Text(TEXT("Who fell least"), R.X, R.Y + 24.f, ETipFont::NumBold, 46.f, White);
+		U.Text(TEXT("Who slid best"), R.X, R.Y + 24.f, ETipFont::NumBold, 46.f, White);
+		U.Text(S->L->Name, R.R(), R.Y + 24.f, ETipFont::Num, 26.f, Soft, 2);
 		R.Top(76.f);
-		FTipRect Foot = R.Bottom(76.f, 16.f);
+		const FTipRect Foot = R.Bottom(76.f, 16.f);
 		Board(U, R);
 		if (S->Boss->Hosting() && G)
 		{
 			ABellyGameMode* M = S->GetWorld()->GetAuthGameMode<ABellyGameMode>();
 			const int32 Next = G->Level % BellyLevels::Count + 1;
-			if (U.Button(TipId(TEXT("rnext")), Foot.Col(0, 3, 14.f), FString::Printf(TEXT("Race level %d"), Next), ETipButton::Main, true, TEXT("flag"), 24.f)) Todo.Add([M, Next] { M->Pick(Next); M->StartRace(); });
+			if (U.Button(TipId(TEXT("rnext")), Foot.Col(0, 3, 14.f), FString::Printf(TEXT("Next: %s"), *BellyLevels::Get(Next).Name), ETipButton::Main, true, TEXT("flag"), 22.f)) Todo.Add([M, Next] { M->Pick(Next); M->StartRace(); });
 			if (U.Button(TipId(TEXT("ragain")), Foot.Col(1, 3, 14.f), TEXT("Same again"), ETipButton::Quiet, true, TEXT("refresh"), 24.f)) Todo.Add([M] { M->StartRace(); });
 			if (U.Button(TipId(TEXT("rlobby")), Foot.Col(2, 3, 14.f), TEXT("Starting ice"), ETipButton::Quiet, true, TEXT("users"), 24.f)) Todo.Add([M] { M->ToLobby(); });
 		}
@@ -690,89 +782,159 @@ void SBellyRoot::Result(FTipCanvas& U)
 		U.Pop();
 		return;
 	}
-	const UBellySave* Save = UBellySave::Get();
-	const bool bAll = S->bMarathon && S->L->Number == BellyLevels::Count;
-	FTipRect Foot = R.Bottom(78.f, 18.f);
-	FTipRect Left = R.Left(R.W * 0.48f, 40.f);
-	// ---- the medal comes down like a penguin
-	const float In = FMath::Clamp((S->PageT - 0.25f) / 0.45f, 0.f, 1.f);
-	const FLinearColor MC = MedalInk[S->WonMedal];
-	if (S->WonMedal < 4) U.Rays(FVector2f(Left.Cx(), Left.Y + 130.f), 210.f, Fade(MC, 0.22f * In));
-	U.Push(FVector2f(Left.Cx(), Left.Y + 130.f), FTipCanvas::Back(In, 2.2f), (1.f - In) * 40.f, FVector2f::ZeroVector, In);
-	U.Glyph(S->WonMedal < 4 ? TEXT("medal") : TEXT("smile"), Left.Cx(), Left.Y + 130.f, 190.f, MC);
+	const FBellyLevel& L = *S->L;
+	const bool bOver = S->bGrand && S->GrandAt >= BellyLevels::Count;
+	const FTipRect Foot = R.Bottom(78.f, 18.f);
+	const FTipRect Left = R.Left(R.W * 0.45f, 44.f);
+	const float Cx = Left.Cx();
+	// ---- the place or the medal comes down like a penguin
+	const float Come = FMath::Clamp((S->PageT - 0.2f) / 0.45f, 0.f, 1.f);
+	const FLinearColor Mc = MedalInk[S->WonMedal];
+	const int32 Place = bOver ? S->GrandPlace() : S->WonPlace;
+	if (Place == 1 || S->WonMedal < 2) U.Rays(FVector2f(Cx, Left.Y + 112.f), 220.f, Fade(Place == 1 ? Gold : Mc, 0.2f * Come));
+	U.Push(FVector2f(Cx, Left.Y + 112.f), FTipCanvas::Back(Come, 2.2f), (1.f - Come) * 40.f, FVector2f::ZeroVector, Come);
+	if (Place > 0) U.Text(BellyWords::Place(Place), Cx, Left.Y + 112.f, ETipFont::NumBold, 170.f, Place == 1 ? Gold : Place < 4 ? White : Soft, 1, 0.f, 4.f);
+	else U.Glyph(S->WonMedal < 4 ? TEXT("medal") : TEXT("smile"), Cx, Left.Y + 112.f, 180.f, Mc);
 	U.Pop();
-	U.Text(S->bHelped ? TEXT("Carried by Gary") : BellyWords::Medal(S->WonMedal), Left.Cx(), Left.Y + 262.f, ETipFont::NumBold, 34.f, MC, 1);
-	U.Text(BellyWords::Time(bAll ? S->MarathonTime : S->WonTime), Left.Cx(), Left.Y + 334.f, ETipFont::NumBold, 76.f, White, 1);
-	const FString Gap = bAll ? FString::Printf(TEXT("all ten levels, %d deaths"), S->MarathonDeaths) : S->WonBefore <= 0.f ? FString(TEXT("your first time here")) : S->bRecord ? FString::Printf(TEXT("new record, %s"), *BellyWords::Time(S->WonTime - S->WonBefore, true)) : FString::Printf(TEXT("%s to your best"), *BellyWords::Time(S->WonTime - S->WonBefore, true));
-	U.Text(Gap, Left.Cx(), Left.Y + 392.f, ETipFont::TextMid, 23.f, S->bRecord ? Good : Soft, 1);
-	U.Wrap(S->WonLine, FTipRect(Left.X, Left.Y + 430.f, Left.W, 120.f), ETipFont::LetterItalic, 26.f, Frost, 1);
-	if (S->WonMedal > 0 && !S->bHelped)
+	if (bOver) U.Text(TEXT("The Grand Slide"), Cx, Left.Y + 226.f, ETipFont::NumBold, 34.f, Gold, 1);
+	else
+	{
+		const float W = U.Width(BellyWords::Medal(S->WonMedal), ETipFont::NumBold, 30.f);
+		if (Place > 0 && S->WonMedal < 4) U.Glyph(TEXT("medal"), Cx - W * 0.5f - 26.f, Left.Y + 226.f, 36.f, Mc);
+		U.Text(BellyWords::Medal(S->WonMedal), Cx, Left.Y + 226.f, ETipFont::NumBold, 30.f, Mc, 1);
+	}
+	U.Text(BellyWords::Time(S->WonTime), Cx, Left.Y + 296.f, ETipFont::NumBold, 72.f, White, 1);
+	const FString Gap = S->WonBefore <= 0.f ? FString(TEXT("your first time here")) : S->bRecord ? FString::Printf(TEXT("new record, %s"), *BellyWords::Time(S->WonTime - S->WonBefore, true)) : FString::Printf(TEXT("%s to your best"), *BellyWords::Time(S->WonTime - S->WonBefore, true));
+	U.Text(Gap, Cx, Left.Y + 350.f, ETipFont::TextMid, 23.f, S->bRecord ? Good : Soft, 1);
+	U.Text(FString::Printf(TEXT("best lap %s%s"), *BellyWords::Time(S->LapBest), S->bLapRecord ? TEXT(", a record") : TEXT("")), Cx, Left.Y + 382.f, ETipFont::TextMid, 20.f, S->bLapRecord ? Good : Dim, 1);
+	U.Wrap(S->WonLine, FTipRect(Left.X, Left.Y + 412.f, Left.W, 100.f), ETipFont::LetterItalic, 25.f, Frost, 1);
+	// ---- how it was
+	{
+		FTipRect Stat = FTipRect(Left.X, Left.B() - 172.f, Left.W, 112.f);
+		const auto Fact = [&](int32 i, const TCHAR* Name, const FString& What, const FLinearColor& C)
+		{
+			const FTipRect Q = Stat.Row(i / 3, 2, 8.f).Col(i % 3, 3, 8.f);
+			U.Box(Q, Hex(0x0C2030), 10.f, Fade(Ice, 0.12f), 1.2f);
+			U.Label(Name, Q.Cx(), Q.Y + 15.f, 11.5f, Dim, 1);
+			U.Text(What, Q.Cx(), Q.Y + 36.f, ETipFont::Num, 22.f, C, 1);
+		};
+		Fact(0, TEXT("Top speed"), FString::Printf(TEXT("%.0f km/h"), S->S.Top * 3.6f), White);
+		Fact(1, TEXT("Longest chain"), FString::Printf(TEXT("x %d"), S->S.BestChain), ChainInk(S->S.BestChain));
+		Fact(2, TEXT("Short cuts"), FString::FromInt(S->S.Cuts), White);
+		Fact(3, TEXT("Deaths"), FString::FromInt(S->S.Deaths), S->S.Deaths ? White : Good);
+		Fact(4, TEXT("Barriers hit"), FString::FromInt(S->S.Hits), S->S.Hits ? White : Good);
+		Fact(5, TEXT("Fish"), FString::Printf(TEXT("%d / 3"), FMath::CountBits(S->S.FishGot)), FMath::CountBits(S->S.FishGot) == 3 ? Gold : White);
+	}
+	if (S->WonMedal > 0 && !bOver)
 	{
 		const int32 To = S->WonMedal - 1;
-		U.Text(FString::Printf(TEXT("%s: %s"), BellyWords::Medal(To), *BellyWords::Time(BellyRivals::Medals(S->L->Number)[To])), Left.Cx(), Left.B() - 26.f, ETipFont::Num, 22.f, Fade(MedalInk[To], 0.9f), 1);
+		U.Text(FString::Printf(TEXT("%s: %s"), BellyWords::Medal(To), *BellyWords::Time(L.Medal[To])), Cx, Left.B() - 26.f, ETipFont::Num, 22.f, Fade(MedalInk[To], 0.9f), 1);
 	}
 	// ---- the table
-	U.Label(S->L->Name, R.X, R.Y + 10.f, 17.f, Dim);
-	R.Top(34.f);
-	struct FRow { FString Name; float Time; int32 Colour; bool bMe; };
-	TArray<FRow> Rows;
-	for (int32 i = 0; i < BellyRivals::Count; ++i) if (const FBellyGhost* G = BellyRivals::Run(S->L->Number, i)) Rows.Add({ BellyRivals::Who(i).Name, G->Time, BellyRivals::Who(i).Colour, false });
-	Rows.Add({ UTipSettings::Get()->NiceName(), S->WonTime, UTipSettings::Get()->Colour, true });
-	Rows.Sort([](const FRow& A, const FRow& B) { return A.Time < B.Time; });
-	for (int32 i = 0; i < Rows.Num(); ++i)
+	U.Label(Caps(S->bGrand ? FString::Printf(TEXT("Grand Slide, race %d of %d: %s"), S->GrandAt, BellyLevels::Count, *L.Name) : L.Name), R.X, R.Y + 10.f, 16.f, Dim);
+	R.Top(32.f);
+	TArray<ABellyStage::FHome> Rows = S->Home;
+	if (bOver) Rows.StableSort([](const ABellyStage::FHome& A, const ABellyStage::FHome& B) { return A.Points > B.Points; });
+	if (Rows.Num() > 1) for (int32 i = 0; i < Rows.Num(); ++i)
 	{
-		const FTipRect C = R.Top(54.f, 8.f);
-		const float K = FTipCanvas::Stagger(S->PageT - 0.4f, Rows.Num() - i, 0.12f);
+		const ABellyStage::FHome& Q = Rows[i];
+		const FTipRect C = R.Top(50.f, 7.f);
+		const float K = FTipCanvas::Stagger(S->PageT - 0.3f, Rows.Num() - i, 0.09f);
 		U.Push(C.C(), 1.f, 0.f, FVector2f((1.f - K) * 60.f, 0.f), K);
-		U.Box(C, Rows[i].bMe ? Hex(0x1B4766) : Hex(0x0C2030), 12.f, Rows[i].bMe ? Orange : Fade(Ice, 0.14f), Rows[i].bMe ? 2.2f : 1.2f);
-		U.Text(FString::FromInt(i + 1), C.X + 26.f, C.Cy(), ETipFont::NumBold, 25.f, i ? Dim : Gold, 1);
-		U.Disc(FVector2f(C.X + 62.f, C.Cy()), 11.f, Hex(tip::COLORS[(size_t)(Rows[i].Colour & 7)]), Fade(White, 0.5f), 1.5f);
-		U.Text(Rows[i].Name, C.X + 86.f, C.Cy(), ETipFont::TextBold, 23.f, White);
-		U.Text(BellyWords::Time(Rows[i].Time), C.R() - 20.f, C.Cy(), ETipFont::Num, 24.f, Rows[i].bMe ? White : Soft, 2);
+		U.Box(C, Q.bMe ? Hex(0x1B4766) : Hex(0x0C2030), 12.f, Q.bMe ? Orange : Fade(Ice, 0.14f), Q.bMe ? 2.2f : 1.2f);
+		U.Text(FString::FromInt(i + 1), C.X + 26.f, C.Cy(), ETipFont::NumBold, 24.f, i ? Dim : Gold, 1);
+		U.Disc(FVector2f(C.X + 60.f, C.Cy()), 11.f, Hex(tip::COLORS[(size_t)(Q.Colour & 7)]), Fade(White, 0.5f), 1.5f);
+		U.Text(Q.Name, C.X + 84.f, C.Cy(), ETipFont::TextBold, 22.f, White);
+		const float Tx = S->bGrand ? C.R() - 158.f : C.R() - 20.f;
+		if (!bOver) U.Text(i ? FString::Printf(TEXT("+%.2f"), Q.Time - Rows[0].Time) : BellyWords::Time(Q.Time), Tx, C.Cy(), ETipFont::Num, 22.f, Q.bMe ? White : Soft, 2);
+		if (S->bGrand)
+		{
+			if (!bOver) U.Text(FString::Printf(TEXT("+%d"), Q.Gain), C.R() - 92.f, C.Cy(), ETipFont::Num, 21.f, Good, 2);
+			U.Text(FString::FromInt(Q.Points), C.R() - 22.f, C.Cy(), ETipFont::NumBold, 25.f, Gold, 2);
+		}
 		U.Pop();
 	}
-	R.Top(14.f);
-	R.Top(U.Wrap(S->WonRival, R, ETipFont::Text, 21.f, Soft) + 18.f);
-	const FTipRect Stat = R.Top(56.f, 12.f);
-	U.Glyph(TEXT("ripple"), Stat.X + 18.f, Stat.Cy(), 32.f, Ice);
-	U.Text(DeathsOf(S->S.Deaths), Stat.X + 46.f, Stat.Cy(), ETipFont::Num, 24.f, White);
-	for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("fish"), Stat.X + 250.f + f * 48.f, Stat.Cy(), 38.f, (S->S.FishGot >> f) & 1 ? Gold : Fade(Dim, 0.45f));
-	if (S->NewHats.Num()) { U.Glyph(TEXT("crown"), R.X + 18.f, R.Y + 24.f, 34.f, Gold); U.Fit(FString::Printf(TEXT("New in the wardrobe: %s"), S->NewHats[0]), R.X + 46.f, R.Y + 24.f, R.W - 50.f, ETipFont::TextBold, 23.f, Gold); }
-	const int32 Next = S->L->Number + 1;
-	const bool bNext = Next <= BellyLevels::Count && const_cast<UBellySave*>(Save)->Open(Next);
-	if (S->PageT < 0.3f) { U.Pop(); return; }
-	if (U.Button(TipId(TEXT("again")), Foot.Col(0, 3, 14.f), TEXT("Again"), bNext ? ETipButton::Quiet : ETipButton::Main, true, TEXT("refresh"), 25.f)) Todo.Add([S] { S->Restart(); });
-	if (U.Button(TipId(TEXT("next")), Foot.Col(1, 3, 14.f), bNext ? TEXT("Next level") : TEXT("That was all"), ETipButton::Main, bNext, TEXT("arrow_right"), 25.f)) Todo.Add([this, S, Next] { Chosen = Next; S->bMarathon = false; S->Open(Next, EBellyMode::Ready); S->Turn(EBellyPage::Play); });
-	if (U.Button(TipId(TEXT("tolevels")), Foot.Col(2, 3, 14.f), TEXT("Levels"), ETipButton::Quiet, true, TEXT("mountain"), 25.f)) Todo.Add([this, S] { Chosen = S->L->Number; S->bMarathon = false; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); });
+	else
+	{
+		// ---- alone: the laps, and the list of old glories
+		for (int32 i = 0; i < S->LapTimes.Num(); ++i)
+		{
+			const FTipRect C = R.Top(48.f, 7.f);
+			U.Box(C, Hex(0x0C2030), 12.f, Fade(Ice, 0.14f), 1.2f);
+			U.Text(FString::Printf(TEXT("Lap %d"), i + 1), C.X + 22.f, C.Cy(), ETipFont::TextBold, 22.f, White);
+			U.Text(BellyWords::Time(S->LapTimes[i]), C.R() - 20.f, C.Cy(), ETipFont::Num, 23.f, S->LapTimes[i] <= S->LapBest ? Good : Soft, 2);
+		}
+		R.Top(14.f);
+		U.Label(TEXT("Your best"), R.X, R.Y + 8.f, 14.f, Dim);
+		R.Top(26.f);
+		const TArray<float>& Top = UBellySave::Get()->Of(L.Number).Top;
+		for (int32 i = 0; i < Top.Num(); ++i) { const FTipRect C = R.Top(36.f); U.Text(FString::Printf(TEXT("%d."), i + 1), C.X + 10.f, C.Cy(), ETipFont::Num, 22.f, Dim); U.Text(BellyWords::Time(Top[i]), C.X + 60.f, C.Cy(), ETipFont::Num, 22.f, FMath::IsNearlyEqual(Top[i], S->WonTime, 0.0005f) ? Orange : Soft); }
+	}
+	R.Top(8.f);
+	if (!S->WonRival.IsEmpty() && !bOver) R.Top(U.Wrap(S->WonRival, R, ETipFont::LetterItalic, 21.f, Soft) + 14.f);
+	if (S->NewHats.Num()) { U.Glyph(TEXT("crown"), R.X + 18.f, R.Y + 16.f, 32.f, Gold); U.Fit(FString::Printf(TEXT("New in the wardrobe: %s"), S->NewHats[0]), R.X + 46.f, R.Y + 16.f, R.W - 50.f, ETipFont::TextBold, 22.f, Gold); }
 	U.Pop();
+	if (S->PageT < 0.3f) return;
+	if (S->bGrand)
+	{
+		if (U.Button(TipId(TEXT("gnext")), Foot.Col(0, 2, 14.f), bOver ? FString(TEXT("Take a bow")) : FString::Printf(TEXT("Next: %s"), *BellyLevels::Get(S->GrandAt + 1).Name), ETipButton::Main, true, bOver ? TEXT("trophy") : TEXT("flag"), 25.f)) Todo.Add([S] { S->NextGrand(); });
+		if (U.Button(TipId(TEXT("gquit")), Foot.Col(1, 2, 14.f), TEXT("Leave the Grand Slide"), ETipButton::Quiet, !bOver, TEXT("exit"), 25.f)) Todo.Add([S] { S->bGrand = false; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Title); });
+		return;
+	}
+	const int32 Next = L.Number + 1;
+	const bool bNext = Next <= BellyLevels::Count && UBellySave::Get()->Open(Next);
+	if (U.Button(TipId(TEXT("again")), Foot.Col(0, 3, 14.f), TEXT("Again"), bNext ? ETipButton::Quiet : ETipButton::Main, true, TEXT("refresh"), 25.f)) Todo.Add([S] { S->Restart(); });
+	if (U.Button(TipId(TEXT("next")), Foot.Col(1, 3, 14.f), bNext ? FString::Printf(TEXT("Next: %s"), *BellyLevels::Get(Next).Name) : FString(TEXT("That was all")), ETipButton::Main, bNext, TEXT("arrow_right"), 22.f)) Todo.Add([this, S, Next] { Chosen = Next; S->Open(Next, EBellyMode::Ready); S->Turn(EBellyPage::Play); });
+	if (U.Button(TipId(TEXT("tolevels")), Foot.Col(2, 3, 14.f), TEXT("Circuits"), ETipButton::Quiet, true, TEXT("mountain"), 25.f)) Todo.Add([this, S] { Chosen = S->L->Number; S->Open(S->L->Number, EBellyMode::Show); S->Turn(EBellyPage::Levels); });
 }
 
 void SBellyRoot::Help(FTipCanvas& U)
 {
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1040.f, 860.f);
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 1120.f, 1026.f);
 	Sheet(U, R);
-	R = R.In(48.f, 36.f);
-	FTipRect Head = R.Top(58.f, 24.f);
+	R = R.In(48.f, 32.f);
+	FTipRect Head = R.Top(58.f, 14.f);
 	U.Text(TEXT("How to belly"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
 	if (U.Button(TipId(TEXT("back")), Head.Right(150.f), TEXT("Back"), ETipButton::Quiet, true, TEXT("arrow_left"))) Todo.Add([this] { Back(); });
-	const auto Row = [&](std::initializer_list<const TCHAR*> Keys, const TCHAR* What)
+	// ---- the one thing that has to be understood
 	{
-		const FTipRect L = R.Top(62.f, 8.f);
-		float X = L.X;
-		for (const TCHAR* K : Keys) { const float W = U.KeyWidth(K, 22.f); U.Key(K, X + W * 0.5f, L.Cy(), 22.f); X += W + 10.f; }
-		U.Wrap(What, FTipRect(L.X + 330.f, L.Y + 4.f, L.W - 330.f, L.H), ETipFont::Text, 21.f, Frost, 0, 1.25f);
+		FTipRect Q = R.Top(206.f, 16.f);
+		U.Box(Q, Hex(0x0C2030), 16.f, Fade(Gold, 0.5f), 1.8f);
+		Q = Q.In(24.f, 16.f);
+		U.Text(TEXT("The hop"), Q.X, Q.Y + 14.f, ETipFont::NumBold, 28.f, Gold);
+		const float Y = Q.Y + 108.f, Px = Q.W / 1.74f, X0 = Q.X + 0.24f * Px;          // a second of ice
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const float X = X0 + (i ? 1.18f : 0.30f) * Px;
+			U.Box(FTipRect(X - BellySim::WindowEarly * Px, Y - 9.f, (BellySim::WindowEarly + BellySim::WindowLate) * Px, 18.f), Fade(Ice, 0.45f), 9.f);
+			U.Box(FTipRect(X - BellySim::PerfectEarly * Px, Y - 9.f, (BellySim::PerfectEarly + BellySim::PerfectLate) * Px, 18.f), Gold, 9.f);
+		}
+		U.Line(FVector2f(Q.X, Y + 14.f), FVector2f(Q.R(), Y + 14.f), Fade(Ice, 0.6f), 2.f);
+		const float Air = FMath::Fmod(Clock * 0.62f, 1.3f), Xa = X0 + Air * Px;
+		const float High = Air < 0.30f ? 1.f - FMath::Square(Air / 0.30f) : Air < 1.18f ? 1.f - FMath::Square((Air - 0.74f) / 0.44f) : 0.f;
+		U.Disc(FVector2f(Xa, Y - 6.f - High * 62.f), 21.f, Hex(0x15324A), Orange, 2.5f);
+		U.Glyph(TEXT("penguin"), Xa, Y - 6.f - High * 62.f, 28.f, White);
+		U.Wrap(TEXT("Jump again *the moment you land*: a push. Every one in a row is stronger than the last. *Dead on time* is stronger still. Too early or too late, and the row shrinks or breaks."), FTipRect(Q.X, Q.B() - 46.f, Q.W, 50.f), ETipFont::Text, 19.f, Frost, 0, 1.25f);
+	}
+	const auto Row = [&](std::initializer_list<const TCHAR*> Names, const TCHAR* What)
+	{
+		const FTipRect Q = R.Top(56.f, 5.f);
+		float X = Q.X;
+		for (const TCHAR* K : Names) { const float W = U.KeyWidth(K, 21.f); U.Key(K, X + W * 0.5f, Q.Cy(), 21.f); X += W + 9.f; }
+		U.Wrap(What, FTipRect(Q.X + 320.f, Q.Y + 3.f, Q.W - 320.f, Q.H), ETipFont::Text, 20.f, Frost, 0, 1.22f);
 	};
-	Row({ TEXT("W"), TEXT("A"), TEXT("S"), TEXT("D") }, TEXT("Lean. Ice does the rest, mostly against you. S brakes, a little."));
-	Row({ TEXT("Space") }, TEXT("Hop. Hold it to go higher."));
-	Row({ TEXT("Shift") }, TEXT("On the ground: a kick forward. In the air: slam down, belly first, and bounce back up. The deeper the fall, the higher the bounce."));
-	Row({ TEXT("Shift"), TEXT("Space") }, TEXT("Space just before the belly hits the ice: a perfect bounce, higher than all the others. Practise this one."));
-	Row({ TEXT("Mouse") }, TEXT("Look around. The camera finds its way back by itself."));
+	Row({ TEXT("Space") }, TEXT("Hop, and once more as you land. Once: hammering the key breaks the row. In the air you hardly turn."));
+	Row({ TEXT("A"), TEXT("D") }, TEXT("Turn the beak. The rest of you follows when the ice feels like it: brake or lift before a corner, not in it."));
+	Row({ TEXT("W"), TEXT("S") }, TEXT("Paddle, good for getting going. Brake, with everything you have; in a corner it brings the tail round."));
+	Row({ TEXT("Shift") }, TEXT("Beans. Hold it and be somewhere else. The tank fills very slowly, a tin is a third of it, good landings help."));
+	Row({ TEXT("C"), TEXT("Mouse") }, TEXT("Who is behind you. Look around."));
 	Row({ TEXT("R") }, TEXT("Back to the last checkpoint. Counts as a death. We count everything."));
-	Row({ TEXT("Backspace") }, TEXT("The whole level again."));
+	Row({ TEXT("Backspace") }, TEXT("The whole race again."));
 	Row({ TEXT("Q") }, TEXT("Complain."));
-	R.Top(10.f);
-	R.Top(U.Wrap(TEXT("The orange ring shows where you will land. Three fish are hidden in every level. Medals and fish are worth points, points are worth hats, and hats are worth everything."), R, ETipFont::Text, 21.f, Soft) + 14.f);
-	U.Wrap(TEXT("Gamepad: left stick, A to hop, X to kick and slam, Y for the checkpoint, B to complain."), R, ETipFont::Text, 20.f, Dim);
+	R.Top(8.f);
+	R.Top(U.Wrap(TEXT("Downhill is free speed, uphill takes it back. Barriers cost you some, corners taken sideways a lot. Close behind somebody there is less wind. Orange signs show where a *short cut* leaves: it needs speed and nerves, and below it there is mostly air."), R, ETipFont::Text, 20.f, Soft, 0, 1.3f) + 10.f);
+	R.Top(U.Wrap(TEXT("Gamepad: left stick, right trigger to paddle, left trigger to brake, A to hop, X or right shoulder for beans, Y for the checkpoint, B to complain."), R, ETipFont::Text, 19.f, Soft, 0, 1.3f) + 10.f);
+	U.Text(TEXT("Penguins, sea and sky: Tip of the Iceberg by lithekevin.   Shapes of the circuits: \u00A9 OpenStreetMap contributors."), R.X, R.Y + 8.f, ETipFont::Text, 16.f, Dim);
 }
 
 // ------------------------------------------------------------------------------------------------ while it slides
@@ -780,15 +942,173 @@ void SBellyRoot::Help(FTipCanvas& U)
 void SBellyRoot::Tags(FTipCanvas& U)
 {
 	const ABellyStage* S = Boss();
-	for (const FBellyBody& B : S->Others)
+	struct FTag { const FBellyRacer* Of; FVector2f P; float Far; };
+	TArray<FTag, TInlineAllocator<8>> All;
+	for (const FBellyRacer& B : S->Others)
 	{
-		if (!B.bShown) continue;
+		if (!B.bShown || B.bGhost) continue;
 		FVector2f At;
 		float Far;
-		if (!S->Project(B.At + FVector(0, 0, 95), At, Far) || Far < 2.f || Far > 160.f) continue;
-		const FVector2f P((At.X * 0.5f + 0.5f) * U.Size.X, (At.Y * 0.5f + 0.5f) * U.Size.Y);
-		const FLinearColor C = Hex(tip::CHAT_COLORS[(size_t)(FMath::Max(0, B.Colour) & 7)], FMath::Clamp((Far - 2.f) / 3.f, 0.f, 0.9f));
-		U.Text(B.Name, P.X, P.Y - 14.f, ETipFont::TextBold, 20.f, C, 1, 0.f, 2.f);
+		if (!S->Project(B.P * 100.0 + FVector(0, 0, 105), At, Far) || Far < 3.f || Far > 110.f) continue;
+		All.Add({ &B, FVector2f((At.X * 0.5f + 0.5f) * U.Size.X, (At.Y * 0.5f + 0.5f) * U.Size.Y - 12.f), Far });
+	}
+	All.Sort([](const FTag& A, const FTag& B) { return A.Far < B.Far; });
+	TArray<FTipRect, TInlineAllocator<8>> Taken;
+	for (const FTag& T : All)
+	{
+		// far away in a bunch only the nearest keeps its name
+		const float A = FMath::Clamp((T.Far - 3.f) / 4.f, 0.f, 0.9f) * FMath::Clamp((110.f - T.Far) / 30.f, 0.f, 1.f);
+		const FTipRect R = FTipRect::Mid(T.P.X, T.P.Y, U.Width(T.Of->Name, ETipFont::TextBold, 18.f) * 0.8f, 15.f);
+		const float Free = U.Ease(TipId(TEXT("tag"), T.Of->Who, T.Of->PlayerId), Taken.ContainsByPredicate([&R](const FTipRect& O) { return O.Hits(R); }) ? 0.f : 1.f, 10.f);
+		if (Free > 0.5f) Taken.Add(R);
+		U.Text(T.Of->Name, T.P.X, T.P.Y, ETipFont::TextBold, 18.f, Hex(tip::CHAT_COLORS[(size_t)(FMath::Max(0, T.Of->Colour) & 7)], A * Free), 1, 0.f, 2.f, Fade(Rim, A * Free));
+	}
+}
+/** Everybody, and how many seconds they are away */
+void SBellyRoot::Standings(FTipCanvas& U, float X, float Y)
+{
+	const ABellyStage* S = Boss();
+	if (S->Ranks.Num() < 2) return;
+	const double Mine = S->S.Best, Pace = FMath::Max(14.0, S->S.Run > 5.0 ? S->S.Best / S->S.Run : 25.0);
+	for (int32 i = 0; i < S->Ranks.Num() && i < 8; ++i)
+	{
+		const FBellyRank& Q = S->Ranks[i];
+		const FBellyRacer* B = S->Of(Q);
+		const bool bMe = Q.Who < 0;
+		// whoever wins a place glides there
+		const float Yy = Y + U.Ease(TipId(TEXT("rank"), Q.Who), i * 31.f, 9.f);
+		const FTipRect R(X, Yy, 262.f, 28.f);
+		U.Box(R, bMe ? Hex(0xC24A12, 0.80f) : Shade, 7.f);
+		U.Text(FString::FromInt(i + 1), R.X + 18.f, R.Cy(), ETipFont::NumBold, 18.f, i ? White : Gold, 1);
+		U.Disc(FVector2f(R.X + 42.f, R.Cy()), 6.5f, Hex(tip::COLORS[(size_t)((bMe ? UTipSettings::Get()->Colour : B ? B->Colour : 0) & 7)]), Fade(White, 0.6f), 1.2f);
+		U.Fit(bMe ? UTipSettings::Get()->NiceName() : B ? B->Name : FString(), R.X + 56.f, R.Cy(), 132.f, ETipFont::TextBold, 17.f, White);
+		const double Away = (Mine - Q.Way) / Pace;
+		const FString Say = Q.bDone ? FString(TEXT("home")) : bMe ? FString() : FString::Printf(TEXT("%+.1f"), Away);
+		U.Text(Say, R.R() - 10.f, R.Cy(), ETipFont::Num, 17.f, Q.bDone ? Gold : Away < 0.0 ? Rose : Good, 2);
+	}
+}
+
+/** How fast, and how many beans are left */
+void SBellyRoot::Dial(FTipCanvas& U, float X, float Y)
+{
+	const ABellyStage* S = Boss();
+	const FBellyState& Q = S->S;
+	const FVector2f C(X, Y);
+	const float V = (float)S->SpeedNow() * 3.6f, K = FMath::Clamp(V / 300.f, 0.f, 1.f), From = -130.f, Long = 260.f;
+	const float Jolt = Q.bFart ? FMath::Sin(Clock * 90.f) * 1.6f : 0.f;
+	U.Push(C, 1.f + 0.05f * FMath::Max(0.f, 1.f - S->ChainT * 3.f), Jolt);
+	U.Cloud(C, 190.f, 190.f, Hex(0x04101A, 0.55f));
+	U.Disc(C, 98.f, Hex(0x04101A, 0.55f));
+	U.Arc(C, 88.f, From, From + Long, Fade(White, 0.14f), 11.f);
+	const FLinearColor Hot = K < 0.45f ? Mix(Ice, Gold, K / 0.45f) : Mix(Gold, Bad, (K - 0.45f) / 0.55f);
+	if (K > 0.01f) U.ArcFade(C, 88.f, From, From + Long * K, Ice, Hot, 11.f);
+	for (int32 i = 0; i <= 6; ++i)
+	{
+		const float A = FMath::DegreesToRadians(From + Long * i / 6.f);
+		const FVector2f D(FMath::Sin(A), -FMath::Cos(A));
+		U.Line(C + D * 74.f, C + D * 81.f, Fade(White, 0.55f), 2.f);
+	}
+	U.Text(Net1(V), X, Y - 6.f, ETipFont::NumBold, 62.f, White, 1, 0.f, 2.5f);
+	U.Text(TEXT("km/h"), X, Y + 34.f, ETipFont::Num, 17.f, Soft, 1);
+	// ---- the tank round it
+	const float Gas = U.Ease(TipId(TEXT("gas")), Q.Gas, 14.f), Bang = FMath::Max(0.f, 1.f - S->GasT * 2.f);
+	const bool bLow = Q.Gas < BellySim::FartLeast;
+	const FLinearColor Bean = Q.bFart ? Mix(Hex(0xC8FF5A), Gold, 0.5f + 0.5f * FMath::Sin(Clock * 40.f)) : bLow ? Hex(0x6E8A4A) : Hex(0xA6F03C);
+	U.Arc(C, 111.f, From, From + Long, Hex(0x04101A, 0.6f), 15.f);
+	if (Gas > 0.01f) U.Arc(C, 111.f, From, From + Long * Gas, Bean, 9.f + 5.f * Bang + (Q.bFart ? 2.f : 0.f));
+	{
+		const float A = FMath::DegreesToRadians(From + Long * BellySim::FartLeast);
+		const FVector2f D(FMath::Sin(A), -FMath::Cos(A));
+		U.Line(C + D * 103.f, C + D * 119.f, Fade(White, 0.7f), 2.f);
+	}
+	U.Pop();
+	U.Text(TEXT("BEANS"), X, Y + 82.f, ETipFont::NumBold, 19.f, bLow ? Dim : Bean, 1, 0.f, 2.f);
+	if (!bLow && !Q.bFart && Q.Gas > 0.45f && UBellySave::Get()->Deaths < 60) U.Key(S->bPad ? TEXT("padX") : TEXT("Shift"), X, Y + 114.f, 17.f);
+}
+
+/** The moment to press: a needle that runs over the landing, where the last press was, and how many were good in a row */
+void SBellyRoot::Rhythm(FTipCanvas& U, float X, float Y)
+{
+	const ABellyStage* S = Boss();
+	const FBellyState& Q = S->S;
+	const float Px = 640.f, Half = 0.26f * Px;                                  // units for a second
+	const bool bAir = !Q.bGround && !Q.bDead, bNear = (bAir && S->Fall < 0.6f) || (Q.bGround && Q.bFresh && Q.Ground < 0.3f) || S->ChainT < 0.8f;
+	const float On = U.Ease(TipId(TEXT("beat")), bNear ? 1.f : Q.Chain > 0 ? 0.55f : 0.28f, 14.f);
+	U.Veil(On);
+	U.Box(FTipRect(X - Half - 8.f, Y - 11.f, Half * 2.f + 16.f, 22.f), Shade, 11.f);
+	U.Box(FTipRect(X - BellySim::WindowEarly * Px, Y - 7.f, (BellySim::WindowEarly + BellySim::WindowLate) * Px, 14.f), Fade(Ice, 0.42f), 7.f);
+	U.Box(FTipRect(X - BellySim::PerfectEarly * Px, Y - 7.f, (BellySim::PerfectEarly + BellySim::PerfectLate) * Px, 14.f), Fade(Gold, 0.92f), 7.f);
+	const float T = bAir ? -S->Fall : Q.bGround && Q.bFresh ? Q.Ground : 9.f;
+	if (FMath::Abs(T) < 0.26f) { U.Box(FTipRect::Mid(X + T * Px, Y, 6.f, 34.f), White, 3.f, Rim, 1.5f); }
+	else if (bAir && S->Fall < 1.2f) U.Glyph(TEXT("arrow_right"), X - Half + 6.f, Y, 18.f, Fade(White, 0.8f - 0.5f * S->Fall));
+	U.Pop();
+	if (S->ChainT < 0.9f)
+	{
+		const float Px1 = X + FMath::Clamp(S->BeatOff, -0.26f, 0.26f) * Px;
+		U.Veil(FMath::Clamp((0.9f - S->ChainT) / 0.3f, 0.f, 1.f));
+		U.Poly({ FVector2f(Px1, Y + 13.f), FVector2f(Px1 + 8.f, Y + 27.f), FVector2f(Px1 - 8.f, Y + 27.f) }, S->Beat.C);
+		U.Pop();
+	}
+	// ---- what it was
+	if (S->Beat.T < 0.85f && !S->Beat.Text.IsEmpty())
+	{
+		const float Come = FTipCanvas::Back(FMath::Clamp(S->Beat.T / 0.12f, 0.f, 1.f), 2.4f), Gone = FMath::Clamp((0.85f - S->Beat.T) / 0.3f, 0.f, 1.f);
+		U.Push(FVector2f(X, Y - 42.f), (0.5f + 0.5f * Come) * S->Beat.Big, 0.f, FVector2f(0.f, -10.f * S->Beat.T), Gone);
+		U.Text(S->Beat.Text, X, Y - 42.f, ETipFont::NumBold, 32.f, S->Beat.C, 1, 0.f, 3.f);
+		U.Pop();
+	}
+	// ---- the row
+	if (Q.Chain > 0 && !Q.bDead)
+	{
+		const FLinearColor C = ChainInk(Q.Chain);
+		const float Bump = FMath::Max(0.f, 1.f - S->ChainT * 5.f), Rest = Q.bGround ? 1.f - FMath::Clamp(Q.Ground / BellySim::CoolAfter, 0.f, 1.f) : 1.f;
+		const float Xx = X + Half + 66.f;
+		U.Push(FVector2f(Xx, Y - 8.f), 1.f + 0.35f * Bump + 0.012f * FMath::Min(Q.Chain, 20), -4.f);
+		U.Text(FString::Printf(TEXT("x%d"), Q.Chain), Xx, Y - 8.f, ETipFont::NumBold, 50.f, C, 1, 0.f, 3.f);
+		U.Pop();
+		U.Bar(FTipRect(Xx - 34.f, Y + 24.f, 68.f, 5.f), Rest, C, Shade);
+	}
+}
+
+/** Five red lamps, and then none */
+void SBellyRoot::Lights(FTipCanvas& U)
+{
+	const ABellyStage* S = Boss();
+	const bool bReady = S->Mode == EBellyMode::Ready, bGo = S->Mode == EBellyMode::Run && S->ModeT < 1.1f;
+	const float Cx = U.Size.X * 0.5f;
+	if (!bReady && !bGo) return;
+	const float Intro = S->CountLeft() - ABellyStage::LampsLong;
+	const float Come = bGo ? FMath::Clamp((1.1f - S->ModeT) / 0.3f, 0.f, 1.f) : 1.f - FMath::Clamp(Intro / 0.4f, 0.f, 1.f);
+	if (Come > 0.f)
+	{
+		const int32 On = S->Lamps();
+		U.Push(FVector2f(Cx, 190.f), 1.f, 0.f, FVector2f(0.f, (1.f - Come) * -160.f), Come);
+		U.Box(FTipRect::Mid(Cx, 190.f, 470.f, 104.f), Hex(0x05080C, 0.92f), 26.f, Fade(White, 0.16f), 2.f);
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const FVector2f C(Cx + (i - 2) * 86.f, 190.f);
+			const bool bRed = i < On;
+			const FLinearColor Lamp = bGo ? Good : bRed ? Hex(0xFF2A1F) : Hex(0x2A0E0C);
+			if (bGo || bRed) U.Cloud(C, 74.f, 74.f, Fade(Lamp, 0.45f));
+			U.Disc(C, 33.f, Lamp, Fade(White, bGo || bRed ? 0.5f : 0.1f), 2.f);
+		}
+		if (bReady) { U.Rich(S->bPad ? TEXT("[padA] the moment they go out: perfect start") : TEXT("[Space] the moment they go out: perfect start"), Cx, 268.f, ETipFont::TextBold, 22.f, White, 1); }
+		U.Pop();
+	}
+	if (bReady && Intro > 0.35f)
+	{
+		// ---- on the way round: where we are
+		const float K = FMath::Min(FMath::Clamp((ABellyStage::IntroLong - Intro) / 0.35f, 0.f, 1.f), FMath::Clamp((Intro - 0.35f) / 0.35f, 0.f, 1.f));
+		const FBellyLevel& L = *S->L;
+		const float H = U.Size.Y;
+		const FString Name = Caps(L.Name), Below = LapsOf(L) + (S->Hard() < 3 ? FString::Printf(TEXT("   ·   %s"), RivalSay[S->Hard()]) : FString());
+		const float Wide = FMath::Max(U.Width(Name, ETipFont::NumBold, 92.f), U.Width(Below, ETipFont::Num, 28.f));
+		U.Push(FVector2f(0.f, H - 380.f), 1.f, 0.f, FVector2f((1.f - K) * -140.f, 0.f), K);
+		U.Grad(FTipRect(0.f, H - 480.f, 90.f + Wide + 260.f, 212.f), Hex(0x04101A, 0.86f), Hex(0x04101A, 0.f), 0.f, true);
+		U.Box(FTipRect(56.f, H - 456.f, 7.f, 164.f), Orange, 3.f);
+		U.Text(S->bGrand ? FString::Printf(TEXT("GRAND SLIDE   %d / %d"), S->GrandAt + 1, BellyLevels::Count) : FString::Printf(TEXT("CIRCUIT %d"), L.Number), 86.f, H - 440.f, ETipFont::NumBold, 28.f, Orange);
+		U.Text(Name, 84.f, H - 376.f, ETipFont::NumBold, 92.f, White);
+		U.Text(Below, 86.f, H - 308.f, ETipFont::Num, 28.f, Frost);		U.Pop();
 	}
 }
 
@@ -797,86 +1117,97 @@ void SBellyRoot::Hud(FTipCanvas& U)
 	ABellyStage* S = Boss();
 	const FBellyLevel& L = *S->L;
 	const FBellyState& Q = S->S;
-	const float Cx = U.Size.X * 0.5f, H = U.Size.Y, A = S->Page == EBellyPage::Play ? 1.f : 0.25f;
-	U.Veil(A);
-	// ---- the clock, and what it is still good for
+	const bool bNet = S->Boss->Online(), bRace = S->Ranks.Num() > 1;
+	const float Cx = U.Size.X * 0.5f, H = U.Size.Y, W = U.Size.X;
+	HintTop = H - 142.f;
+	U.Veil(S->Page == EBellyPage::Play ? 1.f : 0.22f);
+	const float Intro = S->Mode == EBellyMode::Ready ? FMath::Clamp((S->CountLeft() - ABellyStage::LampsLong) / 0.5f, 0.f, 1.f) : 0.f;
+	U.Veil(1.f - Intro);
 	const float Run = S->Mode == EBellyMode::Ready ? 0.f : S->Mode == EBellyMode::Done ? S->WonTime : (float)Q.Run;
-	U.Text(BellyWords::Time(Run), Cx, 52.f, ETipFont::NumBold, 58.f, White, 1, 0.f, 3.f);
-	const float* M = BellyRivals::Medals(L.Number);
-	int32 Can = 4;
-	if (!S->bHelped) for (int32 i = 3; i >= 0; --i) if (Run <= M[i]) Can = i;
-	U.Glyph(TEXT("medal"), Cx - 62.f, 104.f, 30.f, MedalInk[Can], 0.f, 0.f, Hex(0x04101A, 0.8f), 2.f);
-	U.Text(Can < 4 ? FString::Printf(TEXT("until %s"), *BellyWords::Time(M[Can])) : FString(TEXT("for the biscuit")), Cx - 40.f, 104.f, ETipFont::Num, 22.f, MedalInk[Can], 0, 0.f, 2.f);
-	if (S->bMarathon) U.Text(FString::Printf(TEXT("%d of 10   %s"), L.Number, *BellyWords::Time(S->MarathonTime + (S->Mode == EBellyMode::Done ? 0.f : Run))), Cx, 140.f, ETipFont::Num, 21.f, Gold, 1, 0.f, 2.f);
-	// ---- how far, and who is ahead
-	const float W = FMath::Min(760.f, U.Size.X * 0.42f), X0 = Cx - W * 0.5f, Y = H - 44.f, Len = (float)FMath::Max(1.0, L.Length());
-	U.Box(FTipRect(X0, Y - 4.f, W, 8.f), Hex(0x04101A, 0.65f), 4.f);
-	U.Box(FTipRect(X0, Y - 4.f, W * FMath::Clamp((float)Q.Best / Len, 0.f, 1.f), 8.f), Fade(Ice, 0.9f), 4.f);
-	for (const FBellyZone& Z : L.Zones) if (Z.Kind == EBellyZone::Checkpoint)
+	// ---- left above: which place
+	float Y = 40.f;
+	if (bRace)
 	{
-		int32 Near = 0;
-		double Best = 1e18;
-		for (int32 i = 0; i < L.Way.Num(); i += 2) if (const double D = FVector::DistSquared(L.Way[i], Z.At); D < Best) { Best = D; Near = i; }
-		U.Disc(FVector2f(X0 + W * (float)L.WayAt[Near] / Len, Y), 6.f, Q.Check >= Z.Index ? Good : Shelf, Fade(White, 0.7f), 1.5f);
+		const FString Place = BellyWords::Place(S->Place());
+		const float Pw = U.Text(Place, 40.f, 78.f, ETipFont::NumBold, 88.f, S->Place() == 1 ? Gold : White, 0, 0.f, 4.f);
+		U.Text(FString::Printf(TEXT("/ %d"), S->Field()), 40.f + Pw + 14.f, 96.f, ETipFont::NumBold, 34.f, Soft, 0, 0.f, 3.f);
+		Standings(U, 40.f, 138.f);
+		Y = 138.f + FMath::Min(8, S->Field()) * 31.f + 26.f;
 	}
-	U.Glyph(TEXT("flag"), X0 + W + 20.f, Y - 4.f, 28.f, Gold, 0.f, 0.f, Hex(0x04101A, 0.8f), 2.f);
-	for (const FBellyBody& B : S->Others) U.Glyph(TEXT("penguin"), X0 + W * FMath::Clamp((float)B.Way / Len, 0.f, 1.f), Y - 22.f, 24.f, Hex(tip::CHAT_COLORS[(size_t)(FMath::Max(0, B.Colour) & 7)], 0.85f));
-	U.Glyph(TEXT("penguin"), X0 + W * FMath::Clamp((float)Q.Way / Len, 0.f, 1.f), Y - 24.f, 34.f, White, 0.f, 0.f, Orange, 3.f);
-	// ---- left below: speed and the kick
-	const float V = (float)S->SpeedNow() * 3.6f, Lx = 96.f, Ly = H - 96.f;
-	U.Disc(FVector2f(Lx, Ly), 62.f, Hex(0x04101A, 0.55f));
-	U.Arc(FVector2f(Lx, Ly), 56.f, -130.f, -130.f + 260.f * FMath::Clamp(V / 130.f, 0.f, 1.f), Mix(Ice, Orange, FMath::Clamp(V / 90.f, 0.f, 1.f)), 7.f);
-	U.Text(Net1(V), Lx, Ly - 4.f, ETipFont::NumBold, 38.f, White, 1);
-	U.Text(TEXT("km/h"), Lx, Ly + 28.f, ETipFont::Text, 15.f, Soft, 1);
-	const float Kick = 1.f - FMath::Clamp(Q.KickWait / (float)BellySim::KickEvery, 0.f, 1.f);
-	U.Text(TEXT("KICK"), Lx + 84.f, Ly + 30.f, ETipFont::NumBold, 20.f, Kick >= 1.f ? Orange : Soft, 0, 0.f, 2.f);
-	U.Bar(FTipRect(Lx + 84.f, Ly + 48.f, 110.f, 7.f), Kick, Kick >= 1.f ? Orange : Dim, Hex(0x04101A, 0.6f));
-	// ---- right above: what it has cost
-	const float Rx = U.Size.X - 40.f;
-	U.Text(FString::FromInt(Q.Deaths), Rx, 50.f, ETipFont::NumBold, 44.f, White, 2, 0.f, 3.f);
-	U.Glyph(TEXT("ripple"), Rx - 34.f - U.Width(FString::FromInt(Q.Deaths), ETipFont::NumBold, 44.f), 50.f, 38.f, Ice, 0.f, 0.f, Hex(0x04101A, 0.8f), 2.f);
-	for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("fish"), Rx - 18.f - f * 40.f, 102.f, 32.f, (Q.FishGot >> f) & 1 ? Gold : Hex(0x9DB7C9, 0.45f), 0.f, 0.f, Hex(0x04101A, 0.8f), 2.f);
-	U.Text(TEXT("RAGE"), Rx, 142.f, ETipFont::NumBold, 20.f, Mix(White, Bad, S->Rage), 2, 0.f, 2.f);
-	U.Bar(FTipRect(Rx - 190.f, 138.f, 130.f, 8.f), S->Rage, Mix(Gold, Bad, S->Rage), Hex(0x04101A, 0.6f));
-	// ---- left above
-	U.Text(FString::Printf(TEXT("%d  %s"), L.Number, *L.Name), 40.f, 48.f, ETipFont::TextBold, 26.f, White, 0, 0.f, 2.5f);
-	if (S->Boss->Online())
+	U.Text(FString::Printf(TEXT("%d  %s"), L.Number, *L.Name), 40.f, Y, ETipFont::TextBold, 21.f, Frost, 0, 0.f, 2.f);
+	if (S->bGrand) U.Text(FString::Printf(TEXT("Grand Slide %d / %d"), S->GrandAt + 1, BellyLevels::Count), 40.f, Y + 28.f, ETipFont::Num, 20.f, Orange, 0, 0.f, 2.f);
+	if (bNet)
 	{
 		const ABellyState* G = S->GetWorld()->GetGameState<ABellyState>();
-		if (G && G->EndAt > 0.0 && G->Phase == EBellyPhase::Race) U.Text(FString::Printf(TEXT("race ends in %d"), FMath::Max(0, FMath::CeilToInt32(G->EndAt - G->GetServerWorldTimeSeconds()))), 40.f, 88.f, ETipFont::Num, 24.f, Orange, 0, 0.f, 2.f);
+		if (G && G->EndAt > 0.0 && G->Phase == EBellyPhase::Race) U.Text(FString::Printf(TEXT("race ends in %d"), FMath::Max(0, FMath::CeilToInt32(G->EndAt - G->GetServerWorldTimeSeconds()))), 40.f, Y + 28.f, ETipFont::Num, 24.f, Orange, 0, 0.f, 2.f);
 	}
-	else if (S->Mode == EBellyMode::Run && Q.Run < 14.0) { U.Box(FTipRect(28.f, 72.f, 372.f, 34.f), Hex(0x04101A, 0.55f), 10.f); U.Rich(TEXT("[R] checkpoint   [Backspace] start over"), 40.f, 89.f, ETipFont::TextMid, 18.f, White); }
-	// ---- the gap at a checkpoint
-	if (S->CheckT < 2.6f)
+	// ---- right above: laps and time
+	const float Rx = W - 40.f;
+	const int32 Lap = FMath::Clamp((int32)FMath::FloorToDouble(FMath::Max(0.0, Q.Way) / L.Lap) + 1, 1, L.Laps);
+	U.Text(L.Laps > 1 ? FString::Printf(TEXT("LAP %d / %d"), Lap, L.Laps) : FString::Printf(TEXT("%d%%"), FMath::Clamp(FMath::FloorToInt32(100.0 * Q.Best / L.Length()), 0, 100)), Rx, 50.f, ETipFont::NumBold, 38.f, White, 2, 0.f, 3.f);
+	U.Text(BellyWords::Time(Run), Rx, 96.f, ETipFont::NumBold, 44.f, White, 2, 0.f, 3.f);
+	int32 Can = 4;
+	for (int32 i = 3; i >= 0; --i) if (Run <= L.Medal[i]) Can = i;
+	if (Can < 4) { const FString Until = BellyWords::Time(L.Medal[Can]); U.Text(Until, Rx, 136.f, ETipFont::Num, 21.f, MedalInk[Can], 2, 0.f, 2.f); U.Glyph(TEXT("medal"), Rx - U.Width(Until, ETipFont::Num, 21.f) - 18.f, 136.f, 26.f, MedalInk[Can], 0.f, 0.f, Rim, 2.f); }
+	float Ry = 168.f;
+	for (int32 i = 0; i < S->LapTimes.Num() && L.Laps > 1; ++i) { U.Text(FString::Printf(TEXT("lap %d   %s"), i + 1, *BellyWords::Time(S->LapTimes[i])), Rx, Ry, ETipFont::Num, 19.f, S->LapTimes[i] <= S->LapBest ? Good : Soft, 2, 0.f, 2.f); Ry += 25.f; }
+	U.Text(DeathsOf(Q.Deaths), Rx, Ry + 4.f, ETipFont::Num, 19.f, Q.Deaths ? Rose : Dim, 2, 0.f, 2.f);
+	for (int32 f = 0; f < 3; ++f) U.Glyph(TEXT("fish"), Rx - 14.f - f * 32.f, Ry + 36.f, 26.f, (Q.FishGot >> f) & 1 ? Gold : Hex(0x9DB7C9, 0.4f), 0.f, 0.f, Rim, 2.f);
+	// ---- below: the map, the moment to press, how fast
+	Circuit(U, FTipRect(34.f, H - 264.f, 230.f, 230.f), L.Number, 3.2f, true);
+	Rhythm(U, Cx, H - 62.f);
+	Dial(U, W - 160.f, H - 156.f);
+	U.Pop();
+	// ---- the clock at an arch
+	if (S->SplitT < 2.8f && S->Mode != EBellyMode::Ready)
 	{
-		const float K = FMath::Min(FMath::Clamp(S->CheckT / 0.16f, 0.f, 1.f), FMath::Clamp((2.6f - S->CheckT) / 0.4f, 0.f, 1.f));
-		U.Veil(K);
-		U.Text(BellyWords::Time(S->CheckAt), Cx, 202.f, ETipFont::NumBold, 36.f, White, 1, 0.f, 2.5f);
-		if (S->bCheckGap) U.Text(BellyWords::Time(S->CheckGap, true), Cx, 244.f, ETipFont::NumBold, 30.f, S->CheckGap <= 0.f ? Good : Bad, 1, 0.f, 2.5f);
+		const float K = FMath::Min(FMath::Clamp(S->SplitT / 0.16f, 0.f, 1.f), FMath::Clamp((2.8f - S->SplitT) / 0.4f, 0.f, 1.f));
+		U.Push(FVector2f(Cx, 76.f), 1.f, 0.f, FVector2f(0.f, (1.f - K) * -40.f), K);
+		U.Box(FTipRect::Mid(Cx, 76.f, S->bSplitGap ? 360.f : 210.f, 58.f), Shade, 14.f);
+		U.Text(BellyWords::Time(S->SplitAt), S->bSplitGap ? Cx - 162.f : Cx, 76.f, ETipFont::NumBold, 34.f, White, S->bSplitGap ? 0 : 1);
+		if (S->bSplitGap) U.Text(BellyWords::Time(S->SplitGap, true), Cx + 162.f, 76.f, ETipFont::NumBold, 34.f, S->SplitGap <= 0.f ? Good : Bad, 2);
+		U.Pop();
+	}
+	else if (S->CornerT < 2.6f && !S->Corner.IsEmpty() && S->Mode == EBellyMode::Run)
+	{
+		const float K = FMath::Min(FMath::Clamp(S->CornerT / 0.2f, 0.f, 1.f), FMath::Clamp((2.6f - S->CornerT) / 0.4f, 0.f, 1.f));
+		const float Wide = U.Width(S->Corner, ETipFont::NumBold, 30.f) + 56.f;
+		U.Push(FVector2f(Cx, 70.f), 1.f, 0.f, FVector2f(0.f, (1.f - K) * -24.f), K);
+		U.Box(FTipRect::Mid(Cx, 70.f, Wide, 48.f), Shade, 12.f, Fade(Orange, 0.8f), 1.8f);
+		U.Text(S->Corner, Cx, 70.f, ETipFont::NumBold, 30.f, White, 1);
 		U.Pop();
 	}
 	// ---- large and short
-	if (S->PopT < 1.3f)
+	if (S->Pop.T < 1.35f)
 	{
-		const float In = FTipCanvas::Back(FMath::Clamp(S->PopT / 0.18f, 0.f, 1.f), 2.f), Out = FMath::Clamp((1.3f - S->PopT) / 0.35f, 0.f, 1.f);
-		U.Push(FVector2f(Cx, H * 0.30f), 0.4f + 0.6f * In, -4.f, FVector2f::ZeroVector, Out);
-		U.Fit(S->Pop, Cx, H * 0.30f, U.Size.X * 0.8f, ETipFont::NumBold, 82.f, S->PopC, 1);
+		const float Come = FTipCanvas::Back(FMath::Clamp(S->Pop.T / 0.16f, 0.f, 1.f), 2.f), Gone = FMath::Clamp((1.35f - S->Pop.T) / 0.35f, 0.f, 1.f), Py = H * 0.265f;
+		U.Push(FVector2f(Cx, Py), (0.4f + 0.6f * Come) * S->Pop.Big, -4.f, FVector2f::ZeroVector, Gone);
+		U.Text(S->Pop.Text, Cx, Py, ETipFont::NumBold, FMath::Min(74.f, 74.f * 0.72f * W / FMath::Max(1.f, S->Pop.Big * U.Width(S->Pop.Text, ETipFont::NumBold, 74.f))), S->Pop.C, 1, 0.f, 5.f);
 		U.Pop();
 	}
-	if (S->Mode == EBellyMode::Ready && S->Cover < 0.4f)
+	if (S->WrongT > 0.9f && FMath::Fmod(Clock, 0.7f) < 0.5f) { U.Glyph(TEXT("refresh"), Cx, H * 0.40f, 90.f, Bad, 0.f, 0.f, Rim, 4.f); U.Text(TEXT("WRONG WAY"), Cx, H * 0.40f + 84.f, ETipFont::NumBold, 54.f, Bad, 1, 0.f, 4.f); }
+	Lights(U);
+	// ---- the first few times somebody explains it
+	const bool bNew = !UBellySave::Get()->Of(1).bDone && L.Number == 1;
+	int32 Tries = 0;
+	for (int32 i = 1; i <= BellyLevels::Count; ++i) Tries += UBellySave::Get()->Of(i).Tries;
+	if (S->Page == EBellyPage::Play && (S->Mode == EBellyMode::Ready || Q.Run < 9.0) && (bNew || Tries <= 3))
 	{
-
-
-
-
-		const float Left = S->CountLeft();
-		const int32 n = FMath::Clamp(FMath::CeilToInt32(Left / 0.8f), 1, 9);
-		const float In = 1.f - FMath::Frac(FMath::Max(0.f, Left) / 0.8f);
-		U.Push(FVector2f(Cx, H * 0.36f), 1.5f - 0.5f * FMath::Min(1.f, In * 4.f), 0.f, FVector2f::ZeroVector, 1.f);
-		U.Text(FString::FromInt(n), Cx, H * 0.36f, ETipFont::NumBold, 170.f, White, 1, 0.f, 5.f);
-		U.Pop();
+		const FString Keys = S->bPad ? TEXT("[RT] paddle   [LS] steer   [LT] brake   [padA] hop, and again on landing   [padX] beans") : TEXT("[W] paddle   [A] [D] steer   [S] brake   [Space] hop, and again on landing   [Shift] beans");
+		const float Kw = U.Rich(Keys, 0.f, 0.f, ETipFont::TextMid, 20.f, White, 0, false);
+		U.Box(FTipRect::Mid(Cx, H - 164.f, Kw + 56.f, 48.f), Shade, 14.f);
+		U.Rich(Keys, Cx, H - 164.f, ETipFont::TextMid, 20.f, White, 1);
+		HintTop = H - 200.f;
 	}
-	if (S->Mode == EBellyMode::Done && S->Boss->Online()) U.Text(TEXT("Home. Now watch the others suffer."), Cx, H * 0.42f, ETipFont::TextBold, 30.f, Frost, 1, 0.f, 2.5f);
+	else if (bNew && S->Mode == EBellyMode::Run && Q.BestChain < 4 && Q.Run > 10.0 && !Q.bDead)
+	{
+		const FString Hint = FString(S->bPad ? TEXT("[padA]") : TEXT("[Space]")) + (Q.bGround ? TEXT(" hop, then watch the needle") : TEXT(" again when the needle is on gold"));
+		const float Kw = U.Rich(Hint, 0.f, 0.f, ETipFont::TextBold, 22.f, White, 0, false);
+		U.Box(FTipRect::Mid(Cx, H - 164.f, Kw + 48.f, 46.f), Shade, 14.f, Fade(Gold, 0.7f), 1.6f);
+		U.Rich(Hint, Cx, H - 164.f, ETipFont::TextBold, 22.f, White, 1);
+		HintTop = H - 198.f;
+	}
+	if (S->Mode == EBellyMode::Done && bNet) U.Text(TEXT("Home. Now watch the others suffer."), Cx, H * 0.42f, ETipFont::TextBold, 30.f, Frost, 1, 0.f, 2.5f);
 	U.Pop();
 }
 
@@ -885,13 +1216,15 @@ void SBellyRoot::Speech(FTipCanvas& U)
 	const ABellyStage* S = Boss();
 	if (!S->Lines.Num()) return;
 	const ABellyStage::FLine& L = S->Lines[0];
-	const float K = FMath::Min(FMath::Clamp(L.T / 0.18f, 0.f, 1.f), FMath::Clamp((L.Long - L.T) / 0.3f, 0.f, 1.f)), W = FMath::Min(900.f, U.Size.X * 0.6f), Px = 27.f;
+	const bool bDrive = S->Page == EBellyPage::Play && S->Mode != EBellyMode::Show;
+	const float K = FMath::Min(FMath::Clamp(L.T / 0.18f, 0.f, 1.f), FMath::Clamp((L.Long - L.T) / 0.3f, 0.f, 1.f)), W = FMath::Min(bDrive ? 760.f : 900.f, U.Size.X * 0.6f), Px = bDrive ? 24.f : 27.f;
 	const FTipRect Room(U.Size.X * 0.5f - W * 0.5f, 0.f, W, 200.f);
 	const float Hh = U.Wrap(L.Text, Room, ETipFont::TextMid, Px, White, 1, 1.32f, false);
 	const float Wide = FMath::Min(W, U.Width(L.Text, ETipFont::TextMid, Px) + 8.f);
-	const FTipRect R(U.Size.X * 0.5f - Wide * 0.5f - 30.f, U.Size.Y - 118.f - Hh, Wide + 60.f, Hh + 26.f);
-	U.Push(R.C(), 0.94f + 0.06f * K, 0.f, FVector2f(0.f, (1.f - K) * 16.f), K);
-	U.Box(R, Hex(0x07131F, 0.80f), 18.f, Fade(L.bLoud ? Orange : Ice, 0.5f), 1.6f);
-	U.Wrap(L.Text, FTipRect(Room.X, R.Y + 13.f, W, Hh), ETipFont::TextMid, Px, White, 1, 1.32f);
+	// while racing: above the needle, never in front of the next corner
+	const FTipRect R(U.Size.X * 0.5f - Wide * 0.5f - 26.f, (bDrive ? HintTop : U.Size.Y - 88.f) - Hh - 22.f, Wide + 52.f, Hh + 22.f);
+	U.Push(R.C(), 0.94f + 0.06f * K, 0.f, FVector2f(0.f, (1.f - K) * 16.f), K * (bDrive ? 0.92f : 1.f));
+	U.Box(R, Hex(0x07131F, 0.80f), 16.f, Fade(L.bLoud ? Orange : Ice, 0.5f), 1.6f);
+	U.Wrap(L.Text, FTipRect(Room.X, R.Y + 11.f, W, Hh), ETipFont::TextMid, Px, White, 1, 1.32f);
 	U.Pop();
 }

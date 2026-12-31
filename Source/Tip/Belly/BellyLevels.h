@@ -1,4 +1,5 @@
-// The ten levels. Each is written like directions to a friend: go so far, bend, jump here, mind the seal.
+// The ten circuits. Their shapes are those of famous ones (Content/Data/rings, made by Art/rings), shrunk to the size of a penguin.
+// The rest is told in BellyLevels.cpp like directions to a friend: a hill here, a hole there, mind the seal.
 #pragma once
 
 #include "Belly/BellySim.h"
@@ -8,63 +9,83 @@ namespace BellyLevels
 	constexpr int32 Count = 10;
 	/** 1..10 */
 	const FBellyLevel& Get(int32 Number);
+	/** Makes all of them, on all the cores there are */
+	void Warm();
 	/** Faults in the layout: pieces that run into each other, things out of reach. Empty is good */
 	TArray<FString> Check(const FBellyLevel& L);
 }
 
-/** Lays slides through space. Looks along its yaw; everything is put down where it stands */
-class FBellyTurtle
+/** A ramp, a hole, and where one comes down */
+struct FBellyKick
+{
+	float At = 0.f;                        // where the ramp ends: metres along the lap, or along a cut from where it leaves
+	float Gap = 12.f;
+	float Up = 1.6f;                       // how high the ramp is ...
+	float Land = 0.8f;                     // ... and how high the other side
+};
+
+/** Builds a circuit. First what changes its shape, then Lay, then the ways to cut it short, then Country, then what lies around */
+class FBellyTrack
 {
 public:
-	explicit FBellyTurtle(FBellyLevel& InL) : L(InL) {}
+	explicit FBellyTrack(FBellyLevel& InL) : L(InL) {}
 
 	FBellyLevel& L;
-	FVector P = FVector::ZeroVector;       // on the surface
-	float Yaw = 0.f, Pitch = 0.f, Bank = 0.f;
-	float Half = 3.5f, Bowl = 0.f, Rail = 0.f;
-	EBellyStuff Stuff = EBellyStuff::Ice;
-	int32 Cliff = -1;                      // the wall under the next piece, waiting to hear how wide that is
 
-	FVector Fwd() const { return FRotator(0, Yaw, 0).Vector(); }
-	FVector Right() const { return FRotator(0, Yaw + 90.f, 0).Vector(); }
-	FVector Spot(double Side, double Up = 0.0, double Ahead = 0.0) const { return P + Right() * Side + Fwd() * Ahead + FVector(0, 0, Up); }
+	// ---- the shape. All places are metres along the lap, seen from above
+	/** Half: of the width. Rise: how much steeper than the real one. Lean: how far corners lean, degrees at most */
+	void Ring(const TCHAR* File, float Half, float Rise, float Lean);
+	/** For places that are flat in truth: heights along the lap, joined smoothly */
+	void Heights(std::initializer_list<FVector2D> At) { Wave.Append(At); }
+	/** Up metres higher in the middle, Long from end to end */
+	void Hill(float Way, float Up, float Long) { Hills.Add({ Way, Up, Long }); }
+	void Kick(float Way, float Gap, float Up = 1.6f, float Land = 0.8f) { Kicks.Add({ Way, Gap, Up, Land }); }
+	/** Another width, or another lean, from here to there */
+	void Wide(float From, float To, float Half) { Wides.Add({ From, To, Half }); }
+	void Lean(float From, float To, float Degrees) { Leans.Add({ From, To, Degrees }); }
+	void Lay();
 
-	/** New cross-section from here on; the next Go glides over to it */
-	FBellyTurtle& Shape(float InHalf, float InBowl = 0.f, float InRail = 0.f) { WantHalf = InHalf; WantBowl = InBowl; WantRail = InRail; if (!bOpen) { Half = InHalf; Bowl = InBowl; Rail = InRail; } return *this; }
-	FBellyTurtle& Make(EBellyStuff S) { if (S != Stuff) Close(); Stuff = S; return *this; }
-	/** So many metres along the ground, ending at this slope (degrees, down is negative), turning by so much, leaning by so much */
-	FBellyTurtle& Go(float Metres, float PitchEnd, float Turn = 0.f, float BankEnd = 0.f);
-	/** All the way round. Needs about 25 m/s */
-	FBellyTurtle& Loop(float Radius, float Shift);
-	void Close() { bOpen = false; }
-	/** Through the air to the next thing. Arc: how high the way goes above the straight line */
-	FBellyTurtle& Hop(float Metres, float Up = 0.f, float Side = 0.f, float Arc = 1.2f);
-	/** A block whose near edge is here; then stands at its far edge */
-	FBellyPart& Slab(float HalfX, float HalfY, EBellyStuff S = EBellyStuff::Ice, float HalfZ = 0.45f);
+	/** A narrow way from one place of the lap to a later one. Kicks count from where it leaves the lap */
+	int32 Cut(const TCHAR* Name, float From, float To, float Half, std::initializer_list<FBellyKick> Kicks, float Arch = 0.f);
 
-	// ---- company
-	FBellyPart& Seal(float Side, float Ahead = 0.f, float Punch = 12.f);
-	FBellyPart& Sweeper(float Reach, float DegreesASecond, float Phase = 0.f, float Ahead = 0.f);
-	FBellyPart& Pendulum(const TCHAR* Model, float Radius, float Rope, float Swing, float Every, float Phase = 0.f, float Ahead = 0.f, float Side = 0.f);
-	FBellyPart& Stomper(float Side, float Every, float Phase, float Ahead = 0.f);
-	FBellyPart& Slider(const TCHAR* Model, const FVector& HalfSize, float Way, float Every, float Phase, float Ahead = 0.f);
-	FBellyPart& Orca(float Side, float High, float Every, float Phase, float Ahead = 0.f);
-	FBellyPart& Rock(const TCHAR* Model, float Radius, float Side, float Ahead = 0.f, float Scale = 1.f);
+	struct FCountry { float Hills = 26.f, Rough = 1.f, Forest = 0.5f, Margin = 330.f; int32 Seed = 1; float Sea = 9.f; };
+	/** Water next to the lap: Side metres from its middle, so wide */
+	void Lake(float Way, float Side, float Wide) { Lakes.Add({ Way, Side, Wide }); }
+	/** The land around it. Sea: how high the lowest place of the track is above the water */
+	void Country(const FCountry& C);
 
-	void Checkpoint();
-	void Finish(bool bFake = false);
-	/** Throws the penguin so that it comes down so far ahead and so much higher */
-	void Toaster(float Metres, float Up, float High, float Side = 0.f);
-	void Boost(float Speed, float Metres = 3.f);
-	void Fish(float Side = 0.f, float Up = 0.7f, float Ahead = 0.f);
-	void Sign(const TCHAR* Text, float Ahead = 0.f);
-	void Wind(float Side, float Metres, float Every, float Phase, float Up = 0.f);
-	void Fan(float Side, const TCHAR* Clip, float Up = 0.f, float Ahead = 0.f);
-	void Decor(const TCHAR* Model, float Side, float Up, float Ahead, float Turn, float Scale = 1.f);
+	// ---- things on it. Cut 0 is the lap; on a cut the way counts from where it leaves
+	FBellySpot Spot(float Way, float Side = 0.f, int32 Cut = 0) const;
+	float Lip(int32 Cut) const { return (float)Lips[Cut - 1]; }
+	void Pad(float Way, float Side = 0.f, float Push = 11.f, int32 Cut = 0);
+	void Beans(float Way, float Side = 0.f, int32 Cut = 0);
+	void Fish(float Way, float Side = 0.f, float Up = 0.7f, int32 Cut = 0);
+	void Wind(float Way, float Long, float Side, float Every, float Phase = 0.f);
+	void Seal(float Way, float Side);
+	/** Leaps over the track from one side to the other */
+	void Orca(float Way, float High, float Every, float Phase = 0.f);
+	/** Goes from one side to the other and back */
+	void Slider(const TCHAR* Model, float Way, float Radius, float Far, float Every, float Phase = 0.f, float Scale = 1.f);
+	void Place(float Way, const TCHAR* Name) { L.Places.Add({ Way, Name }); }
+	void Say(float Way, const TCHAR* Text) { L.Says.Add({ Way, Text }); }
+	void Stand(float Way, float Side, float Long, int32 Rows = 6);
+	void Fan(float Way, float Side, const TCHAR* Clip);
+	/** In front of every hole of the lap: whoever comes too slowly is given a push, over the whole width */
+	void Strips();
+	/** So many arches in a lap, and between them places to start again, never where a flight ends */
+	void Checks(int32 Gates);
 
 private:
-	float WantHalf = 3.5f, WantBowl = 0.f, WantRail = 0.f;
-	bool bOpen = false;
-	void Put(FBellyRibbon& B);
-	FBellyRibbon& Ribbon();
+	struct FHill { float Way, Up, Long; };
+	struct FRange { float From, To, Value; };
+	TArray<FVector> Raw;
+	TArray<FVector2D> Wave;
+	TArray<FHill> Hills;
+	TArray<FBellyKick> Kicks;
+	TArray<FRange> Wides, Leans, Lakes;
+	float Half0 = 6.f, Rise = 1.f, LeanMost = 14.f;
+	TArray<double> Left;                   // for each cut: metres from its beginning to where it leaves the lap
+	TArray<double> Lips;                   // the first ramp of each, from where it leaves the lap
+
+	void Aim(FBellyRibbon& B) const;
 };

@@ -1,0 +1,144 @@
+0.00 0.00 Speedway
+73.28 100.00 Speedway
+93.76 133.73 Speedway
+110.38 163.30 Speedway
+116.12 174.93 Speedway
+122.29 190.99 Speedway
+131.53 218.64 Speedway
+137.07 240.33 Speedway
+140.59 257.07 Speedway
+142.65 269.68 Speedway
+143.89 280.70 Speedway
+144.63 296.39 Speedway
+144.74 313.88 Speedway
+143.60 335.14 Speedway
+140.35 357.84 Speedway
+135.89 376.86 Speedway
+127.53 406.48 Speedway
+120.34 423.95 Speedway
+110.70 443.39 Speedway
+97.52 465.97 Speedway
+84.62 485.53 Speedway
+71.53 502.63 Speedway
+55.94 519.75 Speedway
+41.89 532.25 Speedway
+23.10 547.23 Speedway
+1.90 561.90 Speedway
+-15.77 572.52 Speedway
+-32.03 580.27 Speedway
+-48.04 587.45 Speedway
+-69.33 594.69 Speedway
+-87.66 599.70 Speedway
+-110.19 604.10 Speedway
+-130.53 606.69 Speedway
+-145.00 607.35 Speedway
+-159.96 607.74 Speedway
+-180.61 606.62 Speedway
+-193.36 605.01 Speedway
+-210.52 602.19 Speedway
+-227.24 598.57 Speedway
+-241.28 594.65 Speedway
+-257.67 589.08 Speedway
+-276.15 582.34 Speedway
+-290.60 576.46 Speedway
+-307.06 569.11 Speedway
+-325.06 559.73 Speedway
+-389.94 523.11 Speedway
+-444.50 488.50 Speedway
+-454.84 482.46 Speedway
+-544.28 425.70 Speedway
+-601.29 389.52 Pit Lane
+-610.69 381.64 Pit Lane
+-617.00 375.06 Pit Lane
+-623.76 368.03 Pit Lane
+-631.38 359.98 Pit Lane
+-638.99 352.24 Pit Lane
+-652.83 336.25 Pit Lane
+-666.95 317.91 Pit Lane
+-699.33 273.24 Pit Lane
+-933.78 -50.24 Pit Lane
+-945.55 -66.46 Pit Lane
+-953.07 -81.93 Pit Lane
+-971.67 -107.53
+-984.44 -161.73
+-989.69 -184.79
+-1041.60 -389.16
+-1046.06 -412.20
+-1051.50 -439.34
+-1054.99 -467.51
+-1058.34 -502.90
+-1058.84 -518.52
+-1058.60 -535.88
+-1057.78 -553.35
+-1056.86 -565.27
+-1055.31 -578.07
+-1052.23 -593.01
+-1047.81 -609.77
+-1041.22 -629.15
+-1034.09 -647.08
+-1025.79 -663.12
+-1013.64 -682.67
+-1000.56 -701.73
+-988.26 -716.72
+-973.31 -733.22
+-957.68 -748.19
+-940.39 -762.72
+-923.83 -774.39
+-907.00 -784.59
+-882.66 -797.33
+-867.28 -803.94
+-848.46 -810.44
+-825.95 -817.04
+-801.05 -822.02
+-780.91 -824.63
+-758.62 -825.53
+-736.81 -824.72
+-714.99 -822.39
+-693.56 -818.35
+-672.91 -813.11
+-647.32 -804.57
+-621.86 -793.34
+-599.88 -781.01
+-585.33 -771.56
+-570.50 -760.51
+-556.03 -748.30
+-539.42 -732.57
+-522.89 -715.98
+-502.32 -692.36
+-481.19 -664.50
+-460.16 -635.65
+-375.74 -519.78
+-144.45 -200.21 Le Mans Chicane
+-142.54 -195.60 Le Mans Chicane
+-141.49 -192.48 Le Mans Chicane
+-140.19 -188.05 Le Mans Chicane
+-139.41 -183.63 Le Mans Chicane
+-138.89 -179.46 Le Mans Chicane
+-138.89 -175.55 Le Mans Chicane
+-139.15 -171.13 Le Mans Chicane
+-139.68 -166.44 Le Mans Chicane
+-140.45 -161.49 Le Mans Chicane
+-141.49 -155.51 Le Mans Chicane
+-145.14 -139.62 Le Mans Chicane
+-145.70 -136.07 Le Mans Chicane
+-146.06 -133.18 Le Mans Chicane
+-145.82 -130.21 Le Mans Chicane
+-145.41 -126.85 Le Mans Chicane
+-144.52 -123.53 Le Mans Chicane
+-143.28 -120.30 Le Mans Chicane
+-139.22 -113.83 Le Mans Chicane
+-110.77 -65.93 Le Mans Chicane
+-109.20 -64.37 Le Mans Chicane
+-107.16 -62.64 Le Mans Chicane
+-104.52 -60.98 Le Mans Chicane
+-100.61 -59.68 Le Mans Chicane
+-96.49 -58.73 Le Mans Chicane
+-83.69 -55.60 Le Mans Chicane
+-68.89 -51.96 Le Mans Chicane
+-63.12 -50.57 Le Mans Chicane
+-57.96 -49.09 Le Mans Chicane
+-51.18 -45.97 Le Mans Chicane
+-43.82 -40.71 Le Mans Chicane
+-36.60 -33.51 Le Mans Chicane
+-30.49 -27.22 Le Mans Chicane
+-17.40 -12.99 Le Mans Chicane

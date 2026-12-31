@@ -1,24 +1,190 @@
-name 0.000732 0.000732 0.589355 0.099121
-shop 0.596436 0.000732 0.350098 0.123047
-trophy 0.000732 0.127686 0.589355 0.090332
-brand0 0.000732 0.225342 0.329590 0.066895
-brand1 0.333740 0.225342 0.329590 0.066895
-brand2 0.666748 0.225342 0.329590 0.066895
-brand3 0.000732 0.296631 0.329590 0.066895
-brand4 0.333740 0.296631 0.329590 0.066895
-brand5 0.666748 0.296631 0.329590 0.066895
-brand6 0.000732 0.367920 0.329590 0.066895
-brand7 0.333740 0.367920 0.329590 0.066895
-brand8 0.666748 0.367920 0.329590 0.066895
-brand9 0.000732 0.439209 0.329590 0.066895
-brand10 0.333740 0.439209 0.329590 0.066895
-brand11 0.666748 0.439209 0.329590 0.066895
-brand12 0.000732 0.510498 0.329590 0.066895
-brand13 0.333740 0.510498 0.329590 0.066895
-brand14 0.666748 0.510498 0.329590 0.066895
-brand15 0.000732 0.581787 0.329590 0.066895
-brand16 0.333740 0.581787 0.329590 0.066895
-brand17 0.666748 0.581787 0.329590 0.066895
-brand18 0.000732 0.653076 0.329590 0.066895
-brand19 0.333740 0.653076 0.329590 0.066895
-brand20 0.666748 0.653076 0.329590 0.066895
+0|0|2|2|start
+2|0|2|2|checkpoint
+4|0|2|2|bellyache
+6|0|1|2|beans
+7|0|1|1|chevron:right
+7|1|1|1|chevron:left
+0|2|1|1|hazard
+1|2|1|1|plain:0
+2|2|1|1|plain:1
+3|2|1|1|plain:2
+4|2|1|1|plain:3
+5|2|1|1|ad:0
+6|2|1|1|ad:1
+7|2|1|1|ad:2
+0|3|1|1|ad:3
+1|3|1|1|ad:4
+2|3|1|1|ad:5
+3|3|1|1|ad:6
+4|3|1|1|ad:7
+5|3|1|1|ad:8
+6|3|1|1|ad:9
+7|3|1|1|ad:10
+0|4|1|1|ad:11
+1|4|1|1|ad:12
+2|4|1|1|ad:13
+3|4|1|1|ad:14
+4|4|1|1|ad:15
+5|4|1|1|ad:16
+6|4|1|1|ad:17
+7|4|1|1|ad:18
+0|5|1|1|ad:19
+1|5|1|1|ad:20
+2|5|1|1|ad:21
+3|5|1|1|ad:22
+4|5|1|1|ad:23
+5|5|1|1|ad:24
+6|5|1|1|ad:25
+7|5|1|1|ad:26
+0|6|1|1|ad:27
+1|6|1|1|ad:28
+2|6|1|1|ad:29
+3|6|1|1|place:Tin Opener Chicane
+4|6|1|1|place:Big Can
+5|6|1|1|place:The Brine
+6|6|1|1|place:Small Can
+7|6|1|1|place:Paddle Hill
+0|7|1|1|place:Fluids
+1|7|1|1|place:Graham Chill Bend
+2|7|1|1|place:Sweatys
+3|7|1|1|place:Pilchard Straight
+4|7|1|1|place:West Freeze
+5|7|1|1|place:Shiver Curve
+6|7|1|1|place:Stir Me Not
+7|7|1|1|place:Last Fish Before Motorway
+0|8|1|1|place:Flabby
+1|8|1|1|place:Chillage
+2|8|1|1|place:Wet Wellington Straight
+3|8|1|1|place:Bricklands
+4|8|1|1|place:Cops
+5|8|1|1|place:Maggots and Buckets
+6|8|1|1|place:Hangover Straight
+7|8|1|1|place:Stowaway
+0|9|1|1|place:Club Seal
+1|9|1|1|place:Antarctic Hairpin
+2|9|1|1|place:Regret
+3|9|1|1|place:More Regret
+4|9|1|1|place:Seal Beach
+5|9|1|1|place:The Corkscrewed
+6|9|1|1|place:Rainy Curve
+7|9|1|1|place:Popsicle
+0|10|1|1|place:Sunburn
+1|10|1|1|place:Nordic Curve
+2|10|1|1|place:Moss
+3|10|1|1|place:Parabellyka
+4|10|1|1|place:Spits-Careful
+5|10|1|1|place:Seal Arena
+6|10|1|1|place:Socks Corner
+7|10|1|1|place:Fishodrome
+0|11|1|1|place:Flop Bridge
+1|11|1|1|place:The Esses
+2|11|1|1|place:Tartare Rouge
+3|11|1|1|place:Les Sardinières
+4|11|1|1|place:Moule-sanne
+5|11|1|1|place:Indianapples
+6|11|1|1|place:Carnage
+7|11|1|1|place:Brioche Curves
+0|12|1|1|place:Fjord Chicane
+1|12|1|1|place:Sainte-Flotte
+2|12|1|1|place:Beau Riv-froid
+3|12|1|1|place:Casi-no
+4|12|1|1|place:Mira-brrr
+5|12|1|1|place:Grand Igloo Hairpin
+6|12|1|1|place:Portion
+7|12|1|1|place:Tunnel of Toots
+0|13|1|1|place:Nouvelle Chicken
+1|13|1|1|place:Tabasco
+2|13|1|1|place:Swimming Pool (Frozen)
+3|13|1|1|place:La Rascasse
+4|13|1|1|place:Worst Curve
+5|13|1|1|place:Wasabi Esses
+6|13|1|1|place:Downflop
+7|13|1|1|place:Deg-Never
+0|14|1|1|place:Hairpin, No Hair
+1|14|1|1|place:Soup Spoon
+2|14|1|1|place:130 Brrr
+3|14|1|1|place:Onigiri Triangle
+4|14|1|1|place:La Sauce
+5|14|1|1|place:Eau Froide
+6|14|1|1|place:Raidillion
+7|14|1|1|place:Camel Straight
+0|15|1|1|place:Les Bombes
+1|15|1|1|place:Mal de Mer
+2|15|1|1|place:Brussels Sprout
+3|15|1|1|place:Double Gauche, No Money
+4|15|1|1|place:Lasagnes
+5|15|1|1|place:Starve-a-lot
+6|15|1|1|place:Blanchi-moan
+7|15|1|1|place:Bus Stop, No Bus
+0|16|1|1|place:Tear Garden
+1|16|1|1|place:Hohenfreeze
+2|16|1|1|place:Hatzenback
+3|16|1|1|place:Hoch-Eichen-Ouch
+4|16|1|1|place:Fluffplatz
+5|16|1|1|place:Sweaty Cross
+6|16|1|1|place:Brrremberg
+7|16|1|1|place:The Fishröhre
+0|17|1|1|place:Adenauer Frost
+1|17|1|1|place:Fallenhard
+2|17|1|1|place:Wehr-Slippen
+3|17|1|1|place:Bratscheid
+4|17|1|1|place:Icebergwerk
+5|17|1|1|place:Kettlechen
+6|17|1|1|place:Steep Stretch
+7|17|1|1|place:The Carousseal
+0|18|1|1|place:Hohe Ouch
+1|18|1|1|place:Slippermann
+2|18|1|1|place:Brrrünnchen
+3|18|1|1|place:Eiskurve. Finally.
+4|18|1|1|place:Flopsgarten
+5|18|1|1|place:Swallowtail
+6|18|1|1|place:Gallows Head
+7|18|1|1|place:Tootinger Höhe
+0|19|1|1|cut:The Tin Opener
+1|19|1|1|cut:The Scarf
+2|19|1|1|cut:Gate 13
+3|19|1|1|cut:The Service Road
+4|19|1|1|cut:The Bottle
+5|19|1|1|cut:The Cork
+6|19|1|1|cut:The Woodcutter
+7|19|1|1|cut:Grandmother's House
+0|20|1|1|cut:The Baguette
+1|20|1|1|cut:The Pit Stop
+2|20|1|1|cut:The Balcony
+3|20|1|1|cut:Yacht Hopping
+4|20|1|1|cut:The Chopstick
+5|20|1|1|cut:The Other Chopstick
+6|20|1|1|cut:The Waffle
+7|20|1|1|cut:Missed the Bus
+0|21|1|1|cut:Hatzenshortcut
+1|21|1|1|cut:The Fox Hole
+2|21|1|1|cut:Over the Village
+3|21|1|1|cut:The Garden Fence
+4|21|1|1|cut:The Swallow Dive
+5|21|1|1|kmh:60
+6|21|1|1|kmh:70
+7|21|1|1|kmh:80
+0|22|1|1|kmh:90
+1|22|1|1|kmh:100
+2|22|1|1|kmh:110
+3|22|1|1|kmh:120
+4|22|1|1|kmh:130
+5|22|1|1|kmh:140
+6|22|1|1|kmh:150
+7|22|1|1|kmh:160
+0|23|1|1|kmh:170
+1|23|1|1|kmh:180
+2|23|1|1|kmh:190
+3|23|1|1|kmh:200
+4|23|1|1|kmh:210
+5|23|1|1|kmh:220
+6|23|1|1|kmh:230
+7|23|1|1|kmh:240
+0|24|1|1|kmh:250
+1|24|1|1|kmh:260
+2|24|1|1|kmh:270
+3|24|1|1|kmh:280
+4|24|1|1|kmh:290
+5|24|1|1|kmh:300
+6|24|1|1|kmh:310
+7|24|1|1|kmh:320

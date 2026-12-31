@@ -80,13 +80,14 @@ void ATipAir::Step(const FTipAirIn& In, float Dt)
 		Mats[i]->SetVectorParameterValue("Vel", FLinearColor((float)Past.X, (float)Past.Y, (float)Past.Z, 0.f));
 	}
 
-	bLens = In.Frost > 0.004f || In.Water > 0.004f;
+	bLens = In.Frost > 0.004f || In.Water > 0.004f || In.Rush > 0.004f || In.Streaks > 0.004f;
 	if (bLens)
 	{
 		FLinearColor C = In.Sky ? In.Sky->AmbientUp + In.Sky->LightColour * 0.35f : FLinearColor::White;
 		const float Top = FMath::Max3(C.R, C.G, C.B);
 		C = Top > 1e-4f ? C * (1.f / Top) : FLinearColor::White;
 		Glass->SetVectorParameterValue("Lens", FLinearColor(In.Frost, In.Water, 0.f, 0.f));
+		Glass->SetVectorParameterValue("Rush", FLinearColor(In.Rush, In.Streaks, In.RushAt.X, In.RushAt.Y));
 		Glass->SetVectorParameterValue("Tint", FLinearColor(FMath::Lerp(C.R, 1.f, 0.35f), FMath::Lerp(C.G, 1.f, 0.35f), FMath::Lerp(C.B, 1.f, 0.35f), FMath::Clamp(1.f - In.Dark * 0.8f, 0.f, 1.f)));
 	}
 }

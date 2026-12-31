@@ -1,354 +1,168 @@
 #include "Belly/BellyBot.h"
 
 #include "Async/ParallelFor.h"
+#include "Belly/BellyGhost.h"
 #include "Belly/BellyLevels.h"
-#include "HAL/FileManager.h"
+#include "Belly/BellyWords.h"
 #include "Misc/Parse.h"
-#include "Misc/Paths.h"
 #include "Tip.h"
 
-namespace
+FBellySkill BellyBot::Person(int32 Kind)
 {
-	constexpr int32 Ticks = 24;                                        // a fifth of a second per decision
-	constexpr float Angles[] = { 0.f, -14.f, 14.f, -38.f, 38.f, -80.f, 80.f, 180.f };
-	constexpr int32 Presses = 3;                                       // nothing, jump, flop
-
-	FBellyInput Decide(const FBellyLevel& L, const FBellyState& S, int32 Action, int32 Tick)
-	{
-		// ahead on the way, farther when fast
-		const double Look = FMath::Clamp(FVector2D(S.V.X, S.V.Y).Size() * 0.35, 1.6, 7.0);
-		const FVector To = BellySim::OnWay(L, S.Way + Look) - S.P;
-		const double A = FMath::Atan2(To.Y, To.X) + FMath::DegreesToRadians((double)Angles[Action / Presses]);
-		FBellyInput In;
-		In.Want = FVector2D(FMath::Cos(A), FMath::Sin(A));
-		const int32 Press = Action % Presses;
-		In.bJump = Press == 1;
-		In.bFlop = Press == 2 && Tick < Ticks - 1;                     // let go in between, so that it can be pressed again
-		return In;
-	}
-
-	struct FNode { FBellyState S; int32 From = -1; int16 Action = 0; double Score = 0.0; };
-	struct FStep { int32 From; int16 Action; };
-
-	double Rate(const FBellyLevel& L, const FBellyState& S, const FBellyPlan& Plan, const TArray<double>& FishAt)
-	{
-		if (S.bDone) return 1e9 - S.Run * 1000.0;
-		int32 Guess = S.WayI;
-		double Off = 0.0;
-		BellySim::Along(L, S.P, Guess, &Off);
-		FVector Dir = FVector::ForwardVector;
-		BellySim::OnWay(L, S.Way + 1.0, &Dir);
-		double K = S.Way + 0.30 * FVector::DotProduct(S.V, Dir) - FMath::Max(0.0, Off - 2.5) * 0.7;
-		if (Plan.Pace > 0.0) { const double Goal = Plan.Pace * S.Run + 3.0; if (K > Goal) K = Goal - (K - Goal) * 0.6; }
-		if (Plan.bFish)
-			for (int32 i = 0; i < L.Zones.Num(); ++i)
-			{
-				const FBellyZone& Z = L.Zones[i];
-				if (Z.Kind != EBellyZone::Fish) continue;
-				if (S.FishGot & (1u << Z.Index)) { K += 40.0; continue; }
-				const double D = FVector::Dist(Z.At, S.P);
-				if (D < 14.0 && FMath::Abs(Z.At.Z - S.P.Z) < 7.0 && S.Way < FishAt[i] + 2.0) K += (14.0 - D) * 1.2;       // not the one a storey below, nor one that was missed
-			}
-		return K;
-	}
+	FBellySkill K;
+	if (Kind == 1) { K.Pace = 0.90f; K.Shaky = 0.035f; K.Hops = 0.9f; K.Nerve = 0.4f; K.Beans = 0.7f; }
+	if (Kind == 2) { K.Pace = 0.78f; K.Shaky = 0.09f; K.Hops = 0.4f; K.Nerve = 0.f; K.Beans = 0.4f; }
+	return K;
 }
 
-FBellyResult BellyBot::Solve(const FBellyLevel& L, const FBellyPlan& Plan)
+FBellyTry BellyBot::Race(const FBellyLevel& L, const FBellyLine& Line, const FBellySkill& Skill, int32 Seed, int32 OnlyCut, bool bFish, bool bKeys, double Most)
 {
-	FBellyResult Out;
-	constexpr int32 Actions = UE_ARRAY_COUNT(Angles) * Presses;
-	TArray<FNode> Beam, Next;
-	TArray<TArray<FStep>> Story;
-	{
-		FNode& N = Beam.AddDefaulted_GetRef();
-		N.S.Clock = Plan.Clock;
-		BellySim::Begin(L, N.S);
-	}
-	TArray<double> FishAt;                                             // how far along the way each of them is
-	for (const FBellyZone& Z : L.Zones)
-	{
-		double Near = 1e18, At = 0.0;
-		for (int32 i = 0; i < L.Way.Num(); ++i) if (const double D = FVector::DistSquared(L.Way[i], Z.At); D < Near) { Near = D; At = L.WayAt[i]; }
-		FishAt.Add(At);
-	}
-	FRandomStream Dice(L.Number * 77 + Plan.Width);
-	int32 Winner = -1;
-	double Farthest = 0.0;
-	const int32 MostSteps = FMath::CeilToInt32(Plan.Most / (Ticks * BellySim::Step));
-	for (int32 d = 0; d < MostSteps && Winner < 0; ++d)
-	{
-		Next.SetNum(Beam.Num() * Actions, EAllowShrinking::No);
-		ParallelFor(Beam.Num(), [&](int32 b)
-		{
-			for (int32 a = 0; a < Actions; ++a)
-			{
-				FNode& N = Next[b * Actions + a];
-				N.S = Beam[b].S;
-				N.From = b;
-				N.Action = (int16)a;
-				for (int32 t = 0; t < Ticks && !N.S.bDead && !N.S.bDone; ++t) BellySim::Tick(L, N.S, Decide(L, N.S, a, t));
-				N.Score = N.S.bDead ? -1e9 : Rate(L, N.S, Plan, FishAt);
-			}
-		});
-		Out.Ticks += (int64)Next.Num() * Ticks;
-
-		TArray<int32> Order;
-		Order.Reserve(Next.Num());
-		for (int32 i = 0; i < Next.Num(); ++i)
-		{
-			const FNode& N = Next[i];
-			if (N.S.Best > Farthest + 0.5) { Farthest = N.S.Best; Out.Stuck = N.S.P; Out.Ends.Reset(); }
-			if (N.S.bDead) { if (N.S.Best > Farthest - 6.0) ++Out.Ends.FindOrAdd(FString::Printf(TEXT("death %d"), (int32)N.S.Death)); continue; }
-			Order.Add(i);
-		}
-		if (!Order.Num()) break;
-		Order.Sort([&](int32 A, int32 B) { return Next[A].Score != Next[B].Score ? Next[A].Score > Next[B].Score : A < B; });
-
-		// similar runs count as one: a beam full of twins finds nothing
-		TArray<FNode> Kept;
-		TArray<FStep> Steps;
-		TMap<uint64, int32> Seen;
-		const auto Keep = [&](int32 i, int32 Twins)
-		{
-			const FBellyState& S = Next[i].S;
-			const uint64 Key = ((uint64)(uint32)HashCombine(GetTypeHash(FIntVector(FMath::FloorToInt32(S.P.X / 0.7), FMath::FloorToInt32(S.P.Y / 0.7), FMath::FloorToInt32(S.P.Z / 0.7))),
-				GetTypeHash(FIntVector(FMath::FloorToInt32(S.V.X / 2.2), FMath::FloorToInt32(S.V.Y / 2.2), FMath::FloorToInt32(S.V.Z / 3.0))))) << 3 | (S.bGround ? 1 : 0) | (S.bDive ? 2 : 0) | (S.KickWait > 0.f ? 4 : 0);
-			int32& C = Seen.FindOrAdd(Key);
-			if (C >= Twins) return;
-			++C;
-			Kept.Add(Next[i]);
-			Steps.Add({ Next[i].From, Next[i].Action });
-		};
-		const int32 Best = Plan.Width * 2 / 3;
-		int32 k = 0;
-		for (; k < Order.Num() && Kept.Num() < Best; ++k) Keep(Order[k], 1);
-		// the rest by chance: somebody has to wait for the orca
-		for (int32 Try = 0; Try < Plan.Width * 6 && Kept.Num() < Plan.Width && k < Order.Num(); ++Try) Keep(Order[Dice.RandRange(k, Order.Num() - 1)], 1);
-		Beam = MoveTemp(Kept);
-		Story.Add(MoveTemp(Steps));
-		double First = 1e18;
-		for (int32 i = 0; i < Beam.Num(); ++i) if (Beam[i].S.bDone && (Winner < 0 || Beam[i].S.Run < First)) { Winner = i; First = Beam[i].S.Run; }
-	}
-	Out.Reached = Farthest;
-	if (Winner < 0) return Out;
-
-	// play it once more from the beginning: only what comes out the same way counts
-	TArray<int32> Plays;
-	for (int32 d = Story.Num() - 1, i = Winner; d >= 0; --d) { Plays.Insert(Story[d][i].Action, 0); i = Story[d][i].From; }
 	FBellyState S;
-	S.Clock = Plan.Clock;
-	BellySim::Begin(L, S);
-	Out.Ghost.Level = L.Number;
-	Out.Ghost.Began = (float)Plan.Clock;
-	Out.Ghost.Record(S);
-	for (const int32 a : Plays)
-		for (int32 t = 0; t < Ticks && !S.bDead && !S.bDone; ++t)
-		{
-			const FBellyInput In = Decide(L, S, a, t);
-			Out.Inputs.Add(In);
-			BellySim::Tick(L, S, In);
-			Out.Ghost.Record(S);
-		}
-	Out.bDone = S.bDone && !S.bDead;
-	Out.Time = Out.Ghost.Time = (float)S.Run;
-	Out.Ghost.Fish = S.FishGot;
-	Out.Fish = FMath::CountBits(S.FishGot);
-	return Out;
+	BellySim::Begin(L, S, Seed % 8);
+	S.Clock = Seed * 1.7;                                               // what moves is somewhere else every time
+	FBellyDriver D;
+	D.Skill = Skill;
+	D.OnlyCut = OnlyCut;
+	D.bFish = bFish;
+	D.Begin(L, Seed);
+	FBellyFingers Fingers;
+	while (S.Run < Most && !S.bDone)
+	{
+		if (S.bDead && S.DeadT > 1.f) { BellySim::Respawn(L, S); D.Begin(L, Seed + S.Deaths * 100, true); }
+		FBellyInput In;
+		if (!S.bDead) In = D.Drive(L, Line, S);
+		if (bKeys) Fingers.Press(In);
+		BellySim::Tick(L, S, In);
+	}
+	FBellyTry O;
+	O.bDone = S.bDone;
+	O.Time = S.Run;
+	O.Way = S.Best;
+	O.Deaths = S.Deaths;
+	O.Hits = S.Hits;
+	O.Cuts = S.Cuts;
+	O.Chain = S.BestChain;
+	O.Fish = S.FishGot;
+	return O;
 }
-
-// ------------------------------------------------------------------------------------------------ somebody like us
 
 namespace
 {
-	struct FClumsyRun { bool bDone = false; double Time = 0.0; int32 Deaths = 0; TMap<int32, int32> At; };
+	struct FReach { int32 Ways = 0, Tries = 0; double Slow = 1e9, Fast = 0.0, Near = 1e9; };
 
-	/** Sees everything 0.2 s late, steers with a shaky hand, jumps when the ground ends, knows nothing about timing */
-	FClumsyRun Clumsy(const FBellyLevel& L, int32 Seed, double Most, double Near = -1.0)
+	/** Could somebody who knows about it get this fish? Slides past at many speeds, on its side of the track, and jumps at many places */
+	FReach Reach(const FBellyLevel& L, const FBellyZone& Z)
 	{
-		constexpr int32 Late = 24;
-		FRandomStream R(Seed * 7919 + L.Number);
-		FBellyState S;
-		BellySim::Begin(L, S);
-		TArray<FBellyState> Seen;
-		Seen.Init(S, Late);
-		FClumsyRun Out;
-		FBellyInput In;
-		double Shaky = 0.0, Goal = 15.0, Mark = 0.0, MarkAt = 0.0, DeadFor = 0.0;
-		int32 Jump = 0, Flop = 0, Plan = 0, Shown = 0;
-		for (int32 t = 0; S.Run < Most; ++t)
+		FBellySpot Under;
+		BellySim::Find(L, Z.At, nullptr, &Under);
+		FReach O;
+		for (double Speed = 16.0; Speed <= 64.0; Speed += 4.0) for (int32 k = -1; k < 24; ++k)
 		{
-			const FBellyState D = Seen[t % Late];
-			Seen[t % Late] = S;
-			if (S.bDead)
+			FBellyState S;
+			BellySim::Begin(L, S);
+			BellySim::Place(L, S, FMath::Max(2.0, Under.Way - 70.0), Under.U * 0.5, Speed);
+			S.Best = S.Way;
+			const double Press = k * 1.5;                                // metres before it; below zero: no jump at all
+			bool bAsked = k < 0;
+			++O.Tries;
+			for (int32 i = 0; i < 120 * 8 && !S.bDead; ++i)
 			{
-				if ((DeadFor += BellySim::Step) > 0.85) { ++Out.At.FindOrAdd((int32)(S.Best / 10.0) * 10); BellySim::Respawn(L, S); Seen.Init(S, Late); DeadFor = 0.0; Plan = Jump = Flop = 0; Mark = S.Way; MarkAt = S.Run; }
-				BellySim::Tick(L, S, FBellyInput());
-				continue;
+				const FVector To = Z.At - S.P;
+				O.Near = FMath::Min(O.Near, To.Size());
+				if (FVector::DotProduct(To, S.V) < 0.0 && To.Size() < 30.0) break;
+				const double V = S.V.Size(), Look = FMath::Clamp(3.5 + V * 0.36, 6.0, 34.0), Path = FMath::Atan2(S.V.Y, S.V.X);
+				const FVector Aim = BellySim::OnWay(L, FMath::Min(S.Way + Look, FMath::Max(Under.Way, S.Way + 5.0)), Under.U).C - S.P;
+				const double A = FMath::FindDeltaAngleRadians(Path, FMath::Atan2(Aim.Y, Aim.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(Aim.Size2D(), 3.0);
+				const double Grip = BellySim::Mu * FMath::Max(S.Load, 3.0), Most = FMath::Min(2.7, 1.36 * Grip / FMath::Max(V, 4.0)), Lean = -BellySim::SlipFull * FMath::Clamp(Rate * V / Grip, -1.25, 1.25);
+				FBellyInput In;
+				In.Steer = (float)FMath::Clamp((Rate + 7.0 * FMath::FindDeltaAngleRadians(S.Yaw, Path - Lean) - 2.0 * S.Slip) / FMath::Max(Most, 0.1), -1.0, 1.0);
+				In.Paddle = V < Speed ? 1.f : 0.f;
+				if (!bAsked && S.bGround && To.Size2D() <= Press) { bAsked = true; In.bJump = true; }
+				BellySim::Tick(L, S, In);
+				if (S.FishGot & (1u << Z.Index)) { ++O.Ways; O.Slow = FMath::Min(O.Slow, Speed); O.Fast = FMath::Max(O.Fast, Speed); break; }
 			}
-			if (t % 40 == 0) { Shaky = R.FRandRange(-14.f, 14.f); Goal = R.FRandRange(11.f, 18.f); }
-			const double V = D.V.Size2D();
-			if (t % 12 == 0)
-			{
-				const auto Firm = [&](double Metres) { FVector H, N; return BellySim::Below(L, D, BellySim::OnWay(L, Metres) + FVector(0, 0, 0.6), 1.3, H, N); };
-				FVector2D Wish;
-				if (!D.bGround && D.Air > 0.05f)
-				{
-					// in the air: for the middle of the next thing that can be landed on, like anybody who looks at the ring
-					double Aim = D.Way + 24.0;
-					for (double m = 0.0; m < 24.0; m += 0.5) if (Firm(D.Way + m) && Firm(D.Way + m + 1.0)) { Aim = D.Way + m + 0.8; break; }
-					const FVector To = BellySim::OnWay(L, Aim) - D.P;
-					const double Fall = (D.V.Z + FMath::Sqrt(D.V.Z * D.V.Z + 44.0 * FMath::Max(0.0, -To.Z))) / 22.0;
-					Wish = FVector2D(To.X, To.Y) / FMath::Clamp(Fall, 0.25, 1.2) - FVector2D(D.V.X, D.V.Y);
-				}
-				else
-				{
-					// on the ice: hold the stick forward, let go of the speed only before bends and gaps
-					FVector D0, D1;
-					BellySim::OnWay(L, D.Way + 1.0, &D0);
-					double Most1 = Goal;
-					bool bSteep = false, bCare = false;
-					for (double m = 1.0; m <= 12.0; m += 1.0)
-					{
-						BellySim::OnWay(L, D.Way + m, &D1);
-						bSteep |= FMath::Abs(D1.Z) > 0.5 && Firm(D.Way + m);
-						if (m <= 9.0 && !Firm(D.Way + m)) { Most1 = FMath::Min(Most1, 8.0); bCare = true; }
-					}
-					if (!bSteep && FVector::DotProduct(D0.GetSafeNormal2D(), D1.GetSafeNormal2D()) < 0.85) { Most1 = FMath::Min(Most1, 11.0); bCare = true; }
-					if (bSteep) { Most1 = 30.0; bCare = false; }
-					// a gap, and nothing behind it yet: wait for the ice to come back
-					bool bGap = false, bBeyond = false;
-					for (double m = 0.5; m <= 9.0; m += 0.5) { const bool b = Firm(D.Way + m); if (!b && m <= 4.0) bGap = true; if (bGap && b) bBeyond = true; }
-					if (bGap && !bBeyond && !bSteep) { Most1 = 0.0; bCare = true; }
-					const FVector To = BellySim::OnWay(L, D.Way + 2.5 + V * 0.4) - D.P;
-					const FVector2D Ahead = FVector2D(To.X, To.Y).GetSafeNormal();
-					Wish = V > Most1 && !bCare ? Ahead * 5.0 : Ahead * Most1 - FVector2D(D.V.X, D.V.Y);
-				}
-				In.Want = (Wish / 5.0).GetRotated(Shaky);
-			}
-			// ---- the ground ends, or a wall begins
-			if (D.bGround && S.bGround && Plan == 0 && t % 6 == 0)
-			{
-				const FVector Dir = V > 1.0 ? D.V.GetSafeNormal2D() : (BellySim::OnWay(L, D.Way + 2.0) - D.P).GetSafeNormal2D(), Here = D.P + D.V * 0.2;
-				FVector Hit, N;
-				const bool bHole = !BellySim::Below(L, D, Here + Dir * (0.6 + V * 0.10) + FVector(0, 0, 0.5), 3.2, Hit, N);
-				const double Up = BellySim::OnWay(L, D.Way + 3.0 + V * 0.15).Z - D.P.Z;
-				if (Up > 1.35) { Plan = 1; Jump = 40; }
-				else if (bHole && !In.Want.IsNearlyZero(0.05) && FVector2D::DotProduct(In.Want, FVector2D(Dir.X, Dir.Y)) > -0.5) Jump = R.RandRange(25, 54);
-			}
-			if (Plan == 1 && !S.bGround && D.V.Z < 0.0) { Plan = 2; Flop = 60; }
-			// falling, with the next thing too high up and something underneath: that wants a slam
-			if (Plan == 0 && !S.bGround && !S.bDive && D.V.Z < -1.0 && t % 6 == 0)
-			{
-				FVector Hit, N;
-				const double Up = BellySim::OnWay(L, D.Way + 7.0).Z - D.P.Z;
-				if (Up > 1.0 && BellySim::Below(L, D, D.P, 5.0, Hit, N)) { Plan = 2; Flop = 40; }
-			}
-			if (Plan == 2)
-			{
-				FVector Hit, N;
-				if (R.FRand() < 0.10f && BellySim::Below(L, D, D.P, 1.6, Hit, N)) { Jump = 40; Plan = 3; }
-				if (S.bGround) Plan = 3;
-			}
-			if (Plan == 3 && S.bGround && S.Air <= 0.f && D.bGround) Plan = 0;
-			if (S.Way > Mark + 1.0 || S.Way < Mark - 6.0) { Mark = S.Way; MarkAt = S.Run; }
-			else if (S.Run - MarkAt > 3.0 && Plan == 0) { Plan = 1; Jump = 40; MarkAt = S.Run; }
-			In.bJump = Jump > 0; Jump = FMath::Max(0, Jump - 1);
-			In.bFlop = Flop > 0; Flop = FMath::Max(0, Flop - 1);
-			if (Near >= 0.0 && t % 10 == 0 && FMath::Abs(S.Way - Near) < 16.0 && Shown < 75 && ++Shown) UE_LOG(LogTip, Display, TEXT("BOT trace t %.2f way %.1f z %.2f (way z %.2f) v %.1f %.1f ground %d dive %d plan %d jump %d flop %d"), S.Run, S.Way, S.P.Z, BellySim::OnWay(L, S.Way).Z, S.V.Size2D(), S.V.Z, S.bGround, S.bDive, Plan, Jump, Flop);
-			BellySim::Tick(L, S, In);
-			if (S.bDone) { Out.bDone = true; break; }
 		}
-		Out.Time = S.Run;
-		Out.Deaths = S.Deaths;
-		return Out;
-	}
-
-	void ClumsyReport(const FBellyLevel& L)
-	{
-		TArray<int32> Deaths;
-		TArray<double> Times;
-		TMap<int32, int32> At;
-		int32 Done = 0;
-		constexpr int32 Runs = 12;
-		for (int32 i = 0; i < Runs; ++i)
-		{
-			const FClumsyRun R = Clumsy(L, i + 1, 240.0);
-			Done += R.bDone;
-			Deaths.Add(R.Deaths);
-			if (R.bDone) Times.Add(R.Time);
-			for (const auto& E : R.At) At.FindOrAdd(E.Key) += E.Value;
-		}
-		Deaths.Sort();
-		Times.Sort();
-		At.ValueSort([](int32 A, int32 B) { return A > B; });
-		FString Where;
-		int32 n = 0;
-		for (const auto& E : At) if (++n <= 5) Where += FString::Printf(TEXT(" %dm x%d"), E.Key, E.Value);
-		UE_LOG(LogTip, Display, TEXT("BOT %2d clumsy: home %d of %d, deaths %d (%d to %d), middle time %.0f s, falls at%s   of %.0f m"), L.Number, Done, Runs, Deaths[Runs / 2], Deaths[0], Deaths.Last(), Times.Num() ? Times[Times.Num() / 2] : -1.0, *Where, L.Length());
+		return O;
 	}
 }
+
 int32 UBellyBotCommandlet::Main(const FString& Params)
 {
-	int32 Only = 0, Width = 400;
+	int32 Only = 0, Seeds = 6;
 	FParse::Value(*Params, TEXT("level="), Only);
-	FParse::Value(*Params, TEXT("width="), Width);
-	const bool bWrite = FParse::Param(*Params, TEXT("write"));
-	int32 Bad = 0;
+	FParse::Value(*Params, TEXT("seeds="), Seeds);
+	const double T0 = FPlatformTime::Seconds();
+	BellyLevels::Warm();
+	UE_LOG(LogTip, Display, TEXT("BOT ten levels made in %.2f s"), FPlatformTime::Seconds() - T0);
+	int32 Wrong = 0;
 	for (int32 n = 1; n <= BellyLevels::Count; ++n)
 	{
 		if (Only && n != Only) continue;
+		const double T1 = FPlatformTime::Seconds();
 		const FBellyLevel& L = BellyLevels::Get(n);
-		for (const FString& F : BellyLevels::Check(L)) { ++Bad; UE_LOG(LogTip, Display, TEXT("BOT %2d LAYOUT %s"), n, *F); }
-		const auto Say = [&](const TCHAR* What, const FBellyResult& R, double Took)
+		for (const FString& F : BellyLevels::Check(L)) { ++Wrong; UE_LOG(LogTip, Display, TEXT("BOT %2d LAYOUT %s"), n, *F); }
+		FBellyLine Line;
+		Line.Make(L);
+		// ---- who drives: somebody who does everything right, somebody good, somebody like us, somebody who never jumps
+		struct FJob { FBellySkill Skill; int32 Seed = 1, Cut = -1; bool bFish = false, bKeys = false; FBellyTry Out; };
+		TArray<FJob> Jobs;
+		FBellySkill Kinds[4];
+		Kinds[1].Pace = 0.95f; Kinds[1].Shaky = 0.035f; Kinds[1].Hops = 0.9f; Kinds[1].Nerve = 0.4f; Kinds[1].Beans = 0.7f;
+		Kinds[2].Pace = 0.82f; Kinds[2].Shaky = 0.09f; Kinds[2].Hops = 0.4f; Kinds[2].Nerve = 0.f; Kinds[2].Beans = 0.4f;
+		Kinds[3].Pace = 0.90f; Kinds[3].Hops = 0.f; Kinds[3].Nerve = 0.f; Kinds[3].Beans = 0.5f;
+		for (const FBellySkill& K : Kinds) for (int32 i = 0; i < Seeds; ++i) { FJob& J = Jobs.AddDefaulted_GetRef(); J.Skill = K; J.Seed = i + 1; }
+		const int32 CutsFrom = Jobs.Num();
+		for (int32 c = 1; c < L.Ribbons.Num(); ++c) for (int32 i = 0; i < Seeds; ++i) { FJob& J = Jobs.AddDefaulted_GetRef(); J.Seed = i + 11; J.Cut = c; }
+		const int32 FishFrom = Jobs.Num();
+		for (int32 c = -1; c < L.Ribbons.Num(); ++c) for (int32 i = 0; i < 2 && c; ++i) { FJob& J = Jobs.AddDefaulted_GetRef(); J.Seed = i + 31; J.Cut = c; J.bFish = true; J.Skill.Pace = 0.85f; }
+		// people with a keyboard: somebody who has played for a while, and somebody on the first evening
+		const int32 KeysFrom = Jobs.Num();
+		for (int32 k = 0; k < 2; ++k) for (int32 i = 0; i < Seeds; ++i) { FJob& J = Jobs.AddDefaulted_GetRef(); J.Skill = BellyBot::Person(k + 1); J.Seed = i + 51; J.bKeys = true; }
+		// the seven, in each of their moods
+		const int32 RivalsFrom = Jobs.Num();
+		for (int32 m = 0; m < BellyRivals::Moods; ++m) for (int32 k = 0; k < BellyRivals::Count; ++k) for (int32 i = 0; i < 3; ++i) { FJob& J = Jobs.AddDefaulted_GetRef(); J.Skill = BellyRivals::Skill(k, m); J.Seed = i + 71; }
+		ParallelFor(Jobs.Num(), [&](int32 i) { FJob& J = Jobs[i]; J.Out = BellyBot::Race(L, Line, J.Skill, J.Seed, J.Cut, J.bFish, J.bKeys); });
+		// ---- what came of it
+		const TCHAR* const Names[4] = { TEXT("best"), TEXT("good"), TEXT("slow"), TEXT("no hops") };
+		FString Text;
+		for (int32 k = 0; k < 4; ++k)
 		{
-			FString Ends;
-			for (const auto& E : R.Ends) Ends += FString::Printf(TEXT(" %s x%d"), *E.Key, E.Value);
-			if (R.bDone) UE_LOG(LogTip, Display, TEXT("BOT %2d %-6s ok   %6.2f s for %4.0f m, %d fish   (%.1f s, %.2f us a tick)"), n, What, R.Time, L.Length(), R.Fish, Took, Took * 1e6 / FMath::Max(R.Ticks, 1))
-			else UE_LOG(LogTip, Display, TEXT("BOT %2d %-6s STUCK at metre %.1f of %.0f (%.1f %.1f %.1f)%s   (%.1f s)"), n, What, R.Reached, L.Length(), R.Stuck.X, R.Stuck.Y, R.Stuck.Z, *Ends, Took);
-			Bad += !R.bDone;
-		};
-		if (float Near = -1.f; FParse::Value(*Params, TEXT("near="), Near)) { Clumsy(L, 1, 120.0, Near); continue; }
-		if (FParse::Param(*Params, TEXT("clumsy"))) { ClumsyReport(L); continue; }
-		double T0 = FPlatformTime::Seconds();
-		FBellyPlan Plan;
-		Plan.Width = Width;
-		const FBellyResult Fast = BellyBot::Solve(L, Plan);
-		Say(TEXT("fast"), Fast, FPlatformTime::Seconds() - T0);
-		if (!Fast.bDone) continue;
-
-		T0 = FPlatformTime::Seconds();
-		FBellyPlan Hungry = Plan;
-		Hungry.bFish = true;
-		Hungry.Pace = L.Length() / Fast.Time * 0.75;
-		FBellyResult Fish = BellyBot::Solve(L, Hungry);
-		for (const double K : { 0.68, 0.82, 0.60 }) { if (Fish.bDone && Fish.Fish == L.Fish) break; Hungry.Pace = L.Length() / Fast.Time * K; Fish = BellyBot::Solve(L, Hungry); }
-		Say(TEXT("fish"), Fish, FPlatformTime::Seconds() - T0);
-		if (Fish.bDone && Fish.Fish < L.Fish) { ++Bad; UE_LOG(LogTip, Display, TEXT("BOT %2d FISH out of reach, got only %d (mask %u)"), n, Fish.Fish, Fish.Ghost.Fish); }
-
-		if (!bWrite) continue;
-		for (int32 i = 0; i < BellyRivals::Count; ++i)
+			TArray<double> Times;
+			int32 Deaths = 0, Lost = 0;
+			for (int32 i = 0; i < Seeds; ++i) { const FBellyTry& O = Jobs[k * Seeds + i].Out; Times.Add(O.Time); Deaths += O.Deaths; Lost += !O.bDone; }
+			Times.Sort();
+			Text += FString::Printf(TEXT("%s %.1f (%.1f deaths%s)   "), Names[k], Times[Seeds / 2], (double)Deaths / Seeds, Lost ? *FString::Printf(TEXT(", %d NEVER ARRIVED"), Lost) : TEXT(""));
+			Wrong += Lost;
+		}
+		UE_LOG(LogTip, Display, TEXT("BOT %2d %-26s %5.0f m   %s medals %.0f %.0f %.0f %.0f   (%.1f s)"), n, *L.Name, L.Length(), *Text, L.Medal[0], L.Medal[1], L.Medal[2], L.Medal[3], FPlatformTime::Seconds() - T1);
 		{
-			const BellyRivals::FWho& W = BellyRivals::Who(i);
-			FBellyResult R = Fast;
-			if (W.Pace < 1.f)
-			{
-				FBellyPlan Q = Plan;
-				Q.Width = Width / 2;
-				Q.Pace = L.Length() / Fast.Time * W.Pace;
-				T0 = FPlatformTime::Seconds();
-				R = BellyBot::Solve(L, Q);
-				// moving things may never be in the right place at exactly this pace: a little faster or slower, then
-				for (const double K : { 1.06, 0.94, 1.12, 0.88 }) { if (R.bDone) break; Q.Pace = L.Length() / Fast.Time * W.Pace * K; Q.Width = Width; R = BellyBot::Solve(L, Q); }
-				Say(W.Name, R, FPlatformTime::Seconds() - T0);
-				if (!R.bDone) continue;
-			}
-			R.Ghost.Name = W.Name;
-			R.Ghost.Hat = W.Hat;
-			R.Ghost.Colour = W.Colour;
-			IFileManager::Get().MakeDirectory(*FPaths::GetPath(BellyRivals::File(n, i)), true);
-			if (!R.Ghost.Save(BellyRivals::File(n, i))) { ++Bad; UE_LOG(LogTip, Error, TEXT("cannot write %s"), *BellyRivals::File(n, i)); }
+			const auto Middle = [&](int32 From, int32 N, int32& Fell) { TArray<double> Q; for (int32 i = 0; i < N; ++i) { Q.Add(Jobs[From + i].Out.Time); Fell += Jobs[From + i].Out.Deaths; } Q.Sort(); return Q[N / 2]; };
+			int32 Fell[2] = {}, Hits[2] = {}, None = 0;
+			const double Old = Middle(KeysFrom, Seeds, Fell[0]), Fresh = Middle(KeysFrom + Seeds, Seeds, Fell[1]);
+			for (int32 i = 0; i < Seeds * 2; ++i) Hits[i / Seeds] += Jobs[KeysFrom + i].Out.Hits;
+			FString Them;
+			for (int32 m = 0; m < BellyRivals::Moods; ++m) { Them += TEXT("   |"); for (int32 k = 0; k < BellyRivals::Count; ++k) Them += FString::Printf(TEXT(" %.0f"), Middle(RivalsFrom + (m * BellyRivals::Count + k) * 3, 3, None)); }
+			UE_LOG(LogTip, Display, TEXT("BOT %2d   keyboard: used to it %.0f (%.1f deaths, %.0f barriers), first evening %.0f (%.1f deaths, %.0f barriers)   rivals%s"), n, Old, (double)Fell[0] / Seeds, (double)Hits[0] / Seeds, Fresh, (double)Fell[1] / Seeds, (double)Hits[1] / Seeds, *Them);
+		}
+		for (int32 c = 1; c < L.Ribbons.Num(); ++c)
+		{
+			int32 Took = 0, Fell = 0;
+			for (int32 i = 0; i < Seeds; ++i) { const FBellyTry& O = Jobs[CutsFrom + (c - 1) * Seeds + i].Out; Took += O.Cuts > 0; Fell += O.Deaths; }
+			const bool bBad = Took == 0 || Fell > Seeds;
+			Wrong += bBad;
+			UE_LOG(LogTip, Display, TEXT("BOT %2d   cut %d %-22s taken in %d of %d races, %d deaths%s"), n, c, *L.Ribbons[c].Name, Took, Seeds, Fell, bBad ? TEXT("   TOO HARD") : TEXT(""));
+		}
+		uint32 All = 0;
+		for (int32 i = FishFrom; i < Jobs.Num(); ++i) All |= Jobs[i].Out.Fish;
+		for (const FBellyZone& Z : L.Zones)
+		{
+			if (Z.Kind != EBellyZone::Fish || (All >> Z.Index) & 1) continue;
+			const FReach R = Reach(L, Z);
+			const bool bBad = R.Ways < 3;
+			Wrong += bBad;
+			UE_LOG(LogTip, Display, TEXT("BOT %2d   fish %d at %.0f m: %d of %d tries, from %.0f to %.0f km/h, nearest %.1f m%s"), n, Z.Index + 1, Z.Way, R.Ways, R.Tries, R.Ways ? R.Slow * 3.6 : 0.0, R.Fast * 3.6, R.Near, bBad ? TEXT("   OUT OF REACH") : TEXT(""));
 		}
 	}
-	UE_LOG(LogTip, Display, TEXT("BOT finished, %d problems"), Bad);
-	return Bad ? 1 : 0;
+	UE_LOG(LogTip, Display, TEXT("BOT finished, %d problems"), Wrong);
+	return Wrong ? 1 : 0;
 }

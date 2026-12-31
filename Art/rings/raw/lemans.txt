@@ -1,0 +1,732 @@
+0.00 0.00 Courbe Dunlop
+0.79 13.38 Courbe Dunlop
+1.92 26.66 Courbe Dunlop
+2.60 34.33 Courbe Dunlop
+3.72 43.80 Courbe Dunlop
+4.88 53.97 Courbe Dunlop
+6.61 66.83 Courbe Dunlop
+8.39 78.03 Courbe Dunlop
+11.06 93.66 Courbe Dunlop
+14.48 111.09 Courbe Dunlop
+21.24 143.39 Courbe Dunlop
+23.50 152.99 Courbe Dunlop
+26.88 167.16 Courbe Dunlop
+30.99 182.32 Courbe Dunlop
+36.28 200.34 Courbe Dunlop
+42.46 219.37 Courbe Dunlop
+48.75 237.11 Courbe Dunlop
+54.92 252.46 Courbe Dunlop
+61.16 268.40 Courbe Dunlop
+66.32 280.77 Courbe Dunlop
+68.79 286.02 Courbe Dunlop
+71.17 290.59 Courbe Dunlop
+73.30 294.49 Courbe Dunlop
+75.57 298.42 Courbe Dunlop
+77.67 301.87 Courbe Dunlop
+80.60 306.32 Courbe Dunlop
+83.74 310.81 Courbe Dunlop
+87.47 315.94 Courbe Dunlop
+91.69 321.18 Courbe Dunlop
+96.11 326.20 Courbe Dunlop
+99.51 329.74 Courbe Dunlop
+102.30 332.60 Courbe Dunlop
+105.16 335.38 Courbe Dunlop
+107.75 337.67 Courbe Dunlop
+112.56 341.62 Courbe Dunlop
+116.98 344.96 Courbe Dunlop
+127.79 352.21
+239.94 420.82 Chicane Dunlop
+241.41 421.80 Chicane Dunlop
+242.55 422.60 Chicane Dunlop
+243.30 423.16 Chicane Dunlop
+244.00 423.75 Chicane Dunlop
+244.65 424.32 Chicane Dunlop
+245.38 425.04 Chicane Dunlop
+246.12 425.85 Chicane Dunlop
+246.71 426.55 Chicane Dunlop
+247.23 427.29 Chicane Dunlop
+247.73 428.07 Chicane Dunlop
+248.13 428.86 Chicane Dunlop
+248.51 429.67 Chicane Dunlop
+248.84 430.40 Chicane Dunlop
+249.12 431.08 Chicane Dunlop
+249.38 431.77 Chicane Dunlop
+249.62 432.54 Chicane Dunlop
+249.82 433.30 Chicane Dunlop
+249.97 433.99 Chicane Dunlop
+250.11 434.67 Chicane Dunlop
+250.24 435.39 Chicane Dunlop
+250.35 436.17 Chicane Dunlop
+250.44 437.03 Chicane Dunlop
+250.49 437.86 Chicane Dunlop
+250.52 438.69 Chicane Dunlop
+250.52 439.64 Chicane Dunlop
+250.46 440.54 Chicane Dunlop
+250.38 441.29 Chicane Dunlop
+250.24 442.19 Chicane Dunlop
+250.06 443.10 Chicane Dunlop
+249.76 444.30 Chicane Dunlop
+249.27 446.40 Chicane Dunlop
+242.14 476.99 Chicane Dunlop
+241.94 478.00 Chicane Dunlop
+241.77 478.96 Chicane Dunlop
+241.65 479.76 Chicane Dunlop
+241.54 480.72 Chicane Dunlop
+241.45 481.72 Chicane Dunlop
+241.41 482.83 Chicane Dunlop
+241.39 483.71 Chicane Dunlop
+241.40 484.38 Chicane Dunlop
+241.42 485.28 Chicane Dunlop
+241.49 486.17 Chicane Dunlop
+241.59 487.14 Chicane Dunlop
+241.70 487.97 Chicane Dunlop
+241.82 488.65 Chicane Dunlop
+242.00 489.40 Chicane Dunlop
+242.21 490.08 Chicane Dunlop
+242.47 490.77 Chicane Dunlop
+242.70 491.43 Chicane Dunlop
+242.99 492.12 Chicane Dunlop
+243.38 492.99 Chicane Dunlop
+243.78 493.89 Chicane Dunlop
+244.15 494.63 Chicane Dunlop
+244.57 495.35 Chicane Dunlop
+245.01 496.05 Chicane Dunlop
+245.51 496.81 Chicane Dunlop
+246.06 497.63 Chicane Dunlop
+246.61 498.40 Chicane Dunlop
+247.16 499.08 Chicane Dunlop
+247.69 499.73 Chicane Dunlop
+248.20 500.30 Chicane Dunlop
+248.68 500.84 Chicane Dunlop
+249.33 501.49 Chicane Dunlop
+249.83 501.98 Chicane Dunlop
+250.35 502.42 Chicane Dunlop
+250.82 502.82 Chicane Dunlop
+251.53 503.37 Chicane Dunlop
+252.66 504.14
+345.08 563.17
+359.60 572.35
+373.92 581.47
+383.56 587.79
+390.26 592.59
+395.85 597.02
+401.29 601.74
+405.76 605.93
+410.13 610.44
+414.39 615.19
+417.65 619.22
+421.02 623.74
+424.50 628.70
+438.46 648.86
+453.04 670.15 La Chapelle
+457.94 676.79 La Chapelle
+462.51 682.06 La Chapelle
+466.70 686.52 La Chapelle
+471.75 691.55 La Chapelle
+475.90 695.40 La Chapelle
+481.09 699.96 La Chapelle
+484.06 702.38 La Chapelle
+486.33 704.13 La Chapelle
+488.77 705.74 La Chapelle
+491.29 707.30 La Chapelle
+493.48 708.68 La Chapelle
+495.15 709.67 La Chapelle
+496.75 710.55 La Chapelle
+497.73 711.01 La Chapelle
+509.17 716.74 La Chapelle
+520.75 722.01 La Chapelle
+526.76 724.54 La Chapelle
+532.16 726.80 La Chapelle
+535.87 728.23 La Chapelle
+540.72 730.04 La Chapelle
+544.51 731.28 La Chapelle
+548.12 732.37 La Chapelle
+552.72 733.58 La Chapelle
+557.57 734.65 La Chapelle
+561.89 735.47 La Chapelle
+566.10 735.99 La Chapelle
+577.17 737.02 La Chapelle
+592.48 737.92 La Chapelle
+622.57 739.12 Esses de la Forêt
+644.53 739.94 Esses de la Forêt
+654.99 740.32 Esses de la Forêt
+666.53 740.76 Esses de la Forêt
+673.76 741.57 Esses de la Forêt
+677.76 742.09 Esses de la Forêt
+681.52 742.69 Esses de la Forêt
+684.81 743.36 Esses de la Forêt
+687.61 744.08 Esses de la Forêt
+690.16 744.85 Esses de la Forêt
+692.30 745.58 Esses de la Forêt
+694.50 746.52 Esses de la Forêt
+696.84 747.67 Esses de la Forêt
+699.54 749.18 Esses de la Forêt
+702.34 750.92 Esses de la Forêt
+705.44 753.08 Esses de la Forêt
+708.10 755.02 Esses de la Forêt
+710.73 757.12 Esses de la Forêt
+713.46 759.52 Esses de la Forêt
+716.42 762.31 Esses de la Forêt
+718.62 764.49 Esses de la Forêt
+720.66 766.93 Esses de la Forêt
+722.55 769.27 Esses de la Forêt
+724.50 771.77 Esses de la Forêt
+726.29 774.49 Esses de la Forêt
+727.99 777.41 Esses de la Forêt
+729.43 779.98 Esses de la Forêt
+730.95 782.98 Esses de la Forêt
+732.46 786.37 Esses de la Forêt
+733.83 789.61 Esses de la Forêt
+735.14 792.75 Esses de la Forêt
+736.45 796.14 Esses de la Forêt
+737.39 798.87 Esses de la Forêt
+738.21 801.49 Esses de la Forêt
+738.69 803.58 Esses de la Forêt
+739.04 805.53 Esses de la Forêt
+739.34 807.39 Esses de la Forêt
+739.47 808.63 Esses de la Forêt
+739.54 809.71 Esses de la Forêt
+739.60 811.93 Esses de la Forêt
+739.66 815.25 Esses de la Forêt
+739.74 819.25 Esses de la Forêt
+739.82 829.58 Esses de la Forêt
+739.89 832.42 Esses de la Forêt
+740.04 835.11 Esses de la Forêt
+740.24 838.09 Esses de la Forêt
+740.44 840.63 Esses de la Forêt
+740.67 842.98 Esses de la Forêt
+741.03 845.60 Esses de la Forêt
+741.45 848.51 Esses de la Forêt
+741.94 851.31 Esses de la Forêt
+742.44 853.73 Esses de la Forêt
+743.15 856.90 Esses de la Forêt
+743.86 859.44 Esses de la Forêt
+744.68 862.08 Esses de la Forêt
+745.65 865.02 Esses de la Forêt
+746.53 867.61 Esses de la Forêt
+747.53 870.42 Esses de la Forêt
+748.36 872.55 Esses de la Forêt
+749.26 874.76 Esses de la Forêt
+750.26 877.05 Esses de la Forêt
+751.14 878.92 Esses de la Forêt
+752.24 881.02 Esses de la Forêt
+753.38 882.93 Esses de la Forêt
+754.78 885.11 Esses de la Forêt
+756.06 886.95 Esses de la Forêt
+757.37 888.60 Esses de la Forêt
+758.59 889.98 Esses de la Forêt
+759.99 891.44 Esses de la Forêt
+762.03 893.41 Esses de la Forêt
+763.90 895.10 Esses de la Forêt
+765.29 896.35 Esses de la Forêt
+766.58 897.52 Esses de la Forêt
+768.36 899.07 Esses de la Forêt
+770.10 900.56 Esses de la Forêt
+772.03 902.16 Esses de la Forêt
+774.50 904.17 Esses de la Forêt
+801.86 925.36 Esses de la Forêt
+818.55 937.94 Esses de la Forêt
+826.41 943.71 Tertre Rouge
+833.81 949.00 Tertre Rouge
+838.75 952.35 Tertre Rouge
+843.49 955.20 Tertre Rouge
+847.10 957.27 Tertre Rouge
+850.25 959.00 Tertre Rouge
+853.02 960.48 Tertre Rouge
+857.96 963.00 Tertre Rouge
+867.30 967.81 Tertre Rouge
+874.80 971.42 Tertre Rouge
+883.49 975.24 Tertre Rouge
+890.87 978.32 Tertre Rouge
+901.91 982.56 Tertre Rouge
+1005.08 1021.43 Tertre Rouge
+1009.74 1022.96 Tertre Rouge
+1014.65 1024.16 Tertre Rouge
+1019.65 1024.82 Tertre Rouge
+1023.95 1024.85 Tertre Rouge
+1028.91 1024.29 Tertre Rouge
+1033.21 1023.43 Tertre Rouge
+1037.83 1021.96 Tertre Rouge
+1043.97 1019.39 Tertre Rouge
+1051.55 1015.22 Tertre Rouge
+1064.80 1007.80 Tertre Rouge
+1077.94 1000.55 Tertre Rouge
+1088.78 994.16 Tertre Rouge
+1099.37 987.42 Tertre Rouge
+1109.95 980.78 Tertre Rouge
+1119.69 974.49 Tertre Rouge
+1130.32 967.41 Tertre Rouge
+1141.71 959.65 Tertre Rouge
+1149.30 954.62 Tertre Rouge
+1150.54 953.74 Tertre Rouge
+1156.49 949.49 Tertre Rouge
+1169.41 940.11 Ligne Droite des Hunaudières
+1176.03 934.89 Ligne Droite des Hunaudières
+1182.42 929.52 Ligne Droite des Hunaudières
+1189.40 923.16 Ligne Droite des Hunaudières
+1196.44 916.67 Ligne Droite des Hunaudières
+1205.63 908.08 Ligne Droite des Hunaudières
+1209.98 903.99 Ligne Droite des Hunaudières
+1214.22 899.74 Ligne Droite des Hunaudières
+1216.72 897.18 Ligne Droite des Hunaudières
+1223.70 890.59 Ligne Droite des Hunaudières
+1229.15 884.88 Ligne Droite des Hunaudières
+1236.54 876.07 Ligne Droite des Hunaudières
+1243.98 866.74 Ligne Droite des Hunaudières
+1250.97 857.76 Ligne Droite des Hunaudières
+1258.57 848.37 Ligne Droite des Hunaudières
+1266.80 837.62
+1298.56 787.43
+1366.18 680.08
+1404.25 620.59
+1424.68 586.83
+1433.83 570.59
+1440.51 558.33
+1446.70 546.76
+1452.91 534.39
+1460.88 517.61
+1468.58 500.56
+1477.04 479.71
+1489.28 446.06
+1548.00 264.55
+1550.47 256.92
+1618.88 42.23 Ligne droite des Hunaudières
+1667.76 -109.33 Ligne droite des Hunaudières
+1702.12 -215.90 Ligne droite des Hunaudières
+1720.00 -271.50 Ligne droite des Hunaudières
+1781.02 -461.29 Ligne droite des Hunaudières
+1794.42 -501.98 Ligne droite des Hunaudières
+1797.86 -512.62 Ligne droite des Hunaudières
+1852.94 -683.90 Ligne droite des Hunaudières
+1902.73 -839.57
+1913.91 -873.89
+1959.85 -1015.02
+1968.47 -1043.26 Ligne droite des Hunaudières
+1991.83 -1114.74
+2049.46 -1294.92
+2052.45 -1302.96
+2135.45 -1558.93 Ligne droite des Hunaudières
+2205.23 -1775.71 Ligne droite des Hunaudières
+2218.63 -1817.66 Ligne droite des Hunaudières
+2309.55 -2102.22 Ligne droite des Hunaudières
+2476.97 -2622.07 Ligne droite des Hunaudières
+2485.69 -2649.15 Ligne droite des Hunaudières
+2498.49 -2688.58
+2562.57 -2887.24 Route de Tours
+2615.37 -3050.51 Route de Tours
+2620.33 -3066.95 Route de Tours
+2622.86 -3076.81 Route de Tours
+2625.52 -3088.01 Route de Tours
+2627.92 -3098.52 Route de Tours
+2629.97 -3110.46 Route de Tours
+2631.74 -3121.69 Route de Tours
+2633.63 -3134.57 Route de Tours
+2635.16 -3148.46 Route de Tours
+2636.16 -3161.78 Route de Tours
+2643.17 -3270.14 Route de Tours
+2673.19 -3774.99 Route de Tours
+2695.34 -4188.15
+2698.84 -4256.89
+2697.08 -4298.13
+2696.17 -4312.92
+2694.19 -4324.87
+2692.17 -4338.11
+2689.39 -4348.46
+2689.00 -4349.30
+2686.07 -4355.67 Giratoire de Mulsanne
+2680.28 -4361.32 Route du Golf
+2672.05 -4363.46 Route du Golf
+2668.85 -4364.06 Route du Golf
+2665.07 -4364.40 Route du Golf
+2660.41 -4364.26 Route du Golf
+2655.65 -4363.68 Route du Golf
+2645.93 -4361.38 Route du Golf
+2624.70 -4356.53 Route du Golf
+2598.59 -4350.47 Route du Golf
+2554.17 -4338.31 Route du Golf
+2529.20 -4331.49 Route du Golf
+1982.16 -4182.31 Route du Golf
+1958.21 -4175.18 Route du Golf
+1944.83 -4170.68 Route du Golf
+1933.60 -4166.54 Route du Golf
+1921.87 -4161.83 Route du Golf
+1909.88 -4156.64 Route du Golf
+1882.75 -4143.39 Route du Golf
+1692.07 -4045.71 Route du Golf
+1513.69 -3954.34 Route du Golf
+1492.96 -3943.68 Route du Golf
+1454.58 -3923.76 Route du Golf
+1443.18 -3917.27 Route du Golf
+1432.24 -3910.56 Route du Golf
+1421.48 -3903.50 Route du Golf
+1410.82 -3896.05 Route du Golf
+1359.82 -3858.40 Route du Golf
+1346.10 -3848.41 Route du Golf
+1233.19 -3764.80 Route du Golf
+1186.26 -3730.07 Route du Golf
+1140.87 -3696.35 Route du Golf
+1110.74 -3673.71 Route du Golf
+1064.21 -3636.57 Route du Golf
+991.90 -3577.31 Route du Golf
+987.23 -3573.26 Route du Golf
+981.31 -3568.12 Route du Golf
+973.72 -3560.54 Route du Golf
+967.48 -3554.10 Route du Golf
+961.68 -3547.07 Route du Golf
+956.29 -3539.00 Route du Golf
+951.61 -3529.86 Route du Golf
+948.15 -3522.17 Route du Golf
+944.29 -3510.60 Route du Golf
+933.75 -3475.75 Route du Golf
+921.59 -3437.25 Route du Golf
+910.75 -3402.94 Route du Golf
+907.89 -3394.89 Virage d'Indianapolis
+906.36 -3391.18 Virage d'Indianapolis
+904.48 -3387.55 Virage d'Indianapolis
+902.59 -3384.55 Virage d'Indianapolis
+900.58 -3381.77 Virage d'Indianapolis
+898.09 -3379.02 Virage d'Indianapolis
+895.10 -3376.50 Virage d'Indianapolis
+891.81 -3374.22 Virage d'Indianapolis
+888.29 -3372.30 Virage d'Indianapolis
+884.92 -3370.83 Virage d'Indianapolis
+881.72 -3369.86 Virage d'Indianapolis
+878.00 -3369.08 Virage d'Indianapolis
+873.66 -3368.65 Virage d'Indianapolis
+868.81 -3368.92 Virage d'Indianapolis
+863.79 -3369.54 Virage d'Indianapolis
+859.00 -3370.57 Virage d'Indianapolis
+852.22 -3372.64 Virage d'Indianapolis
+845.83 -3374.88
+760.82 -3407.62
+749.66 -3413.60
+737.92 -3421.05
+725.69 -3430.54
+718.83 -3437.37
+714.92 -3441.26
+698.53 -3461.10
+691.56 -3469.53
+686.83 -3474.74
+680.51 -3481.72
+661.58 -3497.20
+648.09 -3505.29
+637.01 -3510.50
+625.46 -3511.84
+615.27 -3512.54
+610.52 -3512.70 Giratoire d'Arnage
+606.36 -3509.01 Giratoire d'Arnage
+601.18 -3506.92
+599.08 -3503.66
+595.19 -3497.57
+590.58 -3490.93
+589.80 -3488.26
+585.99 -3475.38
+580.44 -3456.32
+578.08 -3446.72
+573.60 -3428.62
+463.83 -2962.92
+457.56 -2939.38
+453.98 -2927.25
+450.21 -2914.95
+445.84 -2902.31
+441.37 -2890.40
+436.39 -2878.26
+431.05 -2866.41
+425.45 -2854.56
+419.43 -2842.40
+325.91 -2658.04
+314.69 -2635.24
+302.73 -2610.33
+287.03 -2576.95
+260.47 -2521.08
+252.25 -2505.18
+246.28 -2493.68
+238.85 -2480.54
+232.37 -2469.74
+226.05 -2460.09
+216.94 -2446.49
+203.82 -2427.12
+192.26 -2411.94
+177.77 -2392.19
+165.70 -2376.08
+152.59 -2356.21
+142.27 -2339.73
+135.14 -2327.89
+129.31 -2317.50
+123.29 -2306.18
+114.77 -2289.47
+103.28 -2265.51 Virage Porsche
+100.28 -2255.11 Virage Porsche
+98.76 -2246.66 Virage Porsche
+97.66 -2237.03 Virage Porsche
+97.35 -2227.35 Virage Porsche
+97.31 -2216.48 Virage Porsche
+97.93 -2206.11 Virage Porsche
+98.85 -2197.62 Virage Porsche
+100.43 -2189.13 Virage Porsche
+102.53 -2181.01 Virage Porsche
+105.18 -2173.45 Virage Porsche
+108.15 -2165.72 Virage Porsche
+111.48 -2158.53 Virage Porsche
+114.69 -2152.27 Virage Porsche
+119.24 -2143.89 Virage Porsche
+123.20 -2137.97 Virage Porsche
+128.32 -2131.10 Virage Porsche
+132.20 -2126.80 Virage Porsche
+136.80 -2121.49 Virage Porsche
+141.53 -2116.27
+204.53 -2048.28 Virage du Pont
+209.04 -2042.81 Virage du Pont
+212.65 -2038.04 Virage du Pont
+216.48 -2032.62 Virage du Pont
+218.92 -2029.01 Virage du Pont
+221.16 -2025.30 Virage du Pont
+222.80 -2022.42 Virage du Pont
+225.48 -2016.94 Virage du Pont
+227.82 -2011.97 Virage du Pont
+230.16 -2006.39 Virage du Pont
+232.44 -1999.87 Virage du Pont
+234.45 -1993.00 Virage du Pont
+236.02 -1986.79 Virage du Pont
+237.31 -1980.65 Virage du Pont
+238.19 -1974.58 Virage du Pont
+238.88 -1968.42 Virage du Pont
+239.36 -1963.12 Virage du Pont
+238.94 -1948.20 Virage du Pont
+237.54 -1930.71 Virage du Pont
+233.75 -1885.55 Virage du Pont
+230.76 -1855.09 Virage du Pont
+228.86 -1841.90 Virage du Pont
+226.86 -1831.00 Virage du Pont
+224.27 -1821.42 Virage du Pont
+220.57 -1809.66 Virage du Pont
+217.97 -1804.42 Virage du Pont
+215.19 -1799.20 Virage du Pont
+212.55 -1794.99 Virage du Pont
+210.37 -1791.91 Virage du Pont
+208.13 -1789.07 Virage du Pont
+205.68 -1785.95 Virage du Pont
+203.24 -1782.98 Virage du Pont
+198.10 -1777.06 Virage du Pont
+189.90 -1768.77 Virage du Pont
+183.42 -1762.67 Virage du Pont
+156.50 -1740.20 Virage du Karting
+150.78 -1734.96 Virage du Karting
+144.89 -1730.07 Virage du Karting
+140.67 -1726.27 Virage du Karting
+137.04 -1722.64 Virage du Karting
+133.89 -1719.08 Virage du Karting
+131.38 -1716.05 Virage du Karting
+128.75 -1712.69 Virage du Karting
+126.25 -1709.14 Virage du Karting
+123.37 -1704.95 Virage du Karting
+120.76 -1701.06 Virage du Karting
+118.54 -1697.54 Virage du Karting
+116.26 -1693.68 Virage du Karting
+113.81 -1689.48 Virage du Karting
+111.52 -1685.30 Virage du Karting
+109.62 -1681.57 Virage du Karting
+108.02 -1677.98 Virage du Karting
+106.49 -1674.38 Virage du Karting
+105.03 -1670.59 Virage du Karting
+103.55 -1666.26 Virage du Karting
+102.32 -1661.61 Virage du Karting
+101.31 -1657.25 Virage du Karting
+100.29 -1652.19 Virage du Karting
+99.41 -1646.45 Virage du Karting
+98.68 -1641.07 Virage du Karting
+98.14 -1635.78 Virage du Karting
+97.82 -1631.31 Virage du Karting
+97.49 -1626.27 Virage du Karting
+97.27 -1620.94 Virage du Karting
+97.20 -1616.69 Virage du Karting
+97.29 -1612.60 Virage du Karting
+97.50 -1608.25 Virage du Karting
+97.87 -1603.98 Virage du Karting
+98.36 -1599.66 Virage du Karting
+98.94 -1595.22 Virage du Karting
+99.71 -1590.70 Virage du Karting
+100.61 -1586.17 Virage du Karting
+101.65 -1581.48 Virage du Karting
+102.76 -1577.29 Virage du Karting
+104.08 -1573.14 Virage du Karting
+105.59 -1568.80 Virage du Karting
+107.70 -1563.46 Virage du Karting
+109.56 -1559.16 Virage du Karting
+111.48 -1555.17 Virage du Karting
+113.78 -1550.81 Virage du Karting
+115.99 -1546.90 Virage du Karting
+118.63 -1542.52 Virage du Karting
+121.32 -1538.35 Virage du Karting
+123.80 -1534.68 Virage du Karting
+126.19 -1531.38 Virage du Karting
+128.62 -1528.36 Virage du Karting
+131.25 -1525.12 Virage du Karting
+133.57 -1522.44 Virage du Karting
+135.84 -1519.92 Virage du Karting
+138.86 -1516.59 Virage du Karting
+141.71 -1513.75 Virage du Karting
+144.71 -1510.89 Virage du Karting
+148.27 -1507.76 Virage du Karting
+154.63 -1502.51 Virage Corvette
+180.10 -1480.47 Virage Corvette
+185.35 -1475.63 Virage Corvette
+189.94 -1470.93 Virage Corvette
+192.90 -1467.45 Virage Corvette
+195.68 -1463.74 Virage Corvette
+198.67 -1459.28 Virage Corvette
+201.37 -1454.69 Virage Corvette
+203.85 -1450.03 Virage Corvette
+206.33 -1444.89 Virage Corvette
+208.60 -1439.11 Virage Corvette
+210.33 -1433.95 Virage Corvette
+212.01 -1428.23 Virage Corvette
+213.22 -1423.77 Virage Corvette
+214.10 -1419.67 Virage Corvette
+214.80 -1416.00 Virage Corvette
+215.32 -1412.22 Virage Corvette
+215.60 -1408.63 Virage Corvette
+215.70 -1404.56 Virage Corvette
+215.54 -1399.08 Virage Corvette
+215.17 -1392.44 Virage Corvette
+214.56 -1385.69 Virage Corvette
+213.69 -1377.58 Virage Corvette
+212.65 -1369.39 Virage Corvette
+208.48 -1339.85 Virage Corvette
+200.75 -1286.01 Chicane Maison Blanche
+190.70 -1221.55 Chicane Maison Blanche
+189.64 -1213.49 Chicane Maison Blanche
+189.08 -1208.30 Chicane Maison Blanche
+188.81 -1204.02 Chicane Maison Blanche
+188.57 -1199.36 Chicane Maison Blanche
+188.58 -1191.65 Chicane Maison Blanche
+188.80 -1184.92 Chicane Maison Blanche
+189.17 -1179.14 Chicane Maison Blanche
+189.83 -1173.35 Chicane Maison Blanche
+191.38 -1162.55 Chicane Maison Blanche
+196.97 -1127.17 Chicane Maison Blanche
+197.77 -1121.57 Chicane Maison Blanche
+198.54 -1115.50 Chicane Maison Blanche
+199.31 -1107.99 Chicane Maison Blanche
+199.82 -1100.84 Chicane Maison Blanche
+200.31 -1090.23 Chicane Maison Blanche
+200.32 -1085.04 Chicane Maison Blanche
+200.08 -1079.37 Chicane Maison Blanche
+199.70 -1075.61 Chicane Maison Blanche
+199.10 -1071.13 Chicane Maison Blanche
+198.01 -1065.41 Chicane Maison Blanche
+196.88 -1059.99 Chicane Maison Blanche
+193.75 -1047.71 Chicane Maison Blanche
+183.02 -1005.74 Chicane Maison Blanche
+141.15 -852.39 Chicane Maison Blanche
+126.60 -799.14 Chicane Maison Blanche
+97.77 -693.54 Chicane Ford
+86.94 -653.29 Chicane Ford
+86.04 -650.43 Chicane Ford
+85.14 -647.74 Chicane Ford
+84.37 -645.54 Chicane Ford
+83.54 -643.38 Chicane Ford
+82.88 -641.94 Chicane Ford
+82.27 -640.75 Chicane Ford
+81.62 -639.56 Chicane Ford
+80.85 -638.28 Chicane Ford
+79.98 -636.94 Chicane Ford
+79.22 -635.83 Chicane Ford
+78.47 -634.73 Chicane Ford
+77.86 -633.90 Chicane Ford
+77.10 -632.97 Chicane Ford
+76.29 -632.04 Chicane Ford
+75.46 -631.18 Chicane Ford
+74.55 -630.30 Chicane Ford
+73.62 -629.43 Chicane Ford
+72.98 -628.87 Chicane Ford
+72.31 -628.32 Chicane Ford
+71.61 -627.78 Chicane Ford
+71.01 -627.35 Chicane Ford
+70.34 -626.89 Chicane Ford
+69.46 -626.39 Chicane Ford
+68.33 -625.84 Chicane Ford
+67.00 -625.20 Chicane Ford
+65.45 -624.53 Chicane Ford
+64.67 -624.24 Chicane Ford
+54.96 -620.26 Chicane Ford
+53.68 -619.70 Chicane Ford
+52.75 -619.23 Chicane Ford
+51.65 -618.64 Chicane Ford
+50.60 -618.02 Chicane Ford
+49.58 -617.37 Chicane Ford
+48.65 -616.72 Chicane Ford
+47.68 -616.01 Chicane Ford
+46.85 -615.33 Chicane Ford
+46.08 -614.67 Chicane Ford
+45.10 -613.85 Chicane Ford
+44.24 -613.06 Chicane Ford
+43.45 -612.29 Chicane Ford
+42.58 -611.34 Chicane Ford
+41.70 -610.33 Chicane Ford
+40.77 -609.19 Chicane Ford
+39.88 -607.96 Chicane Ford
+38.91 -606.55 Chicane Ford
+37.97 -605.07 Chicane Ford
+37.12 -603.50 Chicane Ford
+36.32 -601.95 Chicane Ford
+35.67 -600.63 Chicane Ford
+35.11 -599.34 Chicane Ford
+34.58 -597.98 Chicane Ford
+34.11 -596.64 Chicane Ford
+33.73 -595.30 Chicane Ford
+33.39 -594.04 Chicane Ford
+32.89 -591.95 Chicane Ford
+32.23 -589.17 Chicane Ford
+31.83 -587.30 Chicane du Raccordement
+18.68 -516.76 Chicane du Raccordement
+18.40 -515.53 Chicane du Raccordement
+18.11 -514.52 Chicane du Raccordement
+17.78 -513.60 Chicane du Raccordement
+17.38 -512.64 Chicane du Raccordement
+16.93 -511.76 Chicane du Raccordement
+16.38 -510.86 Chicane du Raccordement
+15.86 -510.05 Chicane du Raccordement
+15.21 -509.14 Chicane du Raccordement
+14.68 -508.46 Chicane du Raccordement
+14.08 -507.67 Chicane du Raccordement
+13.37 -506.85 Chicane du Raccordement
+12.65 -506.06 Chicane du Raccordement
+12.06 -505.45 Chicane du Raccordement
+11.26 -504.72 Chicane du Raccordement
+10.53 -504.10 Chicane du Raccordement
+9.82 -503.55 Chicane du Raccordement
+8.94 -502.97 Chicane du Raccordement
+8.04 -502.45 Chicane du Raccordement
+7.22 -502.00 Chicane du Raccordement
+6.40 -501.60 Chicane du Raccordement
+5.79 -501.34 Chicane du Raccordement
+4.82 -500.99 Virage du Raccordement
+-3.75 -498.78 Virage du Raccordement
+-5.44 -498.28 Virage du Raccordement
+-6.49 -497.92 Virage du Raccordement
+-7.48 -497.54 Virage du Raccordement
+-8.31 -497.15 Virage du Raccordement
+-9.18 -496.70 Virage du Raccordement
+-10.04 -496.16 Virage du Raccordement
+-10.87 -495.51 Virage du Raccordement
+-11.81 -494.72 Virage du Raccordement
+-12.66 -493.88 Virage du Raccordement
+-13.54 -492.89 Virage du Raccordement
+-14.29 -491.89 Virage du Raccordement
+-14.85 -490.94 Virage du Raccordement
+-15.35 -489.99 Virage du Raccordement
+-15.83 -488.88 Virage du Raccordement
+-16.20 -487.81 Virage du Raccordement
+-16.41 -486.81 Virage du Raccordement
+-16.53 -485.83 Virage du Raccordement
+-16.60 -484.97 Virage du Raccordement
+-16.63 -483.94
+-16.56 -476.68
+-15.92 -464.17
+-14.82 -444.23
+-13.83 -423.69
+-12.24 -369.13
+-10.51 -309.53
+-8.82 -251.07
+-5.60 -165.59

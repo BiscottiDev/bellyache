@@ -22,6 +22,10 @@ struct FTipAirIn
 	int32 Mood = 0;
 	/** On the lens, 0..1 */
 	float Frost = 0.f, Water = 0.f;
+	/** Speed, 0..1: everything runs away from the point where one is going, and streaks of air */
+	float Rush = 0.f, Streaks = 0.f;
+	/** That point, 0..1 across the picture */
+	FVector2f RushAt = FVector2f(0.5f, 0.5f);
 	bool bUnder = false;
 	const ATipBerg* Berg = nullptr;
 	const ATipSky* Sky = nullptr;

@@ -1,34 +1,93 @@
 #include "Belly/BellyMesh.h"
 
+#include "Async/ParallelFor.h"
+#include "Belly/BellyDriver.h"
+#include "Misc/FileHelper.h"
 #include "ProceduralMeshComponent.h"
+#include "View/TipAssets.h"
 
 namespace
 {
-	double Dice(int32 Seed, int32 i) { const double S = FMath::Sin(Seed * 78.233 + i * 12.9898) * 43758.5453; return S - FMath::FloorToDouble(S); }
-}
+	using FMore = FBellyGeo::FMore;
 
-EBellyLook FBellyGeo::Of(EBellyStuff S)
-{
-	switch (S)
+	double Dice(int32 Seed, int32 i) { const double S = FMath::Sin(Seed * 78.233 + i * 12.9898) * 43758.5453; return S - FMath::FloorToDouble(S); }
+	/** Up and down without a corner, 0..1 */
+	double Wavy(double X, int32 Seed) { return 0.5 + 0.25 * (FMath::Sin(X * 0.31 + Seed * 1.7) + FMath::Sin(X * 0.117 + Seed * 4.1)); }
+	FVector Level(const FVector& V) { return FVector(V.X, V.Y, 0.0).GetSafeNormal(1e-9, FVector::ForwardVector); }
+	FQuat Facing(const FVector& X, const FVector& Z) { return FRotationMatrix::MakeFromXZ(X, Z).ToQuat(); }
+
+	struct FSigns { TMap<FString, FBellySign> All; TArray<FBellySign> Ads; };
+	const FSigns& Signs()
 	{
-	case EBellyStuff::Snow: return EBellyLook::Snow;
-	case EBellyStuff::Jelly: return EBellyLook::Jelly;
-	case EBellyStuff::Crumble: return EBellyLook::Crumble;
-	case EBellyStuff::Blink: return EBellyLook::Blink;
-	case EBellyStuff::Fake: return EBellyLook::Fake;
-	case EBellyStuff::Prop: return EBellyLook::Pole;
-	default: return EBellyLook::Ice;
+		static const FSigns S = []
+		{
+			FSigns O;
+			TArray<FString> Lines;
+			FFileHelper::LoadFileToStringArray(Lines, *TipAssets::File(TEXT("Data/signs.txt")));
+			for (const FString& Q : Lines)
+			{
+				TArray<FString> W;
+				Q.ParseIntoArray(W, TEXT("|"));
+				if (W.Num() < 5) continue;
+				const FBellySign X{ FCString::Atoi(*W[0]), FCString::Atoi(*W[1]), FCString::Atoi(*W[2]), FCString::Atoi(*W[3]) };
+				O.All.Add(W[4], X);
+				if (W[4].StartsWith(TEXT("ad:"))) O.Ads.Add(X);
+			}
+			if (!O.Ads.Num()) O.Ads.Add(FBellySign());
+			return O;
+		}();
+		return S;
+	}
+
+	const FBellySign& SignOf(const TCHAR* Key) { static const FBellySign None; const FBellySign* S = BellySigns::Find(Key); return S ? *S : None; }
+
+	/** Other pieces of track above or below a place, seen from the sky. Own: pieces of this ribbon near this one do not count */
+	void Cover(const FBellyLevel& L, const FVector& P, double Margin, int32 Ribbon, int32 Own, TFunctionRef<void(double Z)> What)
+	{
+		const int32 x = FMath::FloorToInt32((P.X - L.CellLow.X) / FBellyLevel::Cell), y = FMath::FloorToInt32((P.Y - L.CellLow.Y) / FBellyLevel::Cell);
+		if (x < 0 || y < 0 || x >= L.CellW || y >= L.CellH) return;
+		for (const FBellyLevel::FSpan& Q : L.Cells[y * L.CellW + x])
+		{
+			const FBellyRibbon& B = L.Ribbons[Q.Ribbon];
+			const int32 M = B.Pieces();
+			for (int32 i = Q.First; i < FMath::Min(M, Q.First + FBellyLevel::SpanLong); ++i)
+			{
+				if (Q.Ribbon == Ribbon)
+				{
+					int32 D = FMath::Abs(i - Own);
+					if (B.bLoop) D = FMath::Min(D, M - D);
+					if (D < 16) continue;
+				}
+				const FBellyRibbon::FPoint& A = B.Points[i];
+				const FBellyRibbon::FPoint& E = B.Next(i);
+				if (A.bGap) continue;
+				const double Ga = (P.X - A.P.X) * A.F.X + (P.Y - A.P.Y) * A.F.Y, Gb = (P.X - E.P.X) * E.F.X + (P.Y - E.P.Y) * E.F.Y;
+				if (Ga < 0.0 || Gb >= 0.0) continue;
+				const double T = Ga / (Ga - Gb), Half = FMath::Lerp((double)A.Half, (double)E.Half, T);
+				const FVector C = FMath::Lerp(A.P, E.P, T), R = FMath::Lerp(A.R, E.R, T);
+				const double U = ((P.X - C.X) * R.X + (P.Y - C.Y) * R.Y) / FMath::Max(R.X * R.X + R.Y * R.Y, 0.2);
+				if (FMath::Abs(U) > Half + Margin) continue;
+				What(C.Z + R.Z * FMath::Clamp(U, -Half, Half) + A.Bowl * FMath::Square(FMath::Min(1.0, FMath::Abs(U) / Half)));
+			}
+		}
 	}
 }
 
-int32 FBellyGeo::Add(const FVector& P, const FVector& Normal, EBellyLook Look, float Top, float Edge, const FVector2D& Along)
+const FBellySign* BellySigns::Find(const FString& Key) { return Signs().All.Find(Key); }
+int32 BellySigns::Ads() { return Signs().Ads.Num(); }
+const FBellySign& BellySigns::Ad(int32 i) { const TArray<FBellySign>& A = Signs().Ads; return A[(i % A.Num() + A.Num()) % A.Num()]; }
+
+// ------------------------------------------------------------------------------------------------ simple things
+
+int32 FBellyGeo::Add(const FVector& P, const FVector& Normal, EBellyLook Look, const FMore& More)
 {
 	V.Add(P * 100.0);
 	N.Add(Normal);
-	U0.Add(FVector2D(P.X, P.Y));
-	U1.Add(FVector2D(P.Z, 0));
-	U2.Add(Along);
-	return C.Add(FLinearColor((float)Look / 16.f, Top, Edge, 1.f));
+	U0.Add(More.A);
+	U1.Add(More.B);
+	U2.Add(More.D);
+	U3.Add(More.E);
+	return C.Add(FLinearColor((float)Look * 8.f / 255.f, More.Top, More.Edge, More.Alpha));
 }
 
 void FBellyGeo::Tri(int32 A, int32 B, int32 D)
@@ -39,199 +98,147 @@ void FBellyGeo::Tri(int32 A, int32 B, int32 D)
 	else I.Append({ A, D, B });
 }
 
-void FBellyGeo::Facet(const FVector& A, const FVector& B, const FVector& D, const FVector& Inside, EBellyLook Look, float Ta, float Tb, float Td, float Edge)
+void FBellyGeo::Facet(const FVector& A, const FVector& B, const FVector& D, const FVector& Inside, EBellyLook Look, float Ta, float Tb, float Td)
 {
 	FVector F = FVector::CrossProduct(B - A, D - A).GetSafeNormal();
 	if (F.IsNearlyZero()) return;
 	if (FVector::DotProduct(F, (A + B + D) / 3.0 - Inside) < 0.0) F = -F;
-	const int32 a = Add(A, F, Look, Ta, Edge), b = Add(B, F, Look, Tb, Edge), d = Add(D, F, Look, Td, Edge);
-	Tri(a, b, d);
+	FMore M;
+	M.Top = Ta;
+	const int32 a = Add(A, F, Look, M);
+	M.Top = Tb;
+	const int32 b = Add(B, F, Look, M);
+	M.Top = Td;
+	Tri(a, b, Add(D, F, Look, M));
 }
 
-void FBellyGeo::Facet4(const FVector& A, const FVector& B, const FVector& D, const FVector& E, const FVector& Inside, EBellyLook Look, float Ta, float Tb, float Edge)
+void FBellyGeo::Box(const FVector& At, const FQuat& Rot, const FVector& H, EBellyLook Look, const FLinearColor& Colour, float Number)
 {
-	Facet(A, B, D, Inside, Look, Ta, Ta, Tb, Edge);
-	Facet(A, D, E, Inside, Look, Ta, Tb, Tb, Edge);
-}
-
-void FBellyGeo::Ribbon(const FBellyRibbon& B, int32 Seed)
-{
-	const EBellyLook Look = Of(B.Stuff);
-	const int32 M = B.Points.Num();
-	if (M < 2) return;
-	constexpr int32 Across = 12;
-	// ---- the top, smooth
-	double Along = 0.0;
-	const int32 First = V.Num();
-	for (int32 i = 0; i < M; ++i)
-	{
-		const FBellyRibbon::FPoint& Q = B.Points[i];
-		if (i) Along += FVector::Dist(Q.P, B.Points[i - 1].P);
-		for (int32 k = 0; k <= Across; ++k)
-		{
-			const double U = 2.0 * k / Across - 1.0, Slope = 2.0 * Q.Bowl * U / FMath::Max(Q.Half, 0.1f);
-			Add(Q.P + Q.R * (Q.Half * U) + Q.U * (Q.Bowl * U * U), (Q.U - Q.R * Slope).GetSafeNormal(), Look, 1.f, (float)FMath::Max(FMath::Pow(FMath::Abs(U), 14.0) * 0.6, i == 0 || i == M - 1 ? 0.7 : 0.0), FVector2D(Along, U));
-		}
-	}
-	for (int32 i = 0; i + 1 < M; ++i) for (int32 k = 0; k < Across; ++k)
-	{
-		const int32 A = First + i * (Across + 1) + k;
-		Tri(A, A + 1, A + Across + 2);
-		Tri(A, A + Across + 2, A + Across + 1);
-	}
-	// ---- walls, sides and keel, in facets, coarser than the top
-	struct FCut { FVector L[5], R[5], K; FVector Mid; };
-	const auto Cut = [&](int32 i)
-	{
-		const FBellyRibbon::FPoint& Q = B.Points[i];
-		const double End = FMath::Clamp(FMath::Min(i, M - 1 - i) / 6.0, 0.35, 1.0), H = Q.Half, Lip = Q.Rail > 0.02f ? 0.32 : 0.06;
-		FCut X;
-		const auto Side = [&](FVector (&Out)[5], double Sg, int32 S)
-		{
-			const FVector E = Q.P + Q.R * (H * Sg) + Q.U * Q.Bowl;
-			Out[0] = E;
-			Out[1] = E + Q.U * (Q.Rail * (0.86 + 0.28 * Dice(Seed + S, i)) + 0.01) + Q.R * (Sg * 0.05);
-			Out[2] = Out[1] + Q.R * (Sg * Lip) - Q.U * 0.05;
-			Out[3] = Q.P + Q.R * (Sg * (H * 0.97 + Lip * 0.6 + 0.12 * Dice(Seed + S + 3, i))) - Q.U * (0.34 + 0.2 * Dice(Seed + S + 1, i));
-			Out[4] = Q.P + Q.R * (Sg * H * (0.44 + 0.22 * Dice(Seed + S + 2, i))) - Q.U * ((0.65 + 0.55 * Dice(Seed + S + 5, i)) * End + 0.12);
-		};
-		Side(X.L, -1.0, 11);
-		Side(X.R, 1.0, 31);
-		X.K = Q.P + Q.R * ((Dice(Seed, i) - 0.5) * H * 0.5) - Q.U * ((0.9 + H * 0.16 + 1.0 * FMath::Square(Dice(Seed + 9, i))) * End + 0.1);
-		X.Mid = Q.P - Q.U * 0.3;
-		return X;
-	};
-	int32 Was = 0;
-	FCut A = Cut(0);
-	const auto Cap = [&](const FCut& X)
-	{
-		const FVector In = X.Mid + (&X == &A ? B.Points[0].F : -B.Points.Last().F) * 0.5;
-		for (int32 s = 0; s < 2; ++s)
-		{
-			const FVector (&Q)[5] = s ? X.R : X.L;
-			Facet4(X.Mid + FVector(0, 0, 0.3), Q[0], Q[3], X.Mid, In, Look, 0.95f, 0.6f, 0.4f);
-			Facet(X.Mid, Q[3], Q[4], In, Look, 0.6f, 0.6f, 0.2f);
-			Facet(X.Mid, Q[4], X.K, In, Look, 0.6f, 0.2f, 0.05f);
-			Facet4(Q[0], Q[1], Q[2], Q[3], In, Look, 0.9f, 0.8f, 0.4f);
-		}
-	};
-	Cap(A);
-	while (Was < M - 1)
-	{
-		const int32 i = FMath::Min(M - 1, Was + 2);
-		const FCut E = Cut(i);
-		const FVector In = (A.Mid + E.Mid) * 0.5;
-		for (int32 s = 0; s < 2; ++s)
-		{
-			const FVector (&P)[5] = s ? A.R : A.L;
-			const FVector (&Q)[5] = s ? E.R : E.L;
-			const FBellyRibbon::FPoint& Pi = B.Points[Was];
-			if (Pi.Rail > 0.02f || B.Points[i].Rail > 0.02f)
-			{
-				Facet4(P[0], Q[0], Q[1], P[1], In + Pi.R * (s ? 9.0 : -9.0), Look, 0.95f, 1.f, 0.55f);
-				Facet4(P[1], Q[1], Q[2], P[2], In, Look, 1.f, 1.f, 1.f);
-			}
-			else Facet4(P[0], Q[0], Q[2], P[2], In - FVector(0, 0, 3), Look, 1.f, 1.f, 0.9f);
-			Facet4(P[2], Q[2], Q[3], P[3], In, Look, 0.95f, 0.6f, 0.15f);
-			Facet4(P[3], Q[3], Q[4], P[4], In, Look, 0.55f, 0.2f);
-			Facet4(P[4], Q[4], E.K, A.K, In, Look, 0.2f, 0.03f);
-		}
-		A = E;
-		Was = i;
-	}
-	{
-		const FCut X = A;
-		const FVector In = X.Mid - B.Points.Last().F * 0.5;
-		for (int32 s = 0; s < 2; ++s)
-		{
-			const FVector (&Q)[5] = s ? X.R : X.L;
-			Facet4(X.Mid + FVector(0, 0, 0.3), Q[0], Q[3], X.Mid, In, Look, 0.95f, 0.6f, 0.4f);
-			Facet(X.Mid, Q[3], Q[4], In, Look, 0.6f, 0.6f, 0.2f);
-			Facet(X.Mid, Q[4], X.K, In, Look, 0.6f, 0.2f, 0.05f);
-			Facet4(Q[0], Q[1], Q[2], Q[3], In, Look, 0.9f, 0.8f, 0.4f);
-		}
-	}
-}
-
-TArray<FVector2D> FBellyGeo::Rect(double X, double Y, int32 Seed)
-{
-	// cut corners: no ice has right angles
-	const double K = FMath::Min(X, Y) * 0.14;
-	return { { X, -Y + K }, { X, 0 }, { X, Y - K }, { X - K, Y }, { 0, Y }, { -X + K, Y }, { -X, Y - K }, { -X, 0 }, { -X, -Y + K }, { -X + K, -Y }, { 0, -Y }, { X - K, -Y } };
-}
-
-TArray<FVector2D> FBellyGeo::Round(double R, int32 N, int32 Seed)
-{
-	TArray<FVector2D> Out;
-	for (int32 i = 0; i < N; ++i) { const double A = UE_DOUBLE_TWO_PI * i / N, Q = R * (1.0 + 0.06 * (Dice(Seed, i) - 0.5)); Out.Add({ FMath::Cos(A) * Q, FMath::Sin(A) * Q }); }
-	return Out;
-}
-
-void FBellyGeo::Floe(TConstArrayView<FVector2D> Outline, double TopZ, double LowZ, double Keel, EBellyLook Look, int32 Seed)
-{
-	const int32 M = Outline.Num();
-	const FVector Up(0, 0, 1), In(0, 0, (TopZ + LowZ) * 0.5);
-	const int32 Mid = Add(FVector(0, 0, TopZ), Up, Look, 1.f, 0.f);
-	TArray<int32> Inner, Outer;
-	for (const FVector2D& P : Outline)
-	{
-		Inner.Add(Add(FVector(P.X * 0.86, P.Y * 0.86, TopZ), Up, Look, 1.f, 0.f));
-		Outer.Add(Add(FVector(P.X * 0.985, P.Y * 0.985, TopZ), Up, Look, 1.f, 1.f));
-	}
-	for (int32 i = 0; i < M; ++i)
-	{
-		const int32 j = (i + 1) % M;
-		Tri(Mid, Inner[i], Inner[j]);
-		Tri(Inner[i], Outer[i], Outer[j]);
-		Tri(Inner[i], Outer[j], Inner[j]);
-	}
-	const auto Ring = [&](int32 i, int32 r) -> FVector
-	{
-		const FVector2D P = Outline[i];
-		if (r == 0) return FVector(P.X * 0.985, P.Y * 0.985, TopZ);
-		if (r == 1) return FVector(P.X, P.Y, TopZ - 0.05);
-		if (r == 2) { const double K = 0.94 + 0.06 * Dice(Seed, i); return FVector(P.X * K, P.Y * K, LowZ + 0.15 * (Dice(Seed + 1, i) - 0.5)); }
-		const double K = 0.42 + 0.26 * Dice(Seed + 2, i);
-		return FVector(P.X * K, P.Y * K, LowZ - Keel * (0.35 + 0.35 * Dice(Seed + 3, i)));
-	};
-	const FVector Tip((Dice(Seed, 90) - 0.5) * 0.4, (Dice(Seed, 91) - 0.5) * 0.4, LowZ - Keel);
-	static const float Tops[4] = { 1.f, 1.f, 0.55f, 0.18f };
-	for (int32 i = 0; i < M; ++i)
-	{
-		const int32 j = (i + 1) % M;
-		for (int32 r = 0; r < 3; ++r) Facet4(Ring(i, r), Ring(j, r), Ring(j, r + 1), Ring(i, r + 1), In, Look, Tops[r], Tops[r + 1], r == 0 ? 1.f : r == 1 ? 0.12f : 0.f);
-		Facet(Ring(i, 3), Ring(j, 3), Tip, In, Look, Tops[3], Tops[3], 0.f);
-	}
-}
-
-void FBellyGeo::Box(const FVector& At, const FQuat& Rot, const FVector& H, EBellyLook Look)
-{
-	const auto Q = [&](double X, double Y, double Z) { return At + Rot.RotateVector(FVector(X * H.X, Y * H.Y, Z * H.Z)); };
 	static const double F[6][4][3] = { { { 1,-1,-1 },{ 1,1,-1 },{ 1,1,1 },{ 1,-1,1 } }, { { -1,-1,-1 },{ -1,1,-1 },{ -1,1,1 },{ -1,-1,1 } }, { { -1,1,-1 },{ 1,1,-1 },{ 1,1,1 },{ -1,1,1 } },
 		{ { -1,-1,-1 },{ 1,-1,-1 },{ 1,-1,1 },{ -1,-1,1 } }, { { -1,-1,1 },{ 1,-1,1 },{ 1,1,1 },{ -1,1,1 } }, { { -1,-1,-1 },{ 1,-1,-1 },{ 1,1,-1 },{ -1,1,-1 } } };
+	const auto Q = [&](const double (&K)[3]) { return At + Rot.RotateVector(FVector(K[0] * H.X, K[1] * H.Y, K[2] * H.Z)); };
+	FMore M;
+	M.B = FVector2D(Colour.R, Colour.G);
+	M.D = FVector2D(Colour.B, 0);
+	M.E = FVector2D(Number, 0);
 	for (int32 f = 0; f < 6; ++f)
 	{
-		const FVector A = Q(F[f][0][0], F[f][0][1], F[f][0][2]), B = Q(F[f][1][0], F[f][1][1], F[f][1][2]), D = Q(F[f][2][0], F[f][2][1], F[f][2][2]), E = Q(F[f][3][0], F[f][3][1], F[f][3][2]);
-		const FVector Out = ((A + D) * 0.5 - At).GetSafeNormal();
+		const FVector A = Q(F[f][0]), B = Q(F[f][1]), D = Q(F[f][2]), E = Q(F[f][3]), Out = ((A + D) * 0.5 - At).GetSafeNormal();
 		const double W = FVector::Dist(A, B), T = FVector::Dist(B, D);
-		const int32 a = Add(A, Out, Look, 1.f, 0.f, FVector2D(0, 0)), b = Add(B, Out, Look, 1.f, 0.f, FVector2D(W / 0.35, 0)), d = Add(D, Out, Look, 1.f, 0.f, FVector2D(W / 0.35, T / 0.35)), e = Add(E, Out, Look, 1.f, 0.f, FVector2D(0, T / 0.35));
-		Tri(a, b, d);
-		Tri(a, d, e);
+		M.A = FVector2D(0, 0);
+		const int32 a = Add(A, Out, Look, M);
+		M.A = FVector2D(W, 0);
+		const int32 b = Add(B, Out, Look, M);
+		M.A = FVector2D(W, T);
+		const int32 d = Add(D, Out, Look, M);
+		M.A = FVector2D(0, T);
+		Quad(a, b, d, Add(E, Out, Look, M));
 	}
+}
+
+void FBellyGeo::Sign(const FVector& Middle, const FVector& Right, const FVector& Up, double Wide, double High, const FBellySign& S, float Glow)
+{
+	const FVector Out = FVector::CrossProduct(Up, Right).GetSafeNormal(), X = Right * (Wide * 0.5), Y = Up * (High * 0.5);
+	FMore M;
+	M.B = FVector2D(S.X, S.Y);
+	M.D = FVector2D(S.W, S.H);
+	M.E = FVector2D(Glow, 0);
+	M.A = FVector2D(0, 0);
+	const int32 a = Add(Middle - X + Y, Out, EBellyLook::Board, M);
+	M.A = FVector2D(1, 0);
+	const int32 b = Add(Middle + X + Y, Out, EBellyLook::Board, M);
+	M.A = FVector2D(1, 1);
+	const int32 d = Add(Middle + X - Y, Out, EBellyLook::Board, M);
+	M.A = FVector2D(0, 1);
+	Quad(a, b, d, Add(Middle - X - Y, Out, EBellyLook::Board, M));
+}
+
+void FBellyGeo::Panel(const FVector& Middle, const FVector& Right, const FVector& Up, double Wide, double High, const FBellySign& S, float Glow, bool bBoth)
+{
+	const FVector Out = FVector::CrossProduct(Up, Right).GetSafeNormal();
+	Sign(Middle, Right, Up, Wide, High, S, Glow);
+	const double Thick = bBoth ? 0.10 : 0.06;
+	Box(Middle - Out * (Thick + 0.01), Facing(Out, Up), FVector(Thick, Wide * 0.5 + 0.07, High * 0.5 + 0.07), EBellyLook::Paint, FLinearColor(0.05f, 0.09f, 0.16f));
+	if (bBoth) Sign(Middle - Out * (Thick * 2.0 + 0.02), -Right, Up, Wide, High, S, Glow);
+}
+
+void FBellyGeo::Sheet(const FBellyLevel& L, const FVector& At, const FQuat& Rot, double HalfX, double HalfY, EBellyLook Look, const FBellySign* S, float Number)
+{
+	const int32 Nx = FMath::Max(2, FMath::CeilToInt32(HalfX * 2.0)), Ny = FMath::Max(4, FMath::CeilToInt32(HalfY * 1.6));
+	const FVector Up = Rot.GetUpVector();
+	const int32 First = V.Num();
+	FMore M;
+	if (S) { M.B = FVector2D(S->X, S->Y); M.D = FVector2D(S->W, S->H); }
+	else M.E = FVector2D(Number, HalfX * 2.0);
+	for (int32 x = 0; x <= Nx; ++x) for (int32 y = 0; y <= Ny; ++y)
+	{
+		const double X = HalfX * (2.0 * x / Nx - 1.0), Y = 2.0 * y / Ny - 1.0;
+		const FVector P = At + Rot.RotateVector(FVector(X, Y * HalfY, 1.2));
+		FVector Hit = P - Up * 1.2, Nm = Up;
+		BellySim::Below(L, P, 4.0, Hit, Nm);
+		M.A = S ? FVector2D(Y * 0.5 + 0.5, 0.5 - X / HalfX * 0.5) : FVector2D(X + HalfX, Y);
+		Add(Hit + Nm * 0.035, Nm, Look, M);
+	}
+	for (int32 x = 0; x < Nx; ++x) for (int32 y = 0; y < Ny; ++y) { const int32 A = First + x * (Ny + 1) + y; Quad(A, A + 1, A + Ny + 2, A + Ny + 1); }
+}
+
+void FBellyGeo::Tin(double Radius, double High)
+{
+	constexpr int32 K = 28;
+	const FBellySign& S = SignOf(TEXT("beans"));
+	// from top to bottom: lid, rim, paper, rim. Radius, height, what it is
+	struct FBand { double R0, Z0, R1, Z1; EBellyLook Look; };
+	const FBand Bands[] = { { 0.0, 0.455, 0.90, 0.455, EBellyLook::Metal }, { 0.90, 0.455, 0.95, 0.50, EBellyLook::Metal }, { 0.95, 0.50, 1.03, 0.50, EBellyLook::Metal }, { 1.03, 0.50, 1.03, 0.465, EBellyLook::Metal }, { 1.03, 0.465, 1.0, 0.44, EBellyLook::Metal },
+		{ 1.0, 0.44, 1.0, -0.44, EBellyLook::Board }, { 1.0, -0.44, 1.03, -0.465, EBellyLook::Metal }, { 1.03, -0.465, 1.03, -0.50, EBellyLook::Metal }, { 1.03, -0.50, 0.0, -0.50, EBellyLook::Metal } };
+	for (const FBand& B : Bands) for (int32 k = 0; k < K; ++k)
+	{
+		int32 Id[4];
+		for (int32 c = 0; c < 4; ++c)
+		{
+			const bool bNext = c == 1 || c == 2, bLow = c > 1;
+			const double A = UE_DOUBLE_TWO_PI * (k + (bNext ? 1 : 0)) / K, R = bLow ? B.R1 : B.R0, Z = bLow ? B.Z1 : B.Z0;
+			const FVector D(FMath::Cos(A), FMath::Sin(A), 0.0), Slope(B.Z0 - B.Z1, 0, B.R1 - B.R0);
+			const FVector Nm = (D * (Slope.X * High) + FVector(0, 0, Slope.Z * Radius)).GetSafeNormal(1e-9, FVector::UpVector);
+			FMore M;
+			// the paper goes round twice, so that some of it always faces you
+			const double U = (double)(k % (K / 2) + (bNext ? 1 : 0)) / (K / 2);
+			M.A = FVector2D(1.0 - U, bLow ? 1.0 : 0.0);
+			M.B = FVector2D(S.X, S.Y);
+			M.D = FVector2D(S.W, S.H);
+			Id[c] = Add(D * (R * Radius) + FVector(0, 0, Z * High), Nm, B.Look, M);
+		}
+		Quad(Id[0], Id[1], Id[2], Id[3]);
+	}
+}
+
+void FBellyGeo::Ring(double Radius, double Thick, EBellyLook Look, const FLinearColor& Colour, int32 Parts)
+{
+	constexpr int32 K = 6;
+	const int32 First = V.Num();
+	FMore M;
+	M.B = FVector2D(Colour.R, Colour.G);
+	M.D = FVector2D(Colour.B, 0);
+	for (int32 i = 0; i <= Parts; ++i) for (int32 k = 0; k <= K; ++k)
+	{
+		const double A = UE_DOUBLE_TWO_PI * i / Parts, B = UE_DOUBLE_TWO_PI * k / K;
+		const FVector D(0, FMath::Cos(A), FMath::Sin(A)), Nm = D * FMath::Cos(B) + FVector(FMath::Sin(B), 0, 0);
+		Add(D * Radius + Nm * Thick, Nm, Look, M);
+	}
+	for (int32 i = 0; i < Parts; ++i) for (int32 k = 0; k < K; ++k) { const int32 A = First + i * (K + 1) + k; Quad(A, A + 1, A + K + 2, A + K + 1); }
 }
 
 void FBellyGeo::Disc(double R0, double R1, EBellyLook Look)
 {
-	constexpr int32 M = 36;
+	constexpr int32 M = 40;
 	const int32 First = V.Num();
 	for (int32 i = 0; i <= M; ++i)
 	{
 		const double A = UE_DOUBLE_TWO_PI * i / M;
 		const FVector D(FMath::Cos(A), FMath::Sin(A), 0);
-		Add(D * R0, FVector::UpVector, Look, 1.f, 0.f);
-		Add(D * R1, FVector::UpVector, Look, 1.f, 0.f);
+		Add(D * R0, FVector::UpVector, Look);
+		Add(D * R1, FVector::UpVector, Look);
 	}
-	for (int32 i = 0; i < M; ++i) { const int32 A = First + i * 2; Tri(A, A + 1, A + 3); Tri(A, A + 3, A + 2); }
+	for (int32 i = 0; i < M; ++i) { const int32 A = First + i * 2; Quad(A, A + 1, A + 3, A + 2); }
 }
 
 void FBellyGeo::Berg(double Radius, double High, int32 Seed)
@@ -253,16 +260,440 @@ void FBellyGeo::Berg(double Radius, double High, int32 Seed)
 		return FVector(X * Radius, Y * Radius, H * High);
 	};
 	const FVector In(0, 0, -High);
+	const auto T = [&](const FVector& P) { return (float)FMath::Clamp(P.Z / High, 0.0, 1.0); };
 	for (int32 r = 0; r < Rings; ++r) for (int32 a = 0; a < Around; ++a)
 	{
 		const FVector A = At(r, a), B = At(r, a + 1), D = At(r + 1, a), E = At(r + 1, a + 1);
-		const auto T = [&](const FVector& P) { return (float)FMath::Clamp(P.Z / High, 0.0, 1.0); };
 		if (r % 2) { Facet(A, D, E, In, EBellyLook::Berg, T(A), T(D), T(E)); if (r) Facet(A, E, B, In, EBellyLook::Berg, T(A), T(E), T(B)); }
 		else { Facet(A, D, B, In, EBellyLook::Berg, T(A), T(D), T(B)); Facet(B, D, E, In, EBellyLook::Berg, T(B), T(D), T(E)); }
 	}
 }
 
+void FBellyGeo::Move(const FQuat& Rot, const FVector& At)
+{
+	for (FVector& P : V) P = Rot.RotateVector(P) + At * 100.0;
+	for (FVector& P : N) P = Rot.RotateVector(P);
+}
+
 void FBellyGeo::Show(UProceduralMeshComponent* To, int32 Section) const
 {
-	To->CreateMeshSection_LinearColor(Section, V, I, N, U0, U1, U2, U0, C, TArray<FProcMeshTangent>(), false, false);
+	To->CreateMeshSection_LinearColor(Section, V, I, N, U0, U1, U2, U3, C, TArray<FProcMeshTangent>(), false, false);
+}
+
+// ------------------------------------------------------------------------------------------------ the track
+
+namespace
+{
+	/** What is beside the track at one of its points, on one side */
+	struct FEdge
+	{
+		FVector E = FVector::ZeroVector;       // where the ice ends
+		double Rail = 0.0;
+		FVector Board[4];                      // the barrier: foot, top, top at the back, back
+		FVector Snow[5];                       // from behind it down into the country
+	};
+
+	struct FRoad
+	{
+		const FBellyLevel& L;
+		const FBellyRibbon& B;
+		int32 r, N;
+		TArray<double> Curve;                  // 1/m, to the right
+		TArray<bool> Deck;                     // a bridge: something else passes below
+
+		int32 Id(int32 i) const { return B.bLoop ? (i % N + N) % N : FMath::Clamp(i, 0, N - 1); }
+		bool Gap(int32 i) const { return !B.bLoop && (i < 0 || i >= N - 1) ? true : B.Points[Id(i)].bGap; }
+		bool Bridge(int32 i) const { return Deck[Id(i)] && Deck[Id(i + 1)]; }
+
+		FRoad(const FBellyLevel& InL, int32 InR) : L(InL), B(InL.Ribbons[InR]), r(InR), N(InL.Ribbons[InR].Points.Num())
+		{
+			Curve.SetNum(N);
+			Deck.SetNum(N);
+			TArray<bool> Raw;
+			Raw.SetNum(N);
+			ParallelFor(N, [&](int32 i)
+			{
+				const FVector A = B.Points[Id(i - 2)].F, E = B.Points[Id(i + 2)].F;
+				Curve[i] = FMath::FindDeltaAngleRadians(FMath::Atan2(A.Y, A.X), FMath::Atan2(E.Y, E.X)) / 8.0;
+				const FBellyRibbon::FPoint& Q = B.Points[i];
+				bool bOver = false;
+				for (const double U : { -1.0, -0.5, 0.0, 0.5, 1.0 }) Cover(L, Q.P + Q.R * (U * Q.Half), 2.6, r, i, [&](double Z) { bOver |= Z < Q.P.Z - 2.2; });
+				Raw[i] = bOver;
+			}, N < 200);
+			for (int32 i = 0; i < N; ++i)
+			{
+				bool bOver = false;
+				for (int32 k = -2; k <= 2; ++k) bOver |= Raw[Id(i + k)];
+				Deck[i] = bOver;
+			}
+		}
+
+		FVector Surface(int32 i, double U) const { const FBellyRibbon::FPoint& Q = B.Points[Id(i)]; return Q.P + Q.R * (Q.Half * U) + Q.U * (Q.Bowl * U * U); }
+
+		/** s: 0 left, 1 right */
+		FEdge Edge(int32 i, int32 s) const
+		{
+			const int32 k = Id(i);
+			const FBellyRibbon::FPoint& Q = B.Points[k];
+			const double Sg = s ? 1.0 : -1.0, H = s ? Q.RailR : Q.RailL, Full = FMath::Clamp(H / 0.8, 0.0, 1.0);
+			const FVector Out = Q.R * Sg, Flat = Level(Out);
+			FEdge X;
+			X.E = Q.P + Out * Q.Half + Q.U * Q.Bowl;
+			X.Rail = H;
+			X.Board[0] = X.E - Q.U * 0.06;
+			X.Board[1] = X.E + Out * 0.10 + Q.U * H;
+			X.Board[2] = X.E + Out * 0.34 + Q.U * H;
+			X.Board[3] = X.E + Out * 0.38 + Q.U * (H * 0.45);
+			// ---- how much room there is: less inside a bend, and less if another piece of track is near
+			double Room = 11.0;
+			if (Curve[k] * Sg > 0.0) Room = FMath::Min(Room, FMath::Max(0.8, (1.0 / FMath::Max(Curve[k] * Sg, 1e-4) - Q.Half) * 0.7));
+			for (double D = 1.0; D < Room; D += 1.0)
+			{
+				bool bStop = false;
+				Cover(L, X.E + Flat * D, 1.3, r, k, [&](double Z) { bStop |= FMath::Abs(Z - X.E.Z) > 0.45; });
+				if (bStop) { Room = FMath::Max(0.5, D - 0.6); break; }
+			}
+			const double F = Room / 11.0, W0 = Wavy(k, s + r * 2), W1 = Wavy(k * 1.7, s + 5 + r * 2);
+			static const double Far[5] = { 0.42, 1.9, 3.9, 6.6, 11.0 };
+			for (int32 j = 0; j < 5; ++j)
+			{
+				const FVector P = X.E + Flat * (j ? Far[j] * F : FMath::Min(Far[0], Room * 0.5));
+				const double Ground = L.Land.At(P.X, P.Y) - X.E.Z;
+				double Z = 0.0;
+				switch (j)
+				{
+				case 0: Z = H * 0.45 - 0.02 * (1.0 - Full); break;
+				case 1: Z = Full * (0.42 + 0.34 * W0) - 0.12 * (1.0 - Full); break;
+				case 2: Z = -0.55 + 0.45 * W1 * Full; break;
+				case 3: Z = FMath::Min(-2.1 + 0.5 * W0, Ground * 0.55); break;
+				default: Z = FMath::Min(-3.6, Ground - 2.6); break;
+				}
+				Z += X.E.Z;
+				// where a way leaves the lap both lie side by side: no snow on either
+				Cover(L, P, 0.7, r, k, [&](double Other) { if (Other > X.E.Z - 1.6 && Other < X.E.Z + 1.6) Z = FMath::Min(Z, Other - 0.35); });
+				X.Snow[j] = FVector(P.X, P.Y, Z);
+			}
+			return X;
+		}
+	};
+
+	/** The end of the ice at a hole: a wall down to the bottom. Dir: 1 the hole is ahead, -1 behind */
+	void Curtain(FBellyGeo& G, const FRoad& Q, int32 i, double Dir)
+	{
+		TArray<FVector> Line;
+		const FEdge A = Q.Edge(i, 0), B = Q.Edge(i, 1);
+		for (int32 k = 4; k > 0; --k) Line.Add(A.Snow[k]);
+		for (int32 k = 0; k <= 8; ++k) Line.Add(Q.Surface(i, k / 4.0 - 1.0));
+		for (int32 k = 1; k < 5; ++k) Line.Add(B.Snow[k]);
+		const FVector F = Level(Q.B.Points[Q.Id(i)].F) * Dir;
+		constexpr int32 Rows = 6;
+		static const double Share[Rows] = { 0.0, 0.06, 0.22, 0.45, 0.72, 1.0 };
+		const auto At = [&](int32 c, int32 k)
+		{
+			const FVector& P = Line[c];
+			const double Deep = FMath::Clamp(P.Z - Q.L.Land.At(P.X + F.X, P.Y + F.Y) + 3.0, 2.0, 60.0);
+			return P - FVector(0, 0, Deep * Share[k]) + F * (k ? 0.75 * (Dice(i * 7 + c, k) - 0.30) : 0.0);
+		};
+		for (int32 c = 0; c + 1 < Line.Num(); ++c) for (int32 k = 0; k + 1 < Rows; ++k)
+		{
+			const FVector P0 = At(c, k), P1 = At(c + 1, k), P2 = At(c + 1, k + 1), P3 = At(c, k + 1), In = (P0 + P2) * 0.5 - F * 6.0;
+			const float T0 = 1.f - (float)Share[k], T1 = 1.f - (float)Share[k + 1];
+			G.Facet(P0, P1, P2, In, EBellyLook::Cliff, T0, T0, T1);
+			G.Facet(P0, P2, P3, In, EBellyLook::Cliff, T0, T1, T1);
+		}
+	}
+
+	/** What is written on the barrier. p counts pieces of four points */
+	const FBellySign& BoardOf(const FRoad& Q, int32 i, int32 s)
+	{
+		static const FBellySign& Right = SignOf(TEXT("chevron:right"));
+		static const FBellySign& Left = SignOf(TEXT("chevron:left"));
+		static const FBellySign& Hazard = SignOf(TEXT("hazard"));
+		static const FBellySign* const Plain[] = { &SignOf(TEXT("plain:0")), &SignOf(TEXT("plain:1")), &SignOf(TEXT("plain:2")), &SignOf(TEXT("plain:3")) };
+		if (Q.r) return Hazard;
+		const int32 p = i / 4;
+		const double K = Q.Curve[Q.Id(p * 4 + 2)];
+		if (FMath::Abs(K) > 0.0165 && (K > 0.0) == (s == 0)) return K > 0.0 ? Right : Left;
+		const int32 Block = p / 5, Seed = Q.L.Number * 131 + s * 17;
+		const double D = Dice(Seed, Block);
+		if (D < 0.34) return *Plain[(int32)(Dice(Seed + 3, Block) * 3.999)];
+		if (D < 0.62) return BellySigns::Ad((int32)(Dice(Seed + 5, Block) * 997.0));
+		return BellySigns::Ad((int32)(Dice(Seed + 7, p) * 997.0));
+	}
+
+	void Chunk(const FRoad& Q, const FBellyLine& Line, int32 First, int32 Count, FBellyGeo& G)
+	{
+		constexpr int32 K = 12;
+		const FBellyRibbon& B = Q.B;
+		const double Ds = Q.r ? 2.0 : Q.L.Lap / Q.N;
+		const TArray<FBellyLine::FAt>& Way = Line.On[Q.r];
+		// ---- the ice
+		TArray<int32> Row;
+		for (int32 j = 0; j <= Count; ++j)
+		{
+			const int32 i = First + j, k0 = Q.Id(i);
+			Row.Add(G.V.Num());
+			const FBellyRibbon::FPoint& P = B.Points[k0];
+			FMore M;
+			const double Start = Q.r ? 120.0 : First == 0 ? i * Ds : First + Count >= Q.N ? (i - Q.N) * Ds : 120.0;
+			const FBellyLine::FAt& W = Way[Q.r ? FMath::Min(k0 + FBellyLine::Before, Way.Num() - 1) : k0];
+			M.B = FVector2D(P.Half, W.Side);
+			M.D = FVector2D(W.Speed, FMath::Clamp(Start, -120.0, 120.0));
+			M.E = FVector2D(Q.Curve[k0] * 100.0, P.Kerb);
+			M.Top = Q.r ? 0.f : 1.f;
+			for (int32 k = 0; k <= K; ++k)
+			{
+				const double U = 2.0 * k / K - 1.0, Slope = 2.0 * P.Bowl * U / FMath::Max(P.Half, 0.1f);
+				// a pattern that repeats after 96 metres goes on from one piece to the next
+				M.A = FVector2D(U * P.Half, 2.0 * j + (2 * First) % 96);
+				M.Edge = (float)FMath::Abs(U) * (U < 0.0 ? P.RailL : P.RailR);
+				G.Add(Q.Surface(i, U), (P.U - P.R * Slope).GetSafeNormal(), EBellyLook::Track, M);
+			}
+		}
+		for (int32 j = 0; j < Count; ++j)
+		{
+			if (Q.Gap(First + j)) continue;
+			for (int32 k = 0; k < K; ++k) G.Quad(Row[j] + k, Row[j] + k + 1, Row[j + 1] + k + 1, Row[j + 1] + k);
+		}
+		// ---- both sides of it
+		for (int32 s = 0; s < 2; ++s)
+		{
+			TArray<FEdge> E;
+			for (int32 j = -1; j <= Count + 1; ++j) E.Add(Q.Edge(First + j, s));
+			const double Sg = s ? 1.0 : -1.0;
+			TArray<int32> Bank;
+			for (int32 j = 0; j <= Count; ++j)
+			{
+				const FEdge &X = E[j + 1], &Was = E[j], &Then = E[j + 2];
+				Bank.Add(G.V.Num());
+				for (int32 k = 0; k < 5; ++k)
+				{
+					const FVector Across = X.Snow[FMath::Min(4, k + 1)] - X.Snow[FMath::Max(0, k - 1)], Along = Then.Snow[k] - Was.Snow[k];
+					FVector Nm = FVector::CrossProduct(Along, Across).GetSafeNormal(1e-9, FVector::UpVector);
+					if (Nm.Z < 0.0) Nm = -Nm;
+					FMore M;
+					M.Top = k == 0 ? 0.55f : 1.f;
+					G.Add(X.Snow[k], Nm, EBellyLook::Snow, M);
+				}
+			}
+			for (int32 j = 0; j < Count; ++j)
+			{
+				const int32 i = First + j;
+				if (Q.Gap(i)) continue;
+				const FEdge &X = E[j + 1], &Y = E[j + 2];
+				const FBellyRibbon::FPoint &Pi = B.Points[Q.Id(i)], &Pn = B.Points[Q.Id(i + 1)];
+				const FVector In = -(Pi.R * Sg), Up = Pi.U;
+				const auto Four = [&](const FVector& a, const FVector& b, const FVector& d, const FVector& e, const FVector& Nm, EBellyLook Look, const FMore& M) { const int32 k = G.Add(a, Nm, Look, M); G.Add(b, Nm, Look, M); G.Add(d, Nm, Look, M); G.Add(e, Nm, Look, M); G.Quad(k, k + 1, k + 2, k + 3); };
+				if (X.Rail > 0.05 || Y.Rail > 0.05)
+				{
+					// text runs from left to right for whoever stands on the track and looks at it
+					const FBellySign& Text = BoardOf(Q, i, s);
+					const double U0 = (i % 4) / 4.0, U1 = U0 + 0.25;
+					FMore M;
+					M.B = FVector2D(Text.X, Text.Y);
+					M.D = FVector2D(Text.W, Text.H);
+					const auto At = [&](const FVector& P, double U, double Vv) { M.A = FVector2D(s ? 1.0 - U : U, Vv); return G.Add(P, (In + Up * 0.1).GetSafeNormal(), EBellyLook::Board, M); };
+					const int32 a = At(X.Board[0], U0, 1.0), b = At(Y.Board[0], U1, 1.0), d = At(Y.Board[1], U1, 0.0), e = At(X.Board[1], U0, 0.0);
+					G.Quad(a, b, d, e);
+					FMore Snowy;
+					Four(X.Board[1], Y.Board[1], Y.Board[2], X.Board[2], Up, EBellyLook::Snow, Snowy);
+					FMore Back;
+					Back.B = FVector2D(0.10, 0.16);
+					Back.D = FVector2D(0.26, 0.0);
+					Four(X.Board[2], Y.Board[2], Y.Board[3], X.Board[3], -In, EBellyLook::Paint, Back);
+				}
+				if (!Q.Bridge(i)) for (int32 k = 0; k < 4; ++k) G.Quad(Bank[j] + k, Bank[j] + k + 1, Bank[j + 1] + k + 1, Bank[j + 1] + k);
+				else
+				{
+					// a beam on each side, and the belly of the bridge
+					FMore M;
+					M.B = FVector2D(0.30, 0.42);
+					M.D = FVector2D(0.52, 0.0);
+					const FVector Down0 = Pi.U * 1.15, Down1 = Pn.U * 1.15, O0 = X.E + Pi.R * (Sg * 0.40), O1 = Y.E + Pn.R * (Sg * 0.40);
+					Four(X.E, Y.E, O1, O0, Up, EBellyLook::Snow, FMore());
+					Four(O0, O1, O1 - Down1, O0 - Down0, -In, EBellyLook::Steel, M);
+					FMore Dark;
+					Dark.Top = 0.25f;
+					Four(O0 - Down0, O1 - Down1, Pn.P - Down1 * 1.12, Pi.P - Down0 * 1.12, -Up, EBellyLook::Cliff, Dark);
+				}
+			}
+		}
+		// ---- where it breaks off
+		for (int32 j = 0; j <= Count; ++j)
+		{
+			const int32 i = First + j;
+			if (!B.bLoop && (i == 0 || i == Q.N - 1)) continue;
+			const bool bHere = Q.Gap(i), bBefore = Q.Gap(i - 1);
+			if (j < Count && bHere && !bBefore) Curtain(G, Q, i, 1.0);
+			if (j < Count && !bHere && bBefore) Curtain(G, Q, i, -1.0);
+			if (j < Count && !bHere && !bBefore && Q.Bridge(i) != Q.Bridge(i - 1)) Curtain(G, Q, i, Q.Bridge(i) ? 1.0 : -1.0);
+		}
+	}
+}
+
+void BellyMesh::Track(const FBellyLevel& L, const FBellyLine& Line, TArray<FPiece>& Out)
+{
+	Signs();
+	TArray<TUniquePtr<FRoad>> Roads;
+	struct FJob { int32 r, First, Count; };
+	TArray<FJob> Jobs;
+	for (int32 r = 0; r < L.Ribbons.Num(); ++r)
+	{
+		Roads.Add(MakeUnique<FRoad>(L, r));
+		const int32 M = L.Ribbons[r].Pieces(), Parts = FMath::Max(1, FMath::RoundToInt32(M / 48.0));
+		for (int32 k = 0; k < Parts; ++k) { const int32 A = (int32)((int64)M * k / Parts), B = (int32)((int64)M * (k + 1) / Parts); if (B > A) Jobs.Add({ r, A, B - A }); }
+	}
+	const int32 Base = Out.Num();
+	Out.SetNum(Base + Jobs.Num());
+	ParallelFor(Jobs.Num(), [&](int32 k) { Out[Base + k].bShadow = true; Chunk(*Roads[Jobs[k].r], Line, Jobs[k].First, Jobs[k].Count, Out[Base + k].G); }, EParallelForFlags::Unbalanced);
+}
+
+// ------------------------------------------------------------------------------------------------ the country
+
+void BellyMesh::Land(const FBellyLevel& L, TArray<FPiece>& Out)
+{
+	constexpr int32 Size = 32;
+	const FBellyLand& Q = L.Land;
+	if (Q.W < 3 || Q.H < 3) return;
+	const int32 Nx = FMath::DivideAndRoundUp(Q.W - 1, Size), Ny = FMath::DivideAndRoundUp(Q.H - 1, Size), Base = Out.Num();
+	Out.SetNum(Base + Nx * Ny);
+	ParallelFor(Nx * Ny, [&](int32 k)
+	{
+		const int32 X0 = (k % Nx) * Size, Y0 = (k / Nx) * Size, X1 = FMath::Min(Q.W - 1, X0 + Size), Y1 = FMath::Min(Q.H - 1, Y0 + Size), Wide = X1 - X0 + 1;
+		FBellyGeo& G = Out[Base + k].G;
+		float Top = -100.f;
+		for (int32 y = Y0; y <= Y1; ++y) for (int32 x = X0; x <= X1; ++x) Top = FMath::Max(Top, Q.Of(x, y));
+		if (Top < -2.f) return;
+		for (int32 y = Y0; y <= Y1; ++y) for (int32 x = X0; x <= X1; ++x)
+		{
+			const int32 Xa = FMath::Max(0, x - 1), Xb = FMath::Min(Q.W - 1, x + 1), Ya = FMath::Max(0, y - 1), Yb = FMath::Min(Q.H - 1, y + 1);
+			const FVector Nm = FVector((Q.Of(Xa, y) - Q.Of(Xb, y)) / ((Xb - Xa) * Q.Cell), (Q.Of(x, Ya) - Q.Of(x, Yb)) / ((Yb - Ya) * Q.Cell), 1.0).GetSafeNormal();
+			G.Add(FVector(Q.Low.X + x * Q.Cell, Q.Low.Y + y * Q.Cell, Q.Of(x, y)), Nm, EBellyLook::Snow);
+		}
+		for (int32 y = 0; y + 1 < Y1 - Y0 + 1; ++y) for (int32 x = 0; x + 1 < Wide; ++x)
+		{
+			const int32 A = y * Wide + x, B = A + 1, D = A + Wide + 1, E = A + Wide;
+			const float Za = Q.Of(X0 + x, Y0 + y), Zb = Q.Of(X0 + x + 1, Y0 + y), Zd = Q.Of(X0 + x + 1, Y0 + y + 1), Ze = Q.Of(X0 + x, Y0 + y + 1);
+			if (FMath::Max(FMath::Max(Za, Zb), FMath::Max(Zd, Ze)) < -2.5f) continue;
+			// the shorter way across makes the nicer ridge
+			if (FMath::Abs(Za - Zd) < FMath::Abs(Zb - Ze)) G.Quad(A, B, D, E);
+			else G.Quad(B, D, E, A);
+		}
+	}, EParallelForFlags::Unbalanced);
+	for (int32 k = Out.Num() - 1; k >= Base; --k) if (Out[k].G.Empty()) Out.RemoveAtSwap(k);
+}
+
+// ------------------------------------------------------------------------------------------------ what people have built
+
+void BellyMesh::Stand(const FBellyLevel::FStand& S, int32 Seed, FBellyGeo& G, TArray<FTransform>& Seats)
+{
+	const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians(S.Yaw));
+	const auto At = [&](double X, double Y, double Z) { return S.At + Rot.RotateVector(FVector(X, Y, Z)); };
+	const FVector Right = Rot.RotateVector(FVector(0, -1, 0)), Up = FVector::UpVector;
+	const FLinearColor Tread(0.42f, 0.47f, 0.54f), Post(0.10f, 0.16f, 0.27f), Red(0.60f, 0.05f, 0.04f), Blue(0.04f, 0.16f, 0.42f);
+	const double Half = S.Long * 0.5;
+	double Top = 0.0;
+	for (int32 r = 0; r < S.Rows; ++r)
+	{
+		const double X = -0.45 - 0.92 * r;
+		Top = 0.75 + 0.44 * r;
+		G.Box(At(X, 0, (Top - 9.0) * 0.5), Rot, FVector(0.46, Half, (Top + 9.0) * 0.5), EBellyLook::Paint, r % 2 ? Tread : Tread * 0.86f);
+		for (double Y = -Half + 0.5; Y < Half - 0.4; Y += 0.74)
+		{
+			const int32 k = r * 131 + (int32)((Y + 200.0) * 10.0);
+			if (Dice(Seed, k) < 0.09) continue;
+			Seats.Add(FTransform(Rot * FQuat(FVector::UpVector, 0.5 * (Dice(Seed + 1, k) - 0.5)), At(X + 0.16 * (Dice(Seed + 2, k) - 0.5), Y + 0.22 * (Dice(Seed + 3, k) - 0.5), Top) * 100.0, FVector(0.84 + 0.30 * Dice(Seed + 4, k))));
+		}
+	}
+	// ---- in front of them somebody has paid for the wall
+	G.Box(At(0.42, 0, -3.4), Rot, FVector(0.10, Half + 0.1, 4.6), EBellyLook::Paint, Blue);
+	const int32 Ads = FMath::Max(1, FMath::FloorToInt32(S.Long / 8.2));
+	for (int32 i = 0; i < Ads; ++i) G.Sign(At(0.54, (i + 0.5 - Ads * 0.5) * 8.2, 0.62), -Right, Up, 8.0, 1.0, BellySigns::Ad((int32)(Dice(Seed + 9, i) * 997.0)));
+	if (S.Rows < 6) return;
+	// ---- a roof, for those who came to look and not to freeze
+	const double Back = -0.92 * S.Rows - 0.2, High = Top + 2.9;
+	for (int32 i = 0; i <= FMath::RoundToInt32(S.Long / 11.0); ++i)
+	{
+		const double Y = FMath::Lerp(-Half + 0.2, Half - 0.2, i / FMath::Max(1.0, FMath::RoundToDouble(S.Long / 11.0)));
+		G.Box(At(Back, Y, (High - 9.0) * 0.5), Rot, FVector(0.11, 0.11, (High + 9.0) * 0.5), EBellyLook::Paint, Post);
+	}
+	const FQuat Tilt = Rot * FQuat(FVector(0, 1, 0), -0.07);
+	const double Deep = -Back * 0.5 + 0.7, Mid = Back + Deep - 0.2;
+	G.Box(At(Mid, 0, High + 0.25), Tilt, FVector(Deep, Half + 0.5, 0.09), EBellyLook::Paint, Red);
+	G.Box(At(Mid, 0, High + 0.38), Tilt, FVector(Deep - 0.05, Half + 0.45, 0.07), EBellyLook::Snow);
+	G.Panel(At(Mid + Deep + 0.12, 0, High + 0.75), -Right, Up, 12.8, 1.6, SignOf(TEXT("bellyache")), 0.4f);
+	for (const double Y : { -Half - 0.2, Half + 0.2 })
+	{
+		G.Box(At(Back, Y, High + 1.8), Rot, FVector(0.05, 0.05, 2.2), EBellyLook::Paint, FLinearColor(0.7f, 0.7f, 0.7f));
+		G.Box(At(Back - 0.75, Y, High + 3.5), Rot, FVector(0.75, 0.02, 0.42), EBellyLook::Checker);
+	}
+}
+
+void BellyMesh::Arch(const FBellyLevel& L, double Way, const FBellySign* Text, bool bStart, FBellyGeo& G)
+{
+	const FBellySpot S = BellySim::OnWay(L, Way);
+	const FVector F = Level(S.F), R = FVector::CrossProduct(FVector::UpVector, F), Up = FVector::UpVector;
+	const FQuat Rot = Facing(F, Up);
+	const double Out = S.Half + 0.95, High = bStart ? 8.2 : 7.0;
+	const FVector Mid = S.C + Up * High;
+	for (const double Sg : { -1.0, 1.0 })
+	{
+		const FVector Foot = S.C + S.R * (Out * Sg), Head = Mid + R * (Out * Sg);
+		const double Long = Head.Z - Foot.Z + 4.0;
+		G.Box(FVector(Head.X, Head.Y, Head.Z - Long * 0.5 + 0.9), Rot, FVector(0.26, 0.26, Long * 0.5 + 0.4), EBellyLook::Stripes, FLinearColor(0.72f, 0.05f, 0.04f));
+		G.Box(Head + Up * 1.65, FQuat(F, UE_PI / 4) * Rot, FVector(0.30, 0.30, 0.30), EBellyLook::Lamp, FLinearColor(1.f, 0.62f, 0.12f));
+	}
+	G.Box(Mid, Rot, FVector(0.20, Out, 0.86), bStart ? EBellyLook::Checker : EBellyLook::Paint, FLinearColor(0.05f, 0.10f, 0.20f));
+	if (Text)
+	{
+		const double Wide = FMath::Min(12.8, Out * 1.7);
+		G.Panel(Mid - F * 0.36, R, Up, Wide, Wide / 8.0, *Text, 0.5f);
+		G.Panel(Mid + F * 0.36, -R, Up, Wide, Wide / 8.0, *Text, 0.5f);
+	}
+	G.Box(Mid - Up * 0.98, Rot, FVector(0.10, Out, 0.05), EBellyLook::Lamp, FLinearColor(0.25f, 0.75f, 1.f));
+	if (!bStart) return;
+	// ---- the lights everybody stares at
+	G.Box(Mid - Up * 1.75 - F * 0.1, Rot, FVector(0.16, 2.9, 0.58), EBellyLook::Paint, FLinearColor(0.02f, 0.02f, 0.025f));
+	for (int32 i = 0; i < 5; ++i) G.Box(Mid - Up * 1.75 - F * 0.30 + R * ((i - 2) * 1.12), FQuat(F, UE_PI / 4) * Rot, FVector(0.10, 0.30, 0.30), EBellyLook::Lamp, FLinearColor(1.f, 0.05f, 0.02f), (float)(i + 1));
+}
+
+void BellyMesh::Boards(const FBellyLevel& L, FBellyGeo& G)
+{
+	const FVector Up = FVector::UpVector;
+	/** Two posts, and one or two boards that face whoever comes along */
+	const auto Put = [&](double Way, double Side, std::initializer_list<const FBellySign*> Text, double Wide, double High) -> bool
+	{
+		const FBellySpot S = BellySim::OnWay(L, Way);
+		const FVector R = Level(S.R), At = S.C + S.R * (Side * S.Half) + R * (Side * (1.3 + Wide * 0.5));
+		bool bFree = true;
+		for (const double K : { -0.5, 0.0, 0.5 }) Cover(L, At + R * (K * Wide), 1.2, 0, S.Piece, [&](double Z) { if (Z > S.C.Z - 9.0) bFree = false; });
+		if (!bFree) return false;
+		const FVector F = Level(S.F).RotateAngleAxis(-12.0 * Side, Up), Right = FVector::CrossProduct(Up, F);
+		double Z = High;
+		for (const double K : { -0.42, 0.42 }) G.Box(At + Right * (K * Wide) + F * 0.16 + Up * (High * 0.5 - 3.0), Facing(F, Up), FVector(0.08, 0.08, High * 0.5 + 3.5), EBellyLook::Paint, FLinearColor(0.34f, 0.24f, 0.15f));
+		for (const FBellySign* X : Text) { if (X) G.Panel(At + Up * Z, Right, Up, Wide, Wide / 8.0, *X, 0.12f); Z += Wide / 8.0 + 0.14; }
+		return true;
+	};
+	for (int32 i = 0; i < L.Places.Num(); ++i)
+	{
+		const FBellySign* X = BellySigns::Find(TEXT("place:") + L.Places[i].Text);
+		if (!X) continue;
+		const double Side = i % 2 ? 1.0 : -1.0, Way = L.Places[i].Way - 34.0;
+		if (!Put(Way, Side, { X }, 7.2, 3.1)) Put(Way, -Side, { X }, 7.2, 3.1);
+	}
+	for (int32 r = 1; r < L.Ribbons.Num(); ++r)
+	{
+		const FBellyRibbon& B = L.Ribbons[r];
+		const FBellySpot S = BellySim::OnWay(L, B.From);
+		const double Side = FVector::DotProduct(B.Points[FMath::Min(24, B.Points.Num() - 1)].P - S.C, S.R) > 0.0 ? 1.0 : -1.0;
+		const int32 Kmh = FMath::Clamp(FMath::CeilToInt32(B.Needs * 3.6f / 10.f) * 10, 60, 320);
+		const FBellySign *Name = BellySigns::Find(TEXT("cut:") + B.Name), *Speed = BellySigns::Find(FString::Printf(TEXT("kmh:%d"), Kmh));
+		for (const double Back : { 62.0, 74.0, 50.0 }) if (Put(B.From - Back, Side, { Speed, Name }, 8.8, 2.9)) break;
+		// arrows on the ice, to that side
+		for (const double Back : { 46.0, 34.0, 22.0 })
+		{
+			const FBellySpot At = BellySim::OnWay(L, B.From - Back, Side * S.Half * 0.52);
+			if (!At.bGap) G.Sheet(L, At.C, Facing(At.F, At.N), 2.6, 1.7, EBellyLook::Arrow, nullptr, (float)Side);
+		}
+	}
 }

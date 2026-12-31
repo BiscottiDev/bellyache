@@ -1,0 +1,205 @@
+0.00 0.00 Rahal Straight
+1.21 22.77 Rahal Straight
+1.57 45.43 Rahal Straight
+1.51 75.10 Rahal Straight
+1.69 98.56 Rahal Straight
+2.85 118.02 Rahal Straight
+4.79 152.16 Rahal Straight
+5.25 174.79 Rahal Straight
+4.66 195.98 Rahal Straight
+2.42 232.25 Rahal Straight
+1.88 246.42 Rahal Straight
+2.71 258.32 Rahal Straight
+4.56 268.46 Rahal Straight
+7.82 282.86 Rahal Straight
+15.32 308.74 The Corkscrew
+20.79 324.09 The Corkscrew
+22.33 330.92 The Corkscrew
+22.38 336.46 The Corkscrew
+21.36 341.84 The Corkscrew
+18.79 347.02 The Corkscrew
+14.27 350.74 The Corkscrew
+8.68 352.69 The Corkscrew
+-0.29 353.71 The Corkscrew
+-7.69 354.26 The Corkscrew
+-13.21 355.49 The Corkscrew
+-18.24 357.75 The Corkscrew
+-22.89 361.47 The Corkscrew
+-26.48 366.23 The Corkscrew
+-28.76 371.60 The Corkscrew
+-31.89 386.19 The Corkscrew
+-34.54 406.17 WeatherTech Raceway Laguna Seca
+-35.77 422.82 WeatherTech Raceway Laguna Seca
+-35.38 440.50 WeatherTech Raceway Laguna Seca
+-33.02 456.28 WeatherTech Raceway Laguna Seca
+-31.74 469.91 WeatherTech Raceway Laguna Seca
+-32.05 484.18 WeatherTech Raceway Laguna Seca
+-33.40 496.02 WeatherTech Raceway Laguna Seca
+-36.52 513.71 WeatherTech Raceway Laguna Seca
+-40.92 529.32 Rainey Curve
+-45.81 539.78 Rainey Curve
+-51.71 548.67 Rainey Curve
+-59.64 557.64 Rainey Curve
+-67.21 564.69 Rainey Curve
+-75.56 570.72 Rainey Curve
+-82.00 574.23 Rainey Curve
+-89.08 576.75 Rainey Curve
+-98.03 578.78 Rainey Curve
+-105.00 579.29 Rainey Curve
+-113.88 578.06 WeatherTech Raceway Laguna Seca
+-160.20 565.47 WeatherTech Raceway Laguna Seca
+-176.48 560.57 WeatherTech Raceway Laguna Seca
+-236.97 542.01 WeatherTech Raceway Laguna Seca
+-265.48 533.26 WeatherTech Raceway Laguna Seca
+-290.19 525.71 WeatherTech Raceway Laguna Seca
+-295.78 524.22 WeatherTech Raceway Laguna Seca
+-301.69 523.06 WeatherTech Raceway Laguna Seca
+-307.53 522.48 WeatherTech Raceway Laguna Seca
+-313.44 522.96 WeatherTech Raceway Laguna Seca
+-319.26 524.17 WeatherTech Raceway Laguna Seca
+-324.95 525.99 WeatherTech Raceway Laguna Seca
+-330.12 528.64 WeatherTech Raceway Laguna Seca
+-335.06 531.85 WeatherTech Raceway Laguna Seca
+-339.45 535.96 WeatherTech Raceway Laguna Seca
+-343.20 540.05 WeatherTech Raceway Laguna Seca
+-346.27 544.86 WeatherTech Raceway Laguna Seca
+-349.34 549.89 WeatherTech Raceway Laguna Seca
+-374.67 598.54 WeatherTech Raceway Laguna Seca
+-411.04 667.93 WeatherTech Raceway Laguna Seca
+-424.84 694.31 WeatherTech Raceway Laguna Seca
+-440.32 723.81 WeatherTech Raceway Laguna Seca
+-453.78 749.49 WeatherTech Raceway Laguna Seca
+-455.99 753.58 WeatherTech Raceway Laguna Seca
+-458.83 758.95 WeatherTech Raceway Laguna Seca
+-462.13 764.03 WeatherTech Raceway Laguna Seca
+-464.17 766.00 WeatherTech Raceway Laguna Seca
+-466.79 767.67 WeatherTech Raceway Laguna Seca
+-469.41 768.75 WeatherTech Raceway Laguna Seca
+-472.61 769.22 WeatherTech Raceway Laguna Seca
+-475.82 769.11 WeatherTech Raceway Laguna Seca
+-478.72 768.41 WeatherTech Raceway Laguna Seca
+-481.26 767.26 WeatherTech Raceway Laguna Seca
+-484.00 765.05 WeatherTech Raceway Laguna Seca
+-487.34 761.39 WeatherTech Raceway Laguna Seca
+-491.61 755.21 WeatherTech Raceway Laguna Seca
+-512.95 722.88 WeatherTech Raceway Laguna Seca
+-660.32 522.04 WeatherTech Raceway Laguna Seca
+-669.42 509.64 WeatherTech Raceway Laguna Seca
+-685.37 485.03 WeatherTech Raceway Laguna Seca
+-746.43 349.65 WeatherTech Raceway Laguna Seca
+-752.15 334.32 WeatherTech Raceway Laguna Seca
+-756.87 318.80 WeatherTech Raceway Laguna Seca
+-759.34 308.29 WeatherTech Raceway Laguna Seca
+-761.22 292.11 WeatherTech Raceway Laguna Seca
+-761.92 277.72 WeatherTech Raceway Laguna Seca
+-762.18 239.77 WeatherTech Raceway Laguna Seca
+-761.94 204.91 WeatherTech Raceway Laguna Seca
+-761.59 196.75 WeatherTech Raceway Laguna Seca
+-759.59 146.83 WeatherTech Raceway Laguna Seca
+-758.36 115.93 Andretti Hairpin
+-757.03 105.15 Andretti Hairpin
+-754.32 98.01 Andretti Hairpin
+-751.08 93.03 Andretti Hairpin
+-747.35 88.57 Andretti Hairpin
+-742.46 84.75 Andretti Hairpin
+-736.42 81.78 Andretti Hairpin
+-729.12 79.70 Andretti Hairpin
+-720.77 79.37 Andretti Hairpin
+-712.04 80.72 Andretti Hairpin
+-703.92 83.15 Andretti Hairpin
+-696.99 86.18 Andretti Hairpin
+-691.42 90.41 Andretti Hairpin
+-687.30 95.49 Andretti Hairpin
+-684.09 100.61 Andretti Hairpin
+-682.07 106.48 Andretti Hairpin
+-680.66 112.47 Andretti Hairpin
+-680.45 118.23 Andretti Hairpin
+-681.93 123.87 Andretti Hairpin
+-692.23 155.34 WeatherTech Raceway Laguna Seca
+-694.86 165.37 WeatherTech Raceway Laguna Seca
+-698.88 184.35 WeatherTech Raceway Laguna Seca
+-701.13 199.73 WeatherTech Raceway Laguna Seca
+-702.62 218.73 WeatherTech Raceway Laguna Seca
+-702.86 237.57 WeatherTech Raceway Laguna Seca
+-702.47 246.05 WeatherTech Raceway Laguna Seca
+-702.21 253.19 WeatherTech Raceway Laguna Seca
+-699.61 273.73 WeatherTech Raceway Laguna Seca
+-694.34 303.32 WeatherTech Raceway Laguna Seca
+-691.47 319.42 WeatherTech Raceway Laguna Seca
+-690.07 325.10 WeatherTech Raceway Laguna Seca
+-688.19 330.66 WeatherTech Raceway Laguna Seca
+-685.55 335.86 WeatherTech Raceway Laguna Seca
+-682.27 340.53 WeatherTech Raceway Laguna Seca
+-678.28 344.67 WeatherTech Raceway Laguna Seca
+-673.63 348.46 WeatherTech Raceway Laguna Seca
+-668.52 351.63 WeatherTech Raceway Laguna Seca
+-663.09 354.06 WeatherTech Raceway Laguna Seca
+-657.38 355.76 WeatherTech Raceway Laguna Seca
+-651.52 356.69 WeatherTech Raceway Laguna Seca
+-645.69 356.58 WeatherTech Raceway Laguna Seca
+-639.84 355.83 WeatherTech Raceway Laguna Seca
+-510.42 324.99 WeatherTech Raceway Laguna Seca
+-480.44 317.84 WeatherTech Raceway Laguna Seca
+-453.86 311.49 WeatherTech Raceway Laguna Seca
+-441.94 307.50 WeatherTech Raceway Laguna Seca
+-431.00 301.54 WeatherTech Raceway Laguna Seca
+-423.07 295.09 WeatherTech Raceway Laguna Seca
+-417.51 288.86 WeatherTech Raceway Laguna Seca
+-413.49 283.28 WeatherTech Raceway Laguna Seca
+-409.37 274.43 WeatherTech Raceway Laguna Seca
+-406.92 267.02 WeatherTech Raceway Laguna Seca
+-405.69 258.26 WeatherTech Raceway Laguna Seca
+-396.18 140.93 WeatherTech Raceway Laguna Seca
+-395.59 127.10 WeatherTech Raceway Laguna Seca
+-395.57 114.73 WeatherTech Raceway Laguna Seca
+-397.06 92.91 WeatherTech Raceway Laguna Seca
+-399.26 75.57 WeatherTech Raceway Laguna Seca
+-402.89 56.64 WeatherTech Raceway Laguna Seca
+-409.50 31.49 WeatherTech Raceway Laguna Seca
+-436.26 -62.95 WeatherTech Raceway Laguna Seca
+-443.55 -88.67 WeatherTech Raceway Laguna Seca
+-450.85 -114.43 WeatherTech Raceway Laguna Seca
+-456.88 -135.47 WeatherTech Raceway Laguna Seca
+-458.57 -141.20 WeatherTech Raceway Laguna Seca
+-459.54 -147.12 WeatherTech Raceway Laguna Seca
+-459.98 -152.99 WeatherTech Raceway Laguna Seca
+-459.76 -158.78 WeatherTech Raceway Laguna Seca
+-458.77 -164.50 WeatherTech Raceway Laguna Seca
+-457.32 -169.88 WeatherTech Raceway Laguna Seca
+-455.26 -175.25 WeatherTech Raceway Laguna Seca
+-452.60 -180.54 WeatherTech Raceway Laguna Seca
+-449.44 -185.54 WeatherTech Raceway Laguna Seca
+-445.56 -190.07 WeatherTech Raceway Laguna Seca
+-441.09 -194.11 WeatherTech Raceway Laguna Seca
+-436.32 -197.26 WeatherTech Raceway Laguna Seca
+-431.53 -200.03 WeatherTech Raceway Laguna Seca
+-426.51 -202.44 WeatherTech Raceway Laguna Seca
+-421.17 -204.28 WeatherTech Raceway Laguna Seca
+-415.66 -206.11 WeatherTech Raceway Laguna Seca
+-409.91 -207.38 WeatherTech Raceway Laguna Seca
+-404.28 -208.18 WeatherTech Raceway Laguna Seca
+-398.82 -208.86 WeatherTech Raceway Laguna Seca
+-393.59 -209.12 WeatherTech Raceway Laguna Seca
+-386.66 -209.15 WeatherTech Raceway Laguna Seca
+-374.47 -208.08 WeatherTech Raceway Laguna Seca
+-339.53 -203.68 WeatherTech Raceway Laguna Seca
+-238.57 -185.12 WeatherTech Raceway Laguna Seca
+-158.89 -173.16 WeatherTech Raceway Laguna Seca
+-146.43 -171.28 WeatherTech Raceway Laguna Seca
+-126.96 -167.86 WeatherTech Raceway Laguna Seca
+-98.67 -162.86 WeatherTech Raceway Laguna Seca
+-84.45 -160.33 WeatherTech Raceway Laguna Seca
+-69.28 -157.83 WeatherTech Raceway Laguna Seca
+-65.03 -156.30 WeatherTech Raceway Laguna Seca
+-61.02 -154.23 WeatherTech Raceway Laguna Seca
+-57.39 -151.45 WeatherTech Raceway Laguna Seca
+-54.61 -148.03 WeatherTech Raceway Laguna Seca
+-52.43 -144.13 WeatherTech Raceway Laguna Seca
+-34.49 -110.39 WeatherTech Raceway Laguna Seca
+-20.62 -82.65 WeatherTech Raceway Laguna Seca
+-16.53 -73.66 WeatherTech Raceway Laguna Seca
+-13.63 -65.85 WeatherTech Raceway Laguna Seca
+-11.07 -57.97 WeatherTech Raceway Laguna Seca
+-8.02 -47.34 WeatherTech Raceway Laguna Seca
+-6.12 -38.96 WeatherTech Raceway Laguna Seca
+-2.65 -20.40 WeatherTech Raceway Laguna Seca

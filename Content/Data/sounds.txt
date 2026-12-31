@@ -205,3 +205,12 @@ swell_whale_free swell 0.317 0 0 0 swell_whale_free
 swell_voyage swell 0.269 0 0 0 swell_voyage
 swell_credits swell 0.324 0 0 0 swell_credits
 layer swell 0.207 0 0 0 layer_1 layer_2 layer_3 layer_4 layer_5
+; the race, made by Art/race/sounds.ps1
+fart_start world 0.42 0.05 55 0 fart_start_1 fart_start_2 fart_start_3 fart_start_4
+fart_loop world 0.30 0 55 1 fart_loop
+fart_end world 0.36 0.06 45 0 fart_end_1 fart_end_2 fart_end_3
+push world 0.34 0.04 40 0 push_1 push_2 push_3
+scrape_loop world 0.24 0 40 1 scrape_loop
+crowd_loop world 0.40 0 190 1 crowd_loop
+beep ui 0.30 0 0 0 beep
+go ui 0.42 0 0 0 go

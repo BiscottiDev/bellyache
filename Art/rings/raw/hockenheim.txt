@@ -1,0 +1,267 @@
+0.00 0.00 Ravenol-Kurve
+-14.75 27.18 Ravenol-Kurve
+-16.70 31.29 Ravenol-Kurve
+-17.88 34.43 Ravenol-Kurve
+-18.42 37.67 Ravenol-Kurve
+-18.46 40.96 Ravenol-Kurve
+-17.94 43.62 Ravenol-Kurve
+-16.51 48.04 Ravenol-Kurve
+0.08 83.08 Ravenol-Kurve
+13.70 113.06 Ravenol-Kurve
+25.99 139.56 Ravenol-Kurve
+33.99 154.51 Ravenol-Kurve
+38.96 163.77 Ravenol-Kurve
+45.41 173.55 Ravenol-Kurve
+52.97 184.48
+59.93 193.60
+66.33 200.94
+80.22 216.55
+94.13 231.84
+123.08 261.86
+132.17 272.02
+152.30 292.45
+155.76 296.01
+192.43 333.61
+262.27 405.48
+286.80 432.56 Bernie-Ecclestone-Kurve
+306.68 453.15 Bernie-Ecclestone-Kurve
+317.43 463.86 Bernie-Ecclestone-Kurve
+323.43 469.09 Bernie-Ecclestone-Kurve
+327.72 472.36 Bernie-Ecclestone-Kurve
+331.89 474.22 Bernie-Ecclestone-Kurve
+336.72 475.05 Bernie-Ecclestone-Kurve
+340.63 474.71 Bernie-Ecclestone-Kurve
+344.79 473.29 Bernie-Ecclestone-Kurve
+348.18 471.38 Bernie-Ecclestone-Kurve
+351.24 468.75 Bernie-Ecclestone-Kurve
+354.34 465.22 Bernie-Ecclestone-Kurve
+357.14 461.01 Bernie-Ecclestone-Kurve
+362.28 454.00 Bernie-Ecclestone-Kurve
+366.33 447.03 Bernie-Ecclestone-Kurve
+369.23 440.90 Bernie-Ecclestone-Kurve
+371.61 434.72 Bernie-Ecclestone-Kurve
+373.08 429.42 Bernie-Ecclestone-Kurve
+374.12 422.62 Einfahrt Parabolika
+374.35 414.70 Einfahrt Parabolika
+375.07 397.04 Einfahrt Parabolika
+375.71 380.16 Einfahrt Parabolika
+376.56 373.46 Einfahrt Parabolika
+378.16 367.28 Einfahrt Parabolika
+380.71 361.24 Einfahrt Parabolika
+383.90 355.73 Einfahrt Parabolika
+388.90 349.33 Einfahrt Parabolika
+391.95 346.13 Einfahrt Parabolika
+397.40 340.82 Einfahrt Parabolika
+401.93 337.11 Einfahrt Parabolika
+405.78 333.92 Einfahrt Parabolika
+419.44 324.97 Einfahrt Parabolika
+442.47 311.59 Hochgeschwindigkeits-(Parabolika-)Kurve
+477.19 291.38 Hochgeschwindigkeits-(Parabolika-)Kurve
+510.94 274.10 Hochgeschwindigkeits-(Parabolika-)Kurve
+570.79 243.73 Hochgeschwindigkeits-(Parabolika-)Kurve
+597.10 232.51 Hochgeschwindigkeits-(Parabolika-)Kurve
+615.18 225.68 Hochgeschwindigkeits-(Parabolika-)Kurve
+631.67 219.54 Hochgeschwindigkeits-(Parabolika-)Kurve
+658.06 210.60 Hochgeschwindigkeits-(Parabolika-)Kurve
+676.72 204.93 Hochgeschwindigkeits-(Parabolika-)Kurve
+694.77 199.77 Hochgeschwindigkeits-(Parabolika-)Kurve
+732.39 191.20 Hochgeschwindigkeits-(Parabolika-)Kurve
+756.53 186.41 Hochgeschwindigkeits-(Parabolika-)Kurve
+778.18 183.32 Hochgeschwindigkeits-(Parabolika-)Kurve
+797.60 181.07 Hochgeschwindigkeits-(Parabolika-)Kurve
+813.50 179.50 Hochgeschwindigkeits-(Parabolika-)Kurve
+840.71 177.42 Hochgeschwindigkeits-(Parabolika-)Kurve
+862.12 176.39 Hochgeschwindigkeits-(Parabolika-)Kurve
+889.32 175.84 Hochgeschwindigkeits-(Parabolika-)Kurve
+905.69 176.17 Hochgeschwindigkeits-(Parabolika-)Kurve
+920.72 176.76 Hochgeschwindigkeits-(Parabolika-)Kurve
+939.93 178.28 Hochgeschwindigkeits-(Parabolika-)Kurve
+953.09 179.89 Hochgeschwindigkeits-(Parabolika-)Kurve
+969.07 182.01 Hochgeschwindigkeits-(Parabolika-)Kurve
+988.65 185.47 Hochgeschwindigkeits-(Parabolika-)Kurve
+1004.28 188.76 Hochgeschwindigkeits-(Parabolika-)Kurve
+1014.84 191.19 Hochgeschwindigkeits-(Parabolika-)Kurve
+1038.57 197.69 Hochgeschwindigkeits-(Parabolika-)Kurve
+1055.88 202.73 Hochgeschwindigkeits-(Parabolika-)Kurve
+1081.90 211.35 Hochgeschwindigkeits-(Parabolika-)Kurve
+1108.38 220.87 Hochgeschwindigkeits-(Parabolika-)Kurve
+1147.70 235.54 Hochgeschwindigkeits-(Parabolika-)Kurve
+1177.66 246.22
+1315.36 297.32
+1371.67 318.85 Spitzkehre
+1380.21 321.73 Spitzkehre
+1401.64 329.62 Spitzkehre
+1417.41 335.96 Spitzkehre
+1422.71 337.73 Spitzkehre
+1427.37 338.29 Spitzkehre
+1431.27 337.82 Spitzkehre
+1433.77 336.98 Spitzkehre
+1437.18 334.56 Spitzkehre
+1438.64 332.23 Spitzkehre
+1439.97 328.79 Spitzkehre
+1440.40 325.19 Spitzkehre
+1439.97 321.72 Spitzkehre
+1438.61 318.62 Spitzkehre
+1436.99 316.38 Spitzkehre
+1434.92 314.60 Spitzkehre
+1424.82 307.62 Spitzkehre
+1388.44 283.04
+1335.49 249.99
+1333.70 248.80
+1283.43 214.63
+1234.07 180.52
+1220.76 172.04
+1177.62 144.21
+1112.01 100.80
+1104.17 94.83
+1100.09 91.99
+1093.63 88.19
+1088.48 86.20
+1083.89 84.90
+1079.59 84.21
+1073.58 83.77
+1068.43 83.60
+1049.50 85.36
+1018.05 89.30
+989.26 93.18
+934.23 100.78
+882.66 107.77
+875.99 109.12
+821.07 116.17
+814.67 117.10
+811.00 117.22
+807.87 116.67
+804.49 115.23
+801.71 113.16
+799.65 110.83
+798.10 107.67
+796.73 103.32
+796.07 98.66
+795.37 90.11
+794.94 80.69
+794.81 72.37
+795.15 64.28
+796.49 53.93
+797.29 47.05
+799.18 36.66
+801.02 28.19
+803.89 19.10
+808.89 8.33
+815.02 -0.53
+823.54 -10.77
+829.13 -18.61
+833.03 -26.66
+835.71 -35.32
+836.36 -43.90
+835.95 -49.31
+834.83 -55.59
+834.00 -59.19
+831.67 -66.18
+828.18 -74.43
+823.13 -82.34
+817.65 -90.45
+812.65 -97.36
+806.91 -102.92
+798.23 -110.18
+791.93 -114.99
+785.31 -119.82
+751.51 -142.25
+713.82 -167.03
+656.50 -204.83
+603.81 -239.50
+565.04 -264.91
+540.30 -280.39 Mobil 1 Kurve
+526.80 -289.25 Mobil 1 Kurve
+517.22 -293.84 Mobil 1 Kurve
+509.95 -297.07 Mobil 1 Kurve
+504.18 -299.08 Mobil 1 Kurve
+499.35 -300.24 Mobil 1 Kurve
+494.40 -300.92 Mobil 1 Kurve
+487.07 -301.46 Mobil 1 Kurve
+476.51 -301.04 Mobil 1 Kurve
+471.05 -300.55 Mobil 1 Kurve
+466.49 -299.94 Mobil 1 Kurve
+457.31 -298.14 Mobil 1 Kurve
+450.23 -295.80 Mobil 1 Kurve
+443.38 -292.48 Mobil 1 Kurve
+437.36 -289.13 Mobil 1 Kurve
+430.78 -284.73 Mobil 1 Kurve
+427.13 -281.68 Mobil 1 Kurve
+424.44 -278.99 Mobil 1 Kurve
+414.47 -268.04 Mobil 1 Kurve
+404.76 -256.90
+346.38 -186.63
+278.61 -107.98 Sachs-Kurve
+271.30 -100.75 Sachs-Kurve
+266.11 -96.72 Sachs-Kurve
+261.02 -93.43 Sachs-Kurve
+256.25 -91.07 Sachs-Kurve
+252.27 -89.78 Sachs-Kurve
+246.12 -88.99 Sachs-Kurve
+240.18 -88.96 Sachs-Kurve
+236.50 -89.35 Sachs-Kurve
+231.05 -90.51 Sachs-Kurve
+225.04 -92.43 Sachs-Kurve
+221.07 -94.48 Sachs-Kurve
+217.70 -96.83 Sachs-Kurve
+214.67 -99.63 Sachs-Kurve
+211.62 -103.27 Sachs-Kurve
+208.81 -106.84 Sachs-Kurve
+206.86 -110.86 Sachs-Kurve
+204.96 -116.08 Sachs-Kurve
+203.56 -121.60 Sachs-Kurve
+203.01 -126.62 Sachs-Kurve
+203.03 -133.46 Sachs-Kurve
+203.63 -137.92 Sachs-Kurve
+204.89 -144.31
+209.15 -158.33
+219.62 -191.42
+224.18 -205.90
+229.01 -218.19
+232.79 -224.35
+236.82 -230.61
+241.88 -235.77
+248.86 -240.73
+256.21 -244.98
+278.60 -255.14
+288.51 -259.72
+296.09 -263.83
+300.82 -267.16
+306.15 -272.05
+310.91 -277.42
+314.95 -282.13
+320.64 -289.74
+331.27 -305.09
+347.05 -327.90
+356.48 -344.68
+358.75 -352.98
+358.83 -360.25
+357.55 -367.35
+355.14 -373.60
+352.05 -379.29
+348.32 -384.18
+339.07 -391.32
+327.77 -399.67 Südkurve
+291.60 -426.39 Südkurve
+281.81 -432.34 Südkurve
+275.09 -435.90 Südkurve
+268.78 -437.80 Südkurve
+262.55 -439.10 Südkurve
+256.56 -439.76 Südkurve
+250.17 -439.66 Südkurve
+243.84 -438.47 Südkurve
+237.14 -436.18 Südkurve
+231.03 -433.79 Südkurve
+224.79 -429.86 Südkurve
+219.66 -425.57 Südkurve
+214.49 -420.77 Südkurve
+209.59 -415.52 Südkurve
+205.67 -410.54 Südkurve
+199.71 -402.99
+193.08 -392.87
+187.21 -381.25
+137.18 -279.80
+107.61 -215.68
+107.13 -214.63
+99.22 -198.44
+53.54 -102.25

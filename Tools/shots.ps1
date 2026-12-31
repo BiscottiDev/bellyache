@@ -1,9 +1,14 @@
-﻿# Plays by itself and takes pictures (Saved\Shots).
-#   Tools\shots.ps1 menus | play -Level 1,2,3 | death -Level 2 | marathon | net     [-Slot x: with a save file of its own]
+# Plays by itself and takes pictures (Saved\Shots).
+#   Tools\shots.ps1 menus                 every page once
+#   Tools\shots.ps1 tour -Level 1,2,3     looks at a level from twelve places
+#   Tools\shots.ps1 play -Level 1,2,3     whole races, driven by a pilot      [-Rivals 0..2, 3 nobody] [-Pilot 0 the best, 1 used to it, 2 first evening]
+#   Tools\shots.ps1 speed -Level 10       how long a picture takes, in real time, half a minute
+#   Tools\shots.ps1 death -Level 2 | clock -Level 1 | grand | net     [-Slot x: with a save file of its own]
+#   Tools\shots.ps1 keys                  presses every key and button there is
 #   Tools\shots.ps1 steam     opens a private race on Steam and leaves it (Steam must run; it shows you in "Spacewar" meanwhile)
 #   Tools\shots.ps1 steamnet  two programs race through Steam's driver on this machine.   menus -Steam: the pages as they look with friends
 #   -Exe Packaged\Windows\Bellyache\Binaries\Win64\Bellyache-Win64-Shipping.exe     tests the finished game
-param([string]$Kind = 'menus', [int[]]$Level = @(1), [int]$AtOnce = 3, [string]$Exe = '', [string]$Size = '1600x900', [int]$Limit = 75, [string]$Slot = '', [switch]$Steam)
+param([string]$Kind = 'menus', [int[]]$Level = @(1), [int]$AtOnce = 3, [string]$Exe = '', [string]$Size = '1600x900', [int]$Limit = 75, [int]$Rivals = 1, [int]$Pilot = 0, [string]$Slot = '', [switch]$Steam)
 $root = Split-Path $PSScriptRoot
 $ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { "$env:USERPROFILE\Epic Games\UE_5.9" }
 $out = "$root\Saved\Shots"
@@ -13,7 +18,7 @@ function Start-One([string]$What, [int]$N, [string]$More) {
 	$log = "$root\Saved\test_${What}_$N.log"
 	$said = "$out\test_${What}_$N.txt"
 	if (Test-Path $said) { Remove-Item $said }
-	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash -nosound -unattended -NoLogTimes -abslog=`"$log`" $More"
+	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash -nosound -unattended -NoLogTimes -bellyrivals=$Rivals -bellypilot=$Pilot -abslog=`"$log`" $More"
 	$a += if ($Steam -or $Kind -like 'steam*') { ' -bellyfriends' } else { ' -nosteam' }
 	if ($Kind -eq 'steamnet') { $a += ' -bellyloop' }
 	if ($Slot) { $a += " -bellyslot=$Slot" }

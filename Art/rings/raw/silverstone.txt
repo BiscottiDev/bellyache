@@ -1,0 +1,509 @@
+0.00 0.00 Hamilton Straight
+35.40 46.41 Hamilton Straight
+35.92 47.09 Hamilton Straight
+126.63 166.03 Hamilton Straight
+229.23 300.55 Hamilton Straight
+266.14 348.45 Abbey
+273.51 358.11 Abbey
+280.77 366.95 Abbey
+284.35 371.04 Abbey
+286.26 372.88 Abbey
+288.22 374.44 Abbey
+291.11 376.32 Abbey
+294.29 378.06 Abbey
+297.73 379.63 Abbey
+301.13 381.22 Abbey
+304.10 382.22 Abbey
+308.11 383.28 Abbey
+312.22 384.37 Abbey
+316.20 385.11 Abbey
+321.72 385.98 Abbey
+328.13 386.81 Abbey
+333.70 387.33 Abbey
+338.44 387.63 Abbey
+345.13 387.69 Abbey
+354.81 387.57 Abbey
+360.16 387.23 Abbey
+365.54 386.59 Abbey
+377.52 384.97 Abbey
+390.71 382.86 Abbey
+406.63 380.59
+448.86 373.84
+461.47 371.92
+468.39 371.34
+475.43 371.02 Farm Curve
+482.99 371.10 Farm Curve
+491.80 371.97 Farm Curve
+499.42 372.79 Farm Curve
+506.98 374.16 Farm Curve
+514.18 376.08 Farm Curve
+521.18 378.07 Farm Curve
+526.51 379.75 Farm Curve
+533.97 382.60 Farm Curve
+540.59 385.60 Farm Curve
+548.26 389.53 Farm Curve
+555.61 394.14 Farm Curve
+567.25 402.94
+707.15 515.08 Village
+712.41 518.03 Village
+715.95 519.55 Village
+718.89 520.41 Village
+721.85 520.86 Village
+725.12 521.19 Village
+728.07 521.33 Village
+730.53 521.10 Village
+733.25 520.43 Village
+736.33 519.16 Village
+738.84 517.80 Village
+741.27 516.19 Village
+743.60 514.32 Village
+745.78 512.31 Village
+748.12 508.51 Village
+749.76 504.25 Village
+755.21 487.72 The Loop
+778.35 412.27 The Loop
+779.14 410.21 The Loop
+780.02 408.47 The Loop
+780.93 406.92 The Loop
+782.02 405.29 The Loop
+783.69 403.22 The Loop
+785.74 401.08 The Loop
+787.82 399.31 The Loop
+790.21 397.78 The Loop
+792.69 396.40 The Loop
+795.07 395.30 The Loop
+798.18 394.56 The Loop
+800.75 394.20 The Loop
+803.06 394.30 The Loop
+805.85 394.73 The Loop
+808.20 395.54 The Loop
+811.10 396.91 The Loop
+814.14 398.95 The Loop
+817.30 401.87 The Loop
+819.77 404.88 The Loop
+821.97 408.26 The Loop
+825.33 414.22 The Loop
+827.38 417.77 The Loop
+829.56 422.50 The Loop
+831.60 427.30 The Loop
+834.30 433.84 The Loop
+836.56 439.58 The Loop
+839.98 448.12 The Loop
+843.47 458.66 The Loop
+846.16 468.08 The Loop
+849.07 478.64 The Loop
+851.77 489.96 The Loop
+854.05 500.37 The Loop
+855.87 511.00 Aintree
+857.29 522.89 Aintree
+858.35 534.79 Aintree
+858.86 542.65 Aintree
+859.04 549.50 Aintree
+859.20 557.46 Aintree
+858.83 563.25 Aintree
+857.95 569.13 Aintree
+856.56 574.43 Aintree
+854.87 579.17 Aintree
+852.96 582.65 Aintree
+850.91 585.95 Aintree
+847.83 589.44 Aintree
+837.82 599.11 Wellington Straight
+820.65 614.40 Wellington Straight
+799.13 635.37 Wellington Straight
+779.52 653.43 Wellington Straight
+759.91 671.22 Wellington Straight
+622.58 796.64 Wellington Straight
+555.31 857.55 Wellington Straight
+517.55 892.09 Wellington Straight
+509.43 899.43 Wellington Straight
+442.32 959.75 Wellington Straight
+377.00 1017.68 Brooklands
+370.93 1022.20 Brooklands
+366.33 1025.12 Brooklands
+362.36 1027.15 Brooklands
+357.80 1029.21 Brooklands
+352.94 1031.16 Brooklands
+348.25 1032.54 Brooklands
+344.36 1033.62 Brooklands
+340.97 1034.34 Brooklands
+338.37 1034.84 Brooklands
+333.27 1035.32 Brooklands
+328.15 1035.36 Brooklands
+323.03 1035.38 Brooklands
+317.97 1035.02 Brooklands
+312.85 1034.27 Brooklands
+307.91 1033.29 Brooklands
+303.09 1031.79 Brooklands
+298.24 1030.05 Brooklands
+293.53 1027.79 Brooklands
+291.44 1026.72 Brooklands
+287.47 1024.36 Brooklands
+285.93 1023.23 Brooklands
+284.00 1021.61 Brooklands
+282.47 1020.18 Brooklands
+279.72 1017.18 Brooklands
+278.40 1015.59 Brooklands
+276.70 1013.54 Brooklands
+275.33 1011.50 Brooklands
+273.94 1009.07 Brooklands
+272.74 1006.30 Brooklands
+271.41 1002.88 Brooklands
+270.45 999.10 Brooklands
+270.00 995.54 Brooklands
+263.91 931.30 Luffield
+262.60 923.72 Luffield
+260.46 916.91 Luffield
+258.77 913.40 Luffield
+256.74 909.93 Luffield
+254.32 906.33 Luffield
+251.53 902.61 Luffield
+248.82 899.47 Luffield
+245.65 896.69 Luffield
+241.52 893.26 Luffield
+238.64 891.16 Luffield
+236.05 889.47 Luffield
+233.81 888.40 Luffield
+231.39 887.36 Luffield
+228.11 885.91 Luffield
+224.43 884.58 Luffield
+221.11 883.78 Luffield
+218.06 883.40 Luffield
+214.48 883.04 Luffield
+210.44 882.82 Luffield
+206.92 882.95 Luffield
+203.01 883.40 Luffield
+199.70 884.09 Luffield
+195.98 885.29 Luffield
+192.48 886.58 Luffield
+188.37 888.40 Luffield
+183.63 890.86 Luffield
+180.01 893.22 Luffield
+176.91 895.56 Luffield
+174.45 897.90 Luffield
+172.13 900.33 Luffield
+169.90 903.08 Luffield
+166.90 907.24 Luffield
+165.86 908.96 Luffield
+164.00 912.13 Luffield
+162.34 915.39 Luffield
+161.20 918.37 Luffield
+160.19 920.95 Luffield
+159.38 923.44 Luffield
+158.72 925.62 Luffield
+158.24 927.89 Luffield
+157.74 930.42 Luffield
+157.40 933.63 Luffield
+157.18 935.96 Luffield
+157.25 938.72 Luffield
+157.40 941.14 Luffield
+157.65 943.82 Luffield
+158.15 947.35 Luffield
+159.03 951.01 Luffield
+160.03 954.93 Luffield
+162.09 959.92 Luffield
+164.04 963.89 Luffield
+180.57 996.38
+199.58 1035.34
+213.94 1064.56
+220.50 1077.87
+222.22 1081.11
+224.16 1084.78
+226.21 1088.04
+228.18 1091.14 Woodcote
+231.76 1096.67 Woodcote
+235.18 1101.47 Woodcote
+238.32 1105.28 Woodcote
+243.37 1111.12 Woodcote
+249.23 1117.74 Woodcote
+255.20 1124.40 Woodcote
+260.42 1130.19 Woodcote
+265.58 1135.26 Woodcote
+278.09 1146.54 Woodcote
+291.72 1157.37 Woodcote
+298.17 1162.15 Woodcote
+303.69 1166.12 Woodcote
+308.12 1169.27 Woodcote
+318.36 1175.41 Woodcote
+327.95 1180.60 Woodcote
+334.80 1183.67 Woodcote
+341.37 1186.32 Woodcote
+350.09 1189.26 Woodcote
+360.73 1192.29 Woodcote
+369.16 1194.39 Woodcote
+377.07 1195.92 Woodcote
+385.92 1197.37 Woodcote
+394.91 1198.68 Woodcote
+406.44 1200.07 Woodcote
+422.68 1201.98 National Pit Straight
+465.34 1206.24 National Pit Straight
+598.23 1218.89 National Pit Straight
+771.29 1232.85 Copse
+790.51 1233.60 Copse
+795.89 1233.80 Copse
+800.38 1233.70 Copse
+805.31 1233.36 Copse
+809.93 1232.51 Copse
+817.50 1230.43 Copse
+823.66 1228.07 Copse
+829.71 1225.45 Copse
+836.71 1221.98 Copse
+844.51 1217.14 Copse
+853.74 1209.82 Copse
+859.83 1204.01 Copse
+863.71 1199.62 Copse
+867.42 1194.92 Copse
+870.52 1190.21 Copse
+873.49 1185.32 Copse
+876.40 1179.63 Copse
+881.67 1166.07 Copse
+886.63 1152.01 Copse
+890.69 1140.73 Copse
+893.89 1129.86
+898.46 1114.05
+909.32 1075.49
+916.64 1045.03
+919.92 1028.10
+924.39 1005.17
+928.24 980.98
+929.83 967.58
+931.07 954.11
+932.77 934.64
+934.14 916.05
+935.93 888.68
+937.74 858.20
+939.79 812.55
+941.24 767.23 Maggotts
+941.72 754.98 Maggotts
+942.32 743.45 Maggotts
+942.92 736.87 Maggotts
+943.76 730.36 Maggotts
+945.02 723.68 Maggotts
+946.74 715.96 Maggotts
+949.20 707.53 Maggotts
+951.06 702.55 Maggotts
+953.51 696.56 Maggotts
+956.52 689.62 Maggotts
+959.64 682.77 Maggotts
+962.03 677.79 Maggotts
+964.50 673.57 Maggotts
+967.87 667.73 Maggotts
+971.42 662.39 Maggotts
+981.11 647.38 Maggotts
+983.82 642.46 Maggotts
+985.73 637.55 Maggotts
+987.53 632.18 Maggotts
+988.25 629.25 Maggotts
+988.78 626.08 Maggotts
+989.16 623.33 Maggotts
+989.44 619.81 Maggotts
+989.49 617.14 Maggotts
+989.57 614.27 Maggotts
+989.37 610.50 Maggotts
+989.08 607.66 Maggotts
+988.71 605.02 Maggotts
+988.15 602.21 Maggotts
+987.07 598.22 Maggotts
+985.63 593.51
+984.61 590.20
+982.63 584.57
+975.70 566.73
+969.38 549.37
+965.02 537.41 Becketts
+961.98 529.10 Becketts
+959.65 522.97 Becketts
+956.37 513.60 Becketts
+955.58 510.53 Becketts
+954.53 506.00 Becketts
+953.19 499.72 Becketts
+952.28 493.86 Becketts
+951.41 487.18 Becketts
+950.89 481.16 Becketts
+950.64 474.75 Becketts
+950.80 469.35 Becketts
+951.46 462.58 Becketts
+952.28 457.51 Becketts
+953.88 451.06 Becketts
+955.74 445.37 Becketts
+957.31 440.84 Becketts
+959.77 435.43 Becketts
+962.92 430.11 Becketts
+965.26 426.65 Becketts
+968.91 421.83 Becketts
+986.09 399.86 Becketts
+991.20 393.83 Chapel Curve
+993.45 390.89 Chapel Curve
+996.07 387.21 Chapel Curve
+998.07 383.98 Chapel Curve
+1000.20 379.05 Chapel Curve
+1002.28 373.26 Chapel Curve
+1003.22 370.07 Chapel Curve
+1004.47 365.46 Chapel Curve
+1005.51 358.47 Chapel Curve
+1005.84 354.13 Chapel Curve
+1005.91 350.15 Chapel Curve
+1005.79 345.58 Chapel Curve
+1005.42 341.22 Chapel Curve
+1004.70 335.50 Chapel Curve
+1003.61 330.79 Chapel Curve
+1001.95 325.69 Chapel Curve
+999.94 321.02 Chapel Curve
+997.57 316.46 Chapel Curve
+993.68 309.41 Chapel Curve
+990.92 305.62 Chapel Curve
+987.08 301.24 Chapel Curve
+983.01 296.98 Chapel Curve
+975.02 290.39 Chapel Curve
+974.53 290.04
+971.26 288.62
+967.61 287.23
+964.39 286.46
+961.09 286.09
+958.39 285.88
+954.89 286.00
+952.22 286.22
+949.66 286.53
+946.87 286.96
+943.59 287.84
+940.09 288.96
+936.44 290.51
+933.82 291.74
+931.13 293.47
+928.88 294.91
+926.57 296.59
+924.41 298.88
+922.16 301.32
+920.72 303.78
+919.74 306.00
+918.28 309.16
+918.21 307.40
+917.79 304.36
+916.28 300.26
+904.17 275.59
+896.34 259.57
+885.27 237.41
+870.53 211.89 Chapel Curve
+866.97 205.99 Chapel Curve
+862.74 198.00 Hangar Straight
+791.94 68.63 Hangar Straight
+735.89 -38.63 Hangar Straight
+658.15 -185.75 Hangar Straight
+630.72 -236.30 Hangar Straight
+618.12 -259.95 Hangar Straight
+604.98 -283.71 Hangar Straight
+600.73 -290.81 Hangar Straight
+592.46 -304.93 Hangar Straight
+586.54 -314.92 Hangar Straight
+582.48 -321.45 Hangar Straight
+578.72 -327.39 Hangar Straight
+570.98 -339.89 Hangar Straight
+563.86 -351.08 Hangar Straight
+551.93 -369.07 Hangar Straight
+542.49 -382.98 Hangar Straight
+537.73 -390.03 Hangar Straight
+533.67 -396.04 Hangar Straight
+524.13 -409.45 Hangar Straight
+518.25 -417.46 Hangar Straight
+511.49 -427.18 Hangar Straight
+504.33 -436.90 Stowe
+499.10 -443.71 Stowe
+495.62 -447.94 Stowe
+491.61 -452.39 Stowe
+488.47 -455.62 Stowe
+485.53 -458.36 Stowe
+481.90 -461.38 Stowe
+479.51 -463.28 Stowe
+476.81 -465.38 Stowe
+473.81 -467.79 Stowe
+470.16 -470.15 Stowe
+465.45 -472.38 Stowe
+459.98 -474.82 Stowe
+455.60 -476.51 Stowe
+450.67 -477.92 Stowe
+445.98 -479.15 Stowe
+439.76 -480.17 Stowe
+435.39 -480.58 Stowe
+431.16 -480.92 Stowe
+427.35 -481.11 Stowe
+422.47 -481.05 Stowe
+414.86 -480.41 Stowe
+409.25 -479.41 Stowe
+403.93 -477.93 Stowe
+398.75 -476.31 Stowe
+393.72 -474.41 Stowe
+388.31 -472.16 Stowe
+382.10 -468.92 Stowe
+377.18 -465.91 Stowe
+372.71 -462.64 Stowe
+369.78 -460.39 Stowe
+367.00 -457.88 Stowe
+363.41 -454.43 Stowe
+360.52 -451.71 Stowe
+357.44 -447.95 Stowe
+354.97 -444.81 Stowe
+352.31 -440.98 Stowe
+349.27 -436.22 Stowe
+347.08 -432.37 Stowe
+344.40 -426.81 Stowe
+341.45 -419.45 Stowe
+338.85 -412.64 Vale
+336.11 -406.50 Vale
+333.39 -400.07 Vale
+330.62 -394.58 Vale
+327.85 -389.16 Vale
+325.12 -383.97 Vale
+321.81 -377.64 Vale
+318.24 -371.32 Vale
+313.87 -363.76 Vale
+308.42 -354.86 Vale
+294.74 -333.85 Vale
+290.38 -327.30 Vale
+284.99 -319.63 Vale
+277.56 -309.50 Vale
+272.99 -303.72 Vale
+268.95 -298.49 Vale
+264.02 -292.35 Vale
+259.38 -287.14 Vale
+248.02 -274.52 Vale
+243.13 -269.69 Vale
+210.82 -235.42 Vale
+188.32 -210.02
+177.97 -201.61
+170.58 -195.70
+165.22 -192.34
+159.86 -188.95
+152.40 -186.23
+142.54 -183.81
+134.18 -181.93
+122.27 -180.83
+108.77 -180.94
+100.55 -181.77
+90.05 -183.10
+77.75 -183.34
+67.12 -181.45
+58.51 -179.07
+56.43 -178.15 Club
+52.22 -176.44 Club
+48.23 -174.34 Club
+43.60 -170.66 Club
+37.73 -164.84 Club
+28.79 -155.42 Club
+20.64 -145.93 Club
+13.14 -136.53 Club
+10.75 -133.34 Club
+4.85 -124.52 Club
+0.24 -116.21 Club
+-5.43 -105.25 Club
+-10.48 -93.51 Club
+-14.58 -81.42 Club
+-17.24 -71.71 Club
+-19.67 -61.44 Club
+-20.44 -56.50 Club
+-21.24 -51.56 Club
+-22.18 -43.50 Club
+-21.78 -36.44 Club
+-20.81 -30.66 Club
+-19.03 -25.59 Club
+-16.56 -21.38 Club
+-12.94 -16.45 Club
+-5.11 -6.58 Club
+-3.80 -4.87 Club

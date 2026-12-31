@@ -6,6 +6,18 @@
 
 class ABellyStage;
 enum class EBellyPage : uint8;
+struct FBellyLevel;
+
+/** A circuit from above, as small as it has to be */
+struct FBellyMap
+{
+	TArray<TArray<FVector2f>> Lines;       // the lap, then the short cuts: -1..1 to all sides
+	TArray<float> Up;                      // how high the lap is there, 0..1
+	FVector2D Mid = FVector2D::ZeroVector;
+	double Far = 1.0, Rise = 0.0, Range = 0.0;     // metres: half of its size; all climbs together; highest above lowest
+	void Make(const FBellyLevel& L);
+	FVector2f At(const FVector& P) const { return FVector2f((float)((P.Y - Mid.Y) / Far), (float)((Mid.X - P.X) / Far)); }
+};
 
 class SBellyRoot : public SLeafWidget
 {
@@ -53,6 +65,12 @@ private:
 	void Tags(FTipCanvas& U);
 	void Speech(FTipCanvas& U);
 	void Board(FTipCanvas& U, const FTipRect& R);
+	void Standings(FTipCanvas& U, float X, float Y);
+	void Dial(FTipCanvas& U, float X, float Y);
+	void Rhythm(FTipCanvas& U, float X, float Y);
+	void Lights(FTipCanvas& U);
+	void Circuit(FTipCanvas& U, const FTipRect& R, int32 Level, float Thick, bool bLive);
+	const FBellyMap& MapOf(int32 Level);
 
 	TWeakObjectPtr<ABellyStage> Stage;
 	FTipTouch Touch;
@@ -62,6 +80,8 @@ private:
 	FString* FieldText = nullptr;
 	int32 FieldMax = 0;
 	int32 Chosen = 1;
+	float HintTop = 0.f;                   // the upper edge of the hint that is on the screen: whoever speaks stays above it
+	TMap<int32, FBellyMap> Maps;
 	FString Joining, NameNow;
 	bool bNameRead = false, bWindowNew = false;
 	TArray<TFunction<void()>> Todo;

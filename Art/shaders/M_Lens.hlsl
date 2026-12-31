@@ -4,6 +4,7 @@
 //! in Tm Time
 //! param Lens vector 0,0,0,0
 //! param Tint vector 0.8,0.9,1,1
+//! param Rush vector 0,0,0.5,0.5
 //! param Frost texture /Game/Tip/Tex/T_frost_m mask
 #include "common.hlsl"
 // What sits on your own eyes. Lens: x frost, y water, z edge of the cold, w how high the picture is in pixels; Tint: the light of the sky, a: how bright the day is
@@ -37,6 +38,23 @@ FLens X;
 float2 uv = GetViewportUV(Parameters), asp = float2(ResolvedView.ViewSizeAndInvSize.x * ResolvedView.ViewSizeAndInvSize.w, 1.0), p = uv * asp;
 float2 q = uv * 2.0 - 1.0;
 float3 col = Scene.rgb;
+// Rush: x how much the picture is pulled out of its middle, y how much air one can see; zw: where it all comes from
+if (Rush.x > 0.003)
+{
+	float2 from = uv - Rush.zw;
+	float far = dot(from * float2(1.25, 1.0), from * float2(1.25, 1.0)), pull = Rush.x * smoothstep(0.035, 0.34, far) * 0.085;
+	float j = frac(52.9829189 * frac(dot(uv * ResolvedView.ViewSizeAndInvSize.xy, float2(0.06711056, 0.00583715))));
+	float3 sum = 0.0;
+	for (int i = 0; i < 7; ++i) sum += SceneTextureLookup(ViewportUVToSceneTextureUV(clamp(uv - from * pull * ((i + j) / 7.0), 0.001, 0.999), 14), 14, false).rgb;
+	col = lerp(col, sum / 7.0, saturate(pull * 60.0));
+}
+if (Rush.y > 0.003)
+{
+	float2 from = (uv - Rush.zw) * asp;
+	float a = atan2(from.y, from.x) * 34.0, r = length(from), id = floor(a), h = frac(sin(id * 91.17) * 47453.5453), t = Tm * (2.6 + 2.2 * h) + h * 17.0;
+	float beat = frac(t), dash = smoothstep(0.0, 0.10, beat - (1.15 - r) * 0.55) * smoothstep(0.42, 0.12, beat - (1.15 - r) * 0.55), thin = smoothstep(0.5, 0.0, abs(frac(a) - 0.5) * (2.6 + 5.0 * h));
+	col += thin * dash * smoothstep(0.34, 0.80, r) * step(0.55, frac(h * 7.7 + floor(t) * 0.37)) * Rush.y * 0.20;
+}
 float water = Lens.y, cold = Lens.x;
 if (water > 0.004)
 {

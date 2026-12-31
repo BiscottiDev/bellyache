@@ -11,6 +11,7 @@
 #include "Net/UnrealNetwork.h"
 #include "SocketSubsystem.h"
 #include "IPAddress.h"
+#include "Test/TipScript.h"
 #include "Tip.h"
 
 namespace
@@ -18,8 +19,10 @@ namespace
 	const TCHAR* const SeaMap = TEXT("/Game/Tip/Maps/Sea");
 	/** Who comes in first gets the most; everybody who arrives gets something */
 	constexpr int32 Prizes[] = { 10, 7, 5, 4, 3, 2, 2, 1 };
-	/** After the first one is home, the others have this long */
-	constexpr double Patience = 60.0;
+	/** Everybody has to build the track first, and then look at five lamps */
+	constexpr double Before = 8.0;
+	/** After the first one is home, the others have this long, or a part of what the first one needed */
+	constexpr double Patience = 45.0, PatienceShare = 0.4;
 }
 
 // ------------------------------------------------------------------------------------------------ what travels
@@ -174,7 +177,7 @@ void ABellyGameMode::StartRace()
 	for (APlayerState* Q : S->PlayerArray) if (ABellyPlayer* P = Cast<ABellyPlayer>(Q)) { P->Result = -1.f; P->Falls = P->Gain = 0; }
 	S->Phase = EBellyPhase::Race;
 	++S->Round;
-	S->GoAt = S->GetServerWorldTimeSeconds() + 4.5;
+	S->GoAt = S->GetServerWorldTimeSeconds() + Before;
 	S->EndAt = 0.0;
 	S->ForceNetUpdate();
 }
@@ -186,11 +189,11 @@ void ABellyGameMode::Finished(ABellyPlayer* P, int32 Round, float Time, int32 Fa
 	ABellyState* S = GetGameState<ABellyState>();
 	if (!S || !P || S->Phase != EBellyPhase::Race || Round != S->Round || P->Result >= 0.f) return;
 	// nobody arrives before the race could have been over; a little is allowed for the way through the network
-	const double Now = S->GetServerWorldTimeSeconds() - S->GoAt;
-	if (!FMath::IsFinite(Time) || Time < 3.f || Time > Now + 1.5) return;
+	const double Now = S->GetServerWorldTimeSeconds() - S->GoAt, Least = UTipScript::Active() ? 1.0 : BellyLevels::Get(S->Level).Medal[0] * 0.6;          // the test races only the end of a level
+	if (!FMath::IsFinite(Time) || Time < Least || Time > Now + 1.5) { UE_LOG(LogTip, Display, TEXT("a time of %.2f s was refused: %.1f s have passed, %.1f is the least"), Time, Now, Least); return; }
 	P->Result = Time;
 	P->Falls = FMath::Clamp(Falls, 0, 9999);
-	if (S->EndAt <= 0.0) S->EndAt = S->GetServerWorldTimeSeconds() + Patience;
+	if (S->EndAt <= 0.0) S->EndAt = S->GetServerWorldTimeSeconds() + FMath::Max(Patience, Time * PatienceShare);
 	P->ForceNetUpdate();
 }
 

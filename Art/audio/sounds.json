@@ -1,0 +1,1 @@
+{ "fart_loop": { "files": ["fart_loop.wav"], "loop": true, "bus": "world" }, "scrape_loop": { "files": ["scrape_loop.wav"], "loop": true, "bus": "world" }, "crowd_loop": { "files": ["crowd_loop.wav"], "loop": true, "bus": "world" } }

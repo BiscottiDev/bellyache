@@ -1,0 +1,1067 @@
+-973.73 -1918.00 T13
+-977.17 -1920.27 T13
+-984.71 -1922.37 T13
+-987.84 -1922.26 T13
+-991.61 -1921.50 T13
+-996.69 -1919.75 T13
+-1002.60 -1916.94 T13
+-1018.49 -1905.89 T13
+-1041.51 -1887.65 T13
+-1074.31 -1860.54 T13
+-1091.18 -1844.47 T13
+-1102.99 -1832.10 T13
+-1117.99 -1815.05 T13
+-1126.22 -1804.34
+-1143.47 -1780.99 Sabine-Schmitz-Kurve
+-1158.72 -1758.57 Sabine-Schmitz-Kurve
+-1162.21 -1753.99 Sabine-Schmitz-Kurve
+-1166.16 -1749.27 Sabine-Schmitz-Kurve
+-1169.39 -1746.75 Sabine-Schmitz-Kurve
+-1173.28 -1744.17 Sabine-Schmitz-Kurve
+-1175.14 -1743.30 Sabine-Schmitz-Kurve
+-1177.20 -1742.44 Sabine-Schmitz-Kurve
+-1179.35 -1741.68 Sabine-Schmitz-Kurve
+-1181.83 -1740.93 Sabine-Schmitz-Kurve
+-1183.25 -1740.63 Sabine-Schmitz-Kurve
+-1185.00 -1740.39 Sabine-Schmitz-Kurve
+-1186.79 -1740.33 Sabine-Schmitz-Kurve
+-1188.71 -1740.48 Sabine-Schmitz-Kurve
+-1190.98 -1740.89 Sabine-Schmitz-Kurve
+-1192.71 -1741.42 Sabine-Schmitz-Kurve
+-1194.51 -1742.25 Sabine-Schmitz-Kurve
+-1199.54 -1744.98 Sabine-Schmitz-Kurve
+-1202.92 -1747.19 Sabine-Schmitz-Kurve
+-1205.97 -1749.56 Sabine-Schmitz-Kurve
+-1209.36 -1752.82 Sabine-Schmitz-Kurve
+-1213.72 -1757.45 Sabine-Schmitz-Kurve
+-1219.94 -1765.41 Sabine-Schmitz-Kurve
+-1225.32 -1773.65 Hatzenbogen
+-1271.16 -1860.76 Hatzenbogen
+-1276.96 -1870.10 Hatzenbogen
+-1283.87 -1879.63 Hatzenbogen
+-1293.23 -1889.84 Hatzenbogen
+-1309.29 -1904.37 Hatzenbogen
+-1323.75 -1914.63 Hatzenbogen
+-1339.69 -1925.01 Hatzenbogen
+-1348.90 -1930.07 Hatzenbogen
+-1385.35 -1947.58 Hatzenbogen
+-1413.88 -1959.90 Hatzenbogen
+-1424.59 -1963.31 Hatzenbogen
+-1434.07 -1964.91 Hatzenbogen
+-1443.63 -1965.99 Hatzenbogen
+-1452.18 -1966.16 Hatzenbogen
+-1462.12 -1965.45 Hatzenbogen
+-1472.05 -1963.98 Hatzenbogen
+-1484.44 -1960.47 Hatzenbogen
+-1496.27 -1955.22 Hatzenbogen
+-1591.05 -1906.41 Hatzenbach
+-1600.76 -1901.83 Hatzenbach
+-1618.65 -1895.33 Hatzenbach
+-1642.82 -1888.57 Hatzenbach
+-1663.73 -1884.80 Hatzenbach
+-1680.47 -1883.00 Hatzenbach
+-1768.52 -1875.76 Hatzenbach
+-1777.29 -1875.60 Hatzenbach
+-1784.19 -1876.27 Hatzenbach
+-1790.29 -1877.68 Hatzenbach
+-1796.68 -1880.24 Hatzenbach
+-1821.61 -1892.07 Hatzenbach
+-1833.89 -1896.36 Hatzenbach
+-1843.05 -1897.69 Hatzenbach
+-1851.16 -1897.27 Hatzenbach
+-1858.65 -1895.83 Hatzenbach
+-1869.43 -1891.67 Hatzenbach
+-1876.84 -1886.73 Hatzenbach
+-1886.66 -1877.95 Hatzenbach
+-1897.15 -1868.84 Hatzenbach
+-1908.32 -1858.26 Hatzenbach
+-1913.72 -1852.12 Hatzenbach
+-1917.87 -1846.48 Hatzenbach
+-1921.97 -1840.26 Hatzenbach
+-1925.82 -1833.46 Hatzenbach
+-1929.30 -1826.02 Hatzenbach
+-1938.24 -1803.85 Hatzenbach
+-1945.60 -1790.46 Hatzenbach
+-1950.91 -1783.91 Hatzenbach
+-1956.79 -1778.44 Hatzenbach
+-1963.54 -1773.58 Hatzenbach
+-1995.74 -1753.40 Hatzenbach
+-2004.59 -1747.16 Hatzenbach
+-2009.19 -1742.85 Hatzenbach
+-2013.49 -1737.90 Hatzenbach
+-2018.04 -1730.29 Hatzenbach
+-2021.15 -1723.17 Hatzenbach
+-2023.81 -1714.53 Hatzenbach
+-2028.85 -1695.10 Hatzenbach
+-2033.31 -1685.82 Hatzenbach
+-2038.02 -1679.86 Hatzenbach
+-2042.50 -1675.77 Hatzenbach
+-2047.53 -1672.49 Hatzenbach
+-2053.13 -1669.89 Hatzenbach
+-2060.99 -1667.59 Hocheichen
+-2190.04 -1646.64 Hocheichen
+-2199.70 -1644.24 Hocheichen
+-2205.75 -1641.55 Hocheichen
+-2212.99 -1637.46 Hocheichen
+-2219.10 -1632.17 Hocheichen
+-2221.89 -1628.99 Hocheichen
+-2225.58 -1624.27 Hocheichen
+-2228.82 -1619.18 Hocheichen
+-2231.54 -1613.95 Hocheichen
+-2233.37 -1608.46 Hocheichen
+-2234.29 -1603.72 Hocheichen
+-2234.94 -1596.57 Hocheichen
+-2235.64 -1580.12 Hocheichen
+-2237.60 -1563.68 Hocheichen
+-2239.58 -1555.03 Hocheichen
+-2241.23 -1550.57 Hocheichen
+-2247.36 -1538.40 Hocheichen
+-2253.08 -1531.21 Hocheichen
+-2258.23 -1526.05 Hocheichen
+-2264.07 -1521.00 Hocheichen
+-2271.54 -1515.63 Hocheichen
+-2401.12 -1425.54 Hocheichen
+-2462.18 -1384.19
+-2514.75 -1347.40 Quiddelbacher Höhe
+-2528.97 -1336.70 Quiddelbacher Höhe
+-2542.66 -1324.95 Quiddelbacher Höhe
+-2556.23 -1312.23 Quiddelbacher Höhe
+-2569.81 -1297.72 Quiddelbacher Höhe
+-2584.68 -1279.73 Quiddelbacher Höhe
+-2663.41 -1182.56 Quiddelbacher Höhe
+-2734.43 -1094.67 Flugplatz
+-2754.90 -1069.63 Flugplatz
+-2761.10 -1060.25 Flugplatz
+-2764.24 -1054.43 Flugplatz
+-2767.64 -1047.16 Flugplatz
+-2770.79 -1036.68 Flugplatz
+-2772.82 -1026.34 Flugplatz
+-2773.56 -1012.29 Flugplatz
+-2779.84 -945.17 Flugplatz
+-2779.44 -931.11 Flugplatz
+-2778.39 -923.52 Flugplatz
+-2775.89 -913.82 Flugplatz
+-2773.56 -906.24 Flugplatz
+-2768.98 -895.06 Flugplatz
+-2732.99 -810.39 Flugplatz
+-2725.28 -789.14 Flugplatz
+-2721.65 -776.16 Flugplatz
+-2719.18 -764.22 Flugplatz
+-2716.51 -745.41 Flugplatz
+-2706.84 -681.47 Flugplatz
+-2702.40 -660.11 Flugplatz
+-2700.38 -644.25 Flugplatz
+-2699.27 -627.09 Flugplatz
+-2698.42 -616.38 Flugplatz
+-2697.65 -605.38 Flugplatz
+-2696.81 -588.01 Flugplatz
+-2697.44 -569.91 Flugplatz
+-2699.41 -548.98 Flugplatz
+-2704.01 -492.82 Flugplatz
+-2707.52 -464.82 Flugplatz
+-2709.07 -441.78 Flugplatz
+-2711.89 -424.36 Schwedenkreuz
+-2716.04 -398.00 Schwedenkreuz
+-2721.15 -375.19 Schwedenkreuz
+-2727.71 -350.91 Schwedenkreuz
+-2733.99 -326.72 Schwedenkreuz
+-2739.61 -310.40 Schwedenkreuz
+-2747.59 -287.46 Schwedenkreuz
+-2770.06 -234.59 Schwedenkreuz
+-2780.65 -212.06 Schwedenkreuz
+-2793.36 -184.14 Schwedenkreuz
+-2819.51 -128.35 Schwedenkreuz
+-2829.18 -104.65 Schwedenkreuz
+-2849.94 -52.50 Schwedenkreuz
+-2862.77 -20.42 Schwedenkreuz
+-2871.79 2.37 Schwedenkreuz
+-2888.67 46.23 Schwedenkreuz
+-2894.73 60.57 Schwedenkreuz
+-2900.40 72.59 Schwedenkreuz
+-2907.63 87.29 Schwedenkreuz
+-2917.58 104.09 Schwedenkreuz
+-2931.64 123.94 Schwedenkreuz
+-2941.30 135.86 Schwedenkreuz
+-2952.00 147.90 Schwedenkreuz
+-2968.44 164.11 Schwedenkreuz
+-2997.07 187.37 Schwedenkreuz
+-3004.93 192.27 Schwedenkreuz
+-3017.29 199.97 Schwedenkreuz
+-3029.53 206.78 Schwedenkreuz
+-3042.84 213.27 Schwedenkreuz
+-3059.51 220.93 Aremberg
+-3146.45 260.08 Aremberg
+-3157.80 265.43 Aremberg
+-3164.31 269.26 Aremberg
+-3172.41 275.42 Aremberg
+-3178.87 281.97 Aremberg
+-3182.95 287.59 Aremberg
+-3186.11 293.09 Aremberg
+-3189.73 302.73 Aremberg
+-3191.32 310.70 Aremberg
+-3191.91 320.51 Aremberg
+-3191.32 326.84 Aremberg
+-3190.47 332.91 Aremberg
+-3188.15 340.59 Aremberg
+-3184.66 348.16 Aremberg
+-3180.02 355.55 Aremberg
+-3173.82 362.50 Aremberg
+-3165.41 369.83 Aremberg
+-3156.26 375.21 Aremberg
+-3145.29 380.24 Aremberg
+-3075.93 408.51 Aremberg
+-3029.51 427.49 Fuchsröhre
+-2983.16 447.03 Fuchsröhre
+-2942.23 466.69 Fuchsröhre
+-2923.44 477.95 Fuchsröhre
+-2909.93 487.43 Fuchsröhre
+-2887.33 510.11 Fuchsröhre
+-2874.96 521.36 Fuchsröhre
+-2862.07 532.82 Fuchsröhre
+-2850.61 541.52 Fuchsröhre
+-2838.37 549.39 Fuchsröhre
+-2823.41 558.77 Fuchsröhre
+-2798.87 574.78 Fuchsröhre
+-2786.30 585.16 Fuchsröhre
+-2767.15 603.72 Fuchsröhre
+-2689.24 686.54 Fuchsröhre
+-2664.82 710.32 Fuchsröhre
+-2644.33 727.85 Fuchsröhre
+-2622.12 745.03 Fuchsröhre
+-2594.73 767.68 Fuchsröhre
+-2577.06 784.32 Fuchsröhre
+-2550.27 814.00 Fuchsröhre
+-2535.68 832.25 Fuchsröhre
+-2517.33 861.38 Fuchsröhre
+-2507.31 883.54 Fuchsröhre
+-2493.64 917.11 Fuchsröhre
+-2475.98 961.06 Fuchsröhre
+-2469.30 976.68 Fuchsröhre
+-2458.47 1002.51 Fuchsröhre
+-2456.16 1009.03 Fuchsröhre
+-2454.25 1016.44 Fuchsröhre
+-2453.02 1024.72 Fuchsröhre
+-2452.96 1030.67 Adenauer Forst
+-2456.90 1123.47 Adenauer Forst
+-2455.30 1134.62 Adenauer Forst
+-2453.08 1142.88 Adenauer Forst
+-2450.18 1150.80 Adenauer Forst
+-2445.82 1159.56 Adenauer Forst
+-2439.58 1169.06 Adenauer Forst
+-2431.05 1177.97 Adenauer Forst
+-2421.76 1184.85 Adenauer Forst
+-2414.96 1188.96 Adenauer Forst
+-2396.61 1200.78 Adenauer Forst
+-2389.73 1205.81 Adenauer Forst
+-2384.38 1211.16 Adenauer Forst
+-2380.05 1217.06 Adenauer Forst
+-2376.05 1223.96 Adenauer Forst
+-2371.80 1233.35 Adenauer Forst
+-2368.55 1241.75 Adenauer Forst
+-2366.08 1250.56 Adenauer Forst
+-2366.04 1258.92 Adenauer Forst
+-2367.65 1264.94 Adenauer Forst
+-2370.67 1271.25 Adenauer Forst
+-2375.30 1277.42 Adenauer Forst
+-2380.78 1282.98 Adenauer Forst
+-2387.75 1290.03 Adenauer Forst
+-2391.58 1294.92 Adenauer Forst
+-2395.25 1302.10 Adenauer Forst
+-2397.17 1308.64 Adenauer Forst
+-2397.99 1316.29 Adenauer Forst
+-2397.36 1323.74 Adenauer Forst
+-2396.09 1330.11 Adenauer Forst
+-2392.95 1337.32 Adenauer Forst
+-2388.52 1343.35 Adenauer Forst
+-2383.50 1348.91 Adenauer Forst
+-2365.57 1367.02 Adenauer Forst
+-2345.70 1385.53 Adenauer Forst
+-2327.04 1400.87 Adenauer Forst
+-2282.06 1434.54 Metzgesfeld
+-2242.77 1464.04 Metzgesfeld
+-2233.52 1471.84 Metzgesfeld
+-2223.68 1481.09 Metzgesfeld
+-2206.77 1499.90 Metzgesfeld
+-2156.89 1558.07 Metzgesfeld
+-2137.05 1578.43 Metzgesfeld
+-2093.60 1619.45 Metzgesfeld
+-2049.53 1661.73 Metzgesfeld
+-2026.18 1684.49 Metzgesfeld
+-2018.08 1693.49 Metzgesfeld
+-2011.24 1702.05 Metzgesfeld
+-1958.15 1777.24 Metzgesfeld
+-1951.18 1788.50 Metzgesfeld
+-1946.49 1797.70 Metzgesfeld
+-1943.56 1804.87 Metzgesfeld
+-1940.10 1814.85 Metzgesfeld
+-1937.71 1824.99 Metzgesfeld
+-1936.02 1834.08 Metzgesfeld
+-1935.21 1844.42 Metzgesfeld
+-1935.05 1852.46 Metzgesfeld
+-1935.66 1861.13 Metzgesfeld
+-1936.77 1869.60 Metzgesfeld
+-1938.38 1877.23 Metzgesfeld
+-1940.24 1885.27 Metzgesfeld
+-1954.88 1943.03 Metzgesfeld
+-1959.92 1963.36 Metzgesfeld
+-1963.43 1979.69 Metzgesfeld
+-1970.11 2002.99 Kallenhard
+-1972.37 2008.39 Kallenhard
+-1975.00 2012.87 Kallenhard
+-1977.79 2017.19 Kallenhard
+-1981.30 2021.07 Kallenhard
+-1984.55 2023.97 Kallenhard
+-1988.40 2026.96 Kallenhard
+-1993.10 2029.55 Kallenhard
+-1996.82 2031.56 Kallenhard
+-2002.23 2033.71 Kallenhard
+-2007.87 2035.30 Kallenhard
+-2014.22 2036.49 Kallenhard
+-2020.68 2036.69 Kallenhard
+-2029.24 2036.40 Kallenhard
+-2037.25 2035.98 Kallenhard
+-2053.49 2034.96 Kallenhard
+-2061.40 2034.50 Kallenhard
+-2068.60 2034.64 Kallenhard
+-2074.12 2035.51 Kallenhard
+-2079.98 2036.87 Kallenhard
+-2084.86 2038.50 Kallenhard
+-2088.79 2040.27 Kallenhard
+-2093.82 2042.86 Kallenhard
+-2099.65 2046.16 Kallenhard
+-2143.71 2072.12 Kallenhard
+-2157.22 2081.44 Kallenhard
+-2203.72 2116.22 Kallenhard
+-2212.73 2123.87 Kallenhard
+-2217.94 2129.72 Kallenhard
+-2220.74 2134.34 Kallenhard
+-2222.58 2139.18 Kallenhard
+-2224.46 2143.83 Kallenhard
+-2225.70 2148.05 Kallenhard
+-2226.14 2152.16 Kallenhard
+-2226.37 2156.05 Kallenhard
+-2226.17 2160.82 Kallenhard
+-2225.75 2165.37 Kallenhard
+-2223.78 2174.09 Kallenhard
+-2221.36 2179.38 Kallenhard
+-2216.38 2186.23 Kallenhard
+-2211.73 2190.75 Kallenhard
+-2203.93 2196.50 Kallenhard
+-2195.27 2201.18 Kallenhard
+-2159.04 2218.52 Kallenhard
+-2130.31 2233.69 Kallenhard
+-2119.39 2239.71 Kallenhard
+-2108.13 2245.71 Kallenhard
+-2094.81 2253.81 Kallenhard
+-2085.21 2260.20 Kallenhard
+-2079.93 2263.98 Kallenhard
+-2075.17 2267.59 Spiegelkurve
+-2047.77 2290.63 Spiegelkurve
+-2037.36 2299.58 Spiegelkurve
+-2029.00 2307.08 Spiegelkurve
+-2023.95 2312.01 Spiegelkurve
+-2018.92 2317.52 Spiegelkurve
+-2014.63 2323.61 Spiegelkurve
+-2011.00 2329.99 Spiegelkurve
+-2007.71 2337.52 Spiegelkurve
+-2005.82 2342.32 Spiegelkurve
+-2004.46 2347.16 Spiegelkurve
+-2003.21 2353.02 Spiegelkurve
+-2002.72 2358.57 Spiegelkurve
+-2002.66 2359.32 Spiegelkurve
+-2001.44 2382.26 Spiegelkurve
+-2000.96 2388.33 Spiegelkurve
+-1999.62 2394.46 Spiegelkurve
+-1998.26 2399.95 Spiegelkurve
+-1995.84 2405.10 Spiegelkurve
+-1993.66 2410.23 Spiegelkurve
+-1990.07 2416.55 Spiegelkurve
+-1987.25 2421.19 Dreifach-Rechts
+-1947.64 2486.16 Dreifach-Rechts
+-1943.60 2492.05 Dreifach-Rechts
+-1939.42 2497.96 Dreifach-Rechts
+-1935.22 2502.80 Dreifach-Rechts
+-1930.88 2507.51 Dreifach-Rechts
+-1927.38 2511.06 Dreifach-Rechts
+-1923.59 2514.71 Dreifach-Rechts
+-1918.46 2518.85 Dreifach-Rechts
+-1913.77 2522.55 Dreifach-Rechts
+-1907.64 2526.29 Dreifach-Rechts
+-1900.61 2530.41 Dreifach-Rechts
+-1891.50 2534.42 Dreifach-Rechts
+-1883.39 2537.56 Dreifach-Rechts
+-1867.71 2542.82 Dreifach-Rechts
+-1862.69 2544.03 Dreifach-Rechts
+-1857.77 2544.74 Dreifach-Rechts
+-1852.52 2545.12 Dreifach-Rechts
+-1847.48 2545.22 Dreifach-Rechts
+-1842.38 2544.91 Dreifach-Rechts
+-1837.99 2544.48 Dreifach-Rechts
+-1818.77 2541.04 Dreifach-Rechts
+-1799.70 2537.13 Dreifach-Rechts
+-1793.91 2535.30 Dreifach-Rechts
+-1789.16 2533.62 Dreifach-Rechts
+-1784.65 2531.73 Dreifach-Rechts
+-1780.52 2529.80 Dreifach-Rechts
+-1776.17 2527.47 Dreifach-Rechts
+-1770.09 2524.05 Dreifach-Rechts
+-1725.99 2496.49 Dreifach-Rechts
+-1718.72 2491.40 Wehrseifen
+-1627.92 2427.55 Wehrseifen
+-1622.19 2423.28 Wehrseifen
+-1615.34 2417.99 Wehrseifen
+-1610.34 2412.82 Wehrseifen
+-1607.06 2408.82 Wehrseifen
+-1603.41 2402.49 Wehrseifen
+-1600.82 2397.38 Wehrseifen
+-1598.52 2391.06 Wehrseifen
+-1591.54 2371.00 Wehrseifen
+-1588.70 2365.10 Wehrseifen
+-1584.38 2359.10 Wehrseifen
+-1581.89 2356.77 Wehrseifen
+-1578.79 2354.12 Wehrseifen
+-1574.88 2351.82 Wehrseifen
+-1570.96 2350.05 Wehrseifen
+-1564.83 2348.14 Wehrseifen
+-1561.30 2347.63 Wehrseifen
+-1557.06 2347.29 Wehrseifen
+-1552.73 2348.05 Wehrseifen
+-1548.93 2349.52 Wehrseifen
+-1546.14 2351.53 Wehrseifen
+-1543.51 2354.07 Wehrseifen
+-1539.29 2359.42 Wehrseifen
+-1536.13 2364.63 Wehrseifen
+-1526.73 2381.52 Wehrseifen
+-1522.07 2388.11 Wehrseifen
+-1518.09 2393.07 Wehrseifen
+-1513.95 2396.88 Wehrseifen
+-1510.40 2399.70 Wehrseifen
+-1505.77 2402.50 Wehrseifen
+-1500.05 2405.46 Wehrseifen
+-1494.16 2407.83 Wehrseifen
+-1487.92 2409.67 Wehrseifen
+-1480.62 2411.34 Wehrseifen
+-1472.43 2412.84 Wehrseifen
+-1465.87 2413.74 Wehrseifen
+-1452.53 2415.64 Wehrseifen
+-1440.94 2417.04 Wehrseifen
+-1413.43 2419.47 Breidscheid
+-1374.31 2421.53 Breidscheid
+-1330.56 2423.90 Breidscheid
+-1288.72 2425.97 Breidscheid
+-1272.30 2426.85 Breidscheid
+-1259.53 2427.20 Breidscheid
+-1252.87 2426.81 Breidscheid
+-1246.24 2426.22 Breidscheid
+-1240.10 2425.35 Breidscheid
+-1233.64 2424.19 Breidscheid
+-1226.83 2422.74 Breidscheid
+-1221.63 2421.49 Breidscheid
+-1154.09 2404.73 Breidscheid
+-1131.14 2398.85 Breidscheid
+-1122.93 2396.98 Breidscheid
+-1116.73 2396.32 Breidscheid
+-1111.71 2396.17 Breidscheid
+-1106.44 2396.62 Breidscheid
+-1100.32 2397.91 Breidscheid
+-1094.23 2400.25 Breidscheid
+-1088.57 2403.32 Breidscheid
+-1082.56 2407.59 Breidscheid
+-1077.70 2412.12 Breidscheid
+-1073.91 2416.65 Breidscheid
+-1065.76 2430.92
+-1056.73 2446.24 Breidscheid
+-1045.87 2465.05 Breidscheid
+-1039.44 2484.01 Breidscheid
+-1036.78 2495.84 Breidscheid
+-1036.03 2501.90 Breidscheid
+-1035.47 2510.75 Breidscheid
+-1035.51 2520.94 Breidscheid
+-1036.10 2531.88 Breidscheid
+-1037.61 2549.84 Exmühle
+-1038.47 2567.86 Exmühle
+-1037.76 2577.49 Exmühle
+-1036.36 2583.66 Exmühle
+-1033.80 2589.24 Exmühle
+-1030.90 2593.52 Exmühle
+-1026.39 2598.24 Exmühle
+-1019.97 2603.25 Exmühle
+-1012.39 2607.59 Exmühle
+-1005.16 2611.23 Exmühle
+-994.83 2616.33 Exmühle
+-980.38 2623.10 Exmühle
+-957.89 2632.78 Exmühle
+-932.58 2642.83 Exmühle
+-922.67 2646.65 Exmühle
+-882.72 2661.32 Exmühle
+-854.37 2670.84 Exmühle
+-831.53 2678.35 Exmühle
+-802.71 2686.91 Exmühle
+-784.35 2691.90 Exmühle
+-768.95 2695.94 Exmühle
+-749.54 2700.37 Exmühle
+-700.27 2710.80 Lauda-Links
+-557.05 2741.24 Lauda-Links
+-539.69 2746.17 Lauda-Links
+-528.71 2750.54 Lauda-Links
+-521.67 2754.48 Lauda-Links
+-511.57 2760.98 Lauda-Links
+-500.34 2769.84 Lauda-Links
+-382.32 2857.89 Bergwerk
+-360.91 2871.85 Bergwerk
+-354.44 2875.01 Bergwerk
+-348.00 2877.29 Bergwerk
+-339.75 2879.20 Bergwerk
+-333.81 2880.22 Bergwerk
+-318.36 2881.41 Bergwerk
+-309.77 2880.60 Bergwerk
+-304.85 2879.59 Bergwerk
+-299.01 2877.79 Bergwerk
+-292.98 2874.47 Bergwerk
+-287.35 2870.86 Bergwerk
+-281.77 2866.02 Bergwerk
+-275.38 2858.01 Bergwerk
+-271.95 2851.94 Bergwerk
+-269.50 2846.31 Bergwerk
+-265.04 2829.66 Bergwerk
+-263.01 2819.35 Bergwerk
+-258.53 2797.19 Bergwerk
+-257.30 2784.05 Bergwerk
+-256.81 2770.33 Bergwerk
+-257.87 2756.79 Bergwerk
+-260.39 2727.24 Bergwerk
+-263.34 2695.45 Bergwerk
+-265.86 2665.26 Bergwerk
+-266.56 2633.67 Bergwerk
+-265.72 2607.93 Bergwerk
+-263.79 2577.87 Senkenlinks
+-260.53 2516.54 Senkenlinks
+-257.97 2494.15 Senkenlinks
+-254.79 2474.39 Senkenlinks
+-249.67 2455.37 Senkenlinks
+-235.16 2412.33 Senkenlinks
+-226.73 2392.11 Senkenlinks
+-219.75 2378.17 Senkenlinks
+-215.39 2370.96 Senkenlinks
+-210.43 2363.60 Senkenlinks
+-195.15 2344.38 Senkenlinks
+-176.02 2323.05 Senkenlinks
+-158.88 2304.76 Senkenlinks
+-148.79 2295.51 Senkenlinks
+-132.99 2283.81 Senkenlinks
+-98.13 2260.80 Senkenlinks
+-78.00 2247.67 Senkenlinks
+-64.10 2240.82 Senkenlinks
+-17.25 2221.44 Senkenlinks
+90.73 2176.69 Senkenlinks
+109.64 2169.34 Senkenlinks
+123.83 2165.62 Senkenlinks
+139.09 2163.29 Senkenlinks
+152.96 2162.59 Senkenlinks
+170.87 2163.04 Kesselchen
+289.38 2167.42 Kesselchen
+311.71 2167.00 Kesselchen
+349.84 2163.11 Kesselchen
+423.89 2154.61 Kesselchen
+511.62 2144.34 Kesselchen
+544.98 2140.49 Kesselchen
+568.56 2136.24 Kesselchen
+630.35 2119.14 Kesselchen
+711.41 2095.68 Kesselchen
+720.58 2092.39 Kesselchen
+730.04 2088.64 Kesselchen
+739.98 2084.14 Kesselchen
+750.36 2079.03 Kesselchen
+762.82 2072.00 Kesselchen
+769.67 2067.73 Kesselchen
+776.36 2063.29 Kesselchen
+787.22 2055.57 Kesselchen
+797.32 2047.70 Kesselchen
+831.65 2017.99 Kesselchen
+843.59 2008.40 Kesselchen
+856.30 1998.97 Kesselchen
+870.80 1989.23 Kesselchen
+886.23 1980.21 Kesselchen
+908.07 1968.92 Mutkurve
+981.40 1934.60 Mutkurve
+1006.71 1923.91 Mutkurve
+1011.69 1922.14 Mutkurve
+1016.52 1920.67 Mutkurve
+1022.40 1919.46 Mutkurve
+1027.81 1918.55 Mutkurve
+1034.85 1918.12 Mutkurve
+1042.20 1918.16 Mutkurve
+1051.12 1918.80 Mutkurve
+1062.32 1920.06 Mutkurve
+1097.48 1926.22 Mutkurve
+1110.62 1930.33 Mutkurve
+1127.37 1938.33 Mutkurve
+1144.68 1947.36 Mutkurve
+1175.92 1964.43 Mutkurve
+1206.33 1981.20 Mutkurve
+1230.67 1996.36 Mutkurve
+1252.08 2012.13 Klostertal
+1316.07 2061.45 Klostertal
+1346.02 2087.67 Klostertal
+1360.50 2101.68 Klostertal
+1378.11 2117.15 Klostertal
+1395.44 2127.89 Klostertal
+1409.44 2133.95 Klostertal
+1422.04 2137.66 Klostertal
+1455.80 2143.83 Klostertal
+1555.60 2160.27 Steilstrecke
+1598.41 2165.63 Steilstrecke
+1615.76 2169.30 Steilstrecke
+1640.10 2176.63 Steilstrecke
+1666.98 2183.86 Steilstrecke
+1678.68 2185.88 Steilstrecke
+1683.08 2186.01 Steilstrecke
+1687.65 2185.61 Steilstrecke
+1696.60 2182.69 Steilstrecke
+1701.35 2180.28 Steilstrecke
+1705.19 2177.86 Steilstrecke
+1709.65 2174.27 Steilstrecke
+1713.39 2170.50 Steilstrecke
+1716.76 2166.18 Steilstrecke
+1719.60 2161.85 Steilstrecke
+1722.45 2155.14 Steilstrecke
+1723.49 2149.84 Steilstrecke
+1723.62 2149.41 Steilstrecke
+1724.09 2137.80 Steilstrecke
+1722.49 2125.42 Steilstrecke
+1719.24 2112.67 Steilstrecke
+1713.56 2100.41 Steilstrecke
+1707.76 2092.32 Steilstrecke
+1699.30 2084.22 Steilstrecke
+1657.81 2049.69 Steilstrecke
+1631.51 2030.52 Steilstrecke
+1617.49 2021.07 Steilstrecke
+1603.98 2010.24 Steilstrecke
+1593.00 1999.35 Steilstrecke
+1582.04 1988.13 Steilstrecke
+1565.88 1974.39 Steilstrecke
+1544.75 1960.66 Steilstrecke
+1530.58 1949.81 Steilstrecke
+1514.11 1936.89 Steilstrecke
+1501.03 1928.80 Steilstrecke
+1490.85 1923.26 Steilstrecke
+1484.90 1920.19 Karussell
+1472.39 1913.10 Karussell
+1466.00 1908.44 Karussell
+1461.52 1902.99 Karussell
+1458.66 1897.89 Karussell
+1457.23 1894.58 Karussell
+1456.09 1889.95 Karussell
+1455.48 1885.74 Karussell
+1455.85 1878.65 Karussell
+1456.83 1873.88 Karussell
+1458.24 1869.74 Karussell
+1460.04 1866.43 Karussell
+1462.27 1863.12 Karussell
+1465.81 1859.05 Karussell
+1468.60 1856.64 Karussell
+1471.60 1854.56 Karussell
+1474.58 1853.02 Karussell
+1477.99 1851.70 Karussell
+1484.39 1850.32 Karussell
+1490.79 1850.03 Karussell
+1496.47 1850.71 Karussell
+1501.95 1852.50 Karussell
+1506.64 1854.74 Karussell
+1509.56 1856.73 Karussell
+1512.59 1859.15 Karussell
+1516.19 1863.17 Karussell
+1518.37 1866.50 Karussell
+1520.13 1869.93 Karussell
+1523.81 1880.04 Hohe Acht
+1529.58 1895.40 Hohe Acht
+1535.60 1907.60 Hohe Acht
+1539.74 1914.38 Hohe Acht
+1544.05 1919.37 Hohe Acht
+1548.44 1924.03 Hohe Acht
+1559.55 1933.75 Hohe Acht
+1591.37 1959.00 Hohe Acht
+1601.87 1966.94 Hohe Acht
+1608.41 1971.10 Hohe Acht
+1618.01 1975.53 Hohe Acht
+1628.33 1979.60 Hohe Acht
+1778.82 2028.10 Hohe Acht
+1797.48 2032.52 Hohe Acht
+1817.97 2035.50 Hohe Acht
+1832.55 2037.15 Hohe Acht
+1869.63 2041.38 Hohe Acht
+1877.84 2042.61 Hohe Acht
+1887.10 2044.90 Hohe Acht
+1892.25 2047.00 Hohe Acht
+1896.13 2049.09 Hohe Acht
+1902.70 2052.90 Hohe Acht
+1909.27 2057.60 Hohe Acht
+1921.87 2067.35 Hohe Acht
+1978.94 2113.34 Hohe Acht
+1989.69 2123.82 Hohe Acht
+2003.08 2138.81 Hohe Acht
+2010.62 2148.84 Hohe Acht
+2038.14 2190.03 Hohe Acht
+2046.91 2204.72 Hohe Acht
+2050.33 2212.88 Hohe Acht
+2051.75 2218.36 Hohe Acht
+2052.66 2222.70 Hohe Acht
+2053.19 2226.96 Hohe Acht
+2053.02 2231.94 Hohe Acht
+2052.85 2235.56 Hohe Acht
+2052.35 2240.58 Hohe Acht
+2051.67 2246.13 Hohe Acht
+2050.25 2253.37 Hohe Acht
+2043.88 2285.12 Hohe Acht
+2042.36 2296.21 Hohe Acht
+2042.40 2302.86 Hohe Acht
+2042.82 2307.58 Hohe Acht
+2043.88 2313.91 Hohe Acht
+2045.43 2319.21 Hohe Acht
+2049.65 2327.62 Hohe Acht
+2054.33 2335.04 Hohe Acht
+2069.62 2357.88 Hohe Acht
+2101.05 2404.49 Hohe Acht
+2105.25 2410.78 Hohe Acht
+2112.12 2419.62 Hohe Acht
+2118.04 2425.07 Hohe Acht
+2122.57 2428.32 Hohe Acht
+2128.29 2431.62 Hohe Acht
+2134.68 2434.66 Hohe Acht
+2143.76 2437.08 Hohe Acht
+2152.32 2438.79 Hohe Acht
+2160.26 2438.92 Hohe Acht
+2170.97 2437.56 Hohe Acht
+2180.77 2435.06 Hohe Acht
+2186.64 2432.60 Hohe Acht
+2196.21 2427.97 Hohe Acht
+2239.26 2405.31 Hohe Acht
+2249.57 2400.73 Hohe Acht
+2258.44 2397.95 Hohe Acht
+2268.51 2395.36 Hohe Acht
+2278.75 2393.13 Hohe Acht
+2304.40 2388.04 Hohe Acht
+2317.13 2385.30 Hohe Acht
+2329.43 2382.06 Hedwigshöhe
+2399.94 2360.33 Hedwigshöhe
+2418.80 2351.84 Hedwigshöhe
+2427.13 2346.50 Hedwigshöhe
+2435.14 2340.43 Hedwigshöhe
+2443.93 2332.61 Hedwigshöhe
+2450.72 2325.09 Hedwigshöhe
+2456.08 2318.41 Hedwigshöhe
+2462.14 2309.31 Wippermann
+2476.89 2286.26 Wippermann
+2484.37 2276.15 Wippermann
+2491.67 2267.51 Wippermann
+2498.96 2261.02 Wippermann
+2509.42 2253.74 Wippermann
+2520.04 2248.08 Wippermann
+2531.40 2242.97 Wippermann
+2542.93 2238.22 Wippermann
+2552.59 2235.10 Wippermann
+2557.41 2233.97 Wippermann
+2562.42 2233.41 Wippermann
+2573.79 2233.03 Wippermann
+2594.25 2232.10 Wippermann
+2605.96 2230.34 Wippermann
+2611.83 2228.84 Wippermann
+2616.62 2227.33 Wippermann
+2620.35 2225.59 Wippermann
+2623.89 2223.65 Wippermann
+2629.94 2219.50 Wippermann
+2635.00 2215.05 Wippermann
+2641.61 2209.03 Wippermann
+2706.23 2135.34 Eschbach
+2727.62 2108.98 Eschbach
+2732.90 2100.23 Eschbach
+2737.26 2091.52 Eschbach
+2740.17 2083.73 Eschbach
+2742.03 2077.33 Eschbach
+2743.26 2071.15 Eschbach
+2743.81 2063.21 Eschbach
+2743.92 2053.37 Eschbach
+2743.18 2046.12 Eschbach
+2742.02 2038.66 Eschbach
+2740.89 2032.98 Eschbach
+2738.18 2025.02 Eschbach
+2735.86 2019.24 Eschbach
+2731.92 2011.33 Eschbach
+2721.22 1990.53 Eschbach
+2707.65 1960.64 Eschbach
+2698.61 1934.62 Eschbach
+2690.57 1909.78 Eschbach
+2685.77 1894.53 Eschbach
+2683.12 1883.91 Eschbach
+2681.81 1877.52 Eschbach
+2681.16 1870.31 Eschbach
+2681.19 1866.71 Eschbach
+2681.55 1861.34 Eschbach
+2682.79 1855.48 Eschbach
+2684.15 1850.75 Eschbach
+2686.43 1845.28 Eschbach
+2690.44 1839.43 Eschbach
+2694.17 1834.25 Eschbach
+2709.70 1817.94 Eschbach
+2723.44 1804.14 Eschbach
+2734.88 1795.76 Eschbach
+2750.67 1786.70 Eschbach
+2762.56 1782.42 Eschbach
+2770.84 1780.12 Brünnchen
+2787.31 1777.10 Brünnchen
+2804.33 1774.24 Brünnchen
+2824.53 1770.03 Brünnchen
+2831.34 1767.82 Brünnchen
+2838.36 1764.76 Brünnchen
+2843.77 1761.02 Brünnchen
+2848.54 1757.05 Brünnchen
+2853.92 1751.00 Brünnchen
+2858.22 1744.05 Brünnchen
+2861.14 1736.96 Brünnchen
+2862.78 1730.30 Brünnchen
+2872.42 1634.24 Brünnchen
+2877.28 1588.06 Brünnchen
+2877.47 1582.72 Brünnchen
+2877.11 1577.02 Brünnchen
+2875.90 1569.74 Brünnchen
+2874.54 1564.33 Brünnchen
+2872.70 1559.66 Brünnchen
+2870.10 1554.97 Brünnchen
+2865.70 1547.73 Brünnchen
+2861.43 1542.52 Brünnchen
+2854.59 1536.16 Brünnchen
+2846.02 1530.79 Brünnchen
+2837.55 1526.91 Brünnchen
+2828.14 1524.50 Brünnchen
+2816.45 1523.11 Brünnchen
+2799.90 1523.21 Brünnchen
+2735.53 1526.03 Brünnchen
+2685.94 1531.19 Eiskurve
+2636.83 1535.85 Eiskurve
+2623.48 1535.23 Eiskurve
+2613.92 1533.70 Eiskurve
+2605.54 1530.58 Eiskurve
+2600.45 1528.19 Eiskurve
+2595.31 1524.79 Eiskurve
+2590.49 1520.98 Eiskurve
+2586.56 1516.81 Eiskurve
+2582.99 1511.73 Eiskurve
+2579.72 1506.46 Eiskurve
+2577.20 1500.28 Eiskurve
+2572.37 1480.08 Eiskurve
+2568.59 1467.27 Eiskurve
+2565.86 1458.50 Eiskurve
+2561.99 1450.35 Eiskurve
+2557.55 1442.90 Pflanzgarten
+2544.97 1425.91 Pflanzgarten
+2503.58 1372.57 Pflanzgarten
+2489.40 1353.93 Pflanzgarten
+2484.49 1346.14 Pflanzgarten
+2481.21 1339.65 Pflanzgarten
+2466.62 1306.03 Pflanzgarten
+2453.73 1271.04 Pflanzgarten
+2450.58 1260.31 Pflanzgarten
+2448.88 1253.64 Pflanzgarten
+2447.42 1243.84 Pflanzgarten
+2447.15 1231.72 Pflanzgarten
+2447.78 1224.23 Pflanzgarten
+2448.95 1215.46 Pflanzgarten
+2454.70 1173.38 Pflanzgarten
+2456.63 1154.95 Pflanzgarten
+2456.63 1140.27 Pflanzgarten
+2456.33 1132.06 Pflanzgarten
+2453.98 1096.84 Pflanzgarten
+2453.79 1082.34 Pflanzgarten
+2457.87 998.54 Pflanzgarten
+2456.46 984.15 Pflanzgarten
+2455.15 978.57 Pflanzgarten
+2453.91 975.05 Pflanzgarten
+2451.22 969.59 Pflanzgarten
+2448.64 965.15 Pflanzgarten
+2444.54 959.31 Pflanzgarten
+2419.24 929.28 Pflanzgarten
+2410.20 919.44 Pflanzgarten
+2403.86 914.26 Pflanzgarten
+2398.23 909.89 Pflanzgarten
+2389.40 904.34 Pflanzgarten
+2378.59 899.50 Pflanzgarten
+2363.43 894.53 Pflanzgarten
+2324.00 885.57 Pflanzgarten
+2291.73 877.36 Pflanzgarten
+2280.69 872.79 Pflanzgarten
+2270.73 867.14 Pflanzgarten
+2261.98 860.75 Pflanzgarten
+2254.00 853.73 Pflanzgarten
+2240.72 840.11 Sprunghügel
+2198.60 796.30 Sprunghügel
+2171.79 768.30 Sprunghügel
+2158.67 753.02 Sprunghügel
+2148.45 738.92 Sprunghügel
+2138.79 722.24 Sprunghügel
+2093.14 625.43 Stefan-Bellof-S
+2086.31 611.44 Stefan-Bellof-S
+2079.12 598.35 Stefan-Bellof-S
+2069.60 584.36 Stefan-Bellof-S
+2057.55 569.65 Stefan-Bellof-S
+2044.26 555.99 Stefan-Bellof-S
+2034.46 547.26 Stefan-Bellof-S
+2024.49 539.25 Stefan-Bellof-S
+2013.17 531.16 Stefan-Bellof-S
+2004.57 526.33 Stefan-Bellof-S
+1995.78 522.39 Stefan-Bellof-S
+1977.97 514.70 Stefan-Bellof-S
+1968.53 509.90 Stefan-Bellof-S
+1958.87 504.25 Stefan-Bellof-S
+1940.42 489.75 Stefan-Bellof-S
+1917.10 470.35 Stefan-Bellof-S
+1907.27 462.60 Stefan-Bellof-S
+1895.37 454.60 Stefan-Bellof-S
+1879.86 446.78 Stefan-Bellof-S
+1868.28 442.23 Stefan-Bellof-S
+1852.74 437.15 Stefan-Bellof-S
+1825.99 431.49 Stefan-Bellof-S
+1809.62 428.77 Stefan-Bellof-S
+1790.20 424.79 Stefan-Bellof-S
+1763.13 417.93 Stefan-Bellof-S
+1749.86 414.22 Stefan-Bellof-S
+1734.97 409.26 Schwalbenschwanz
+1614.54 364.09 Schwalbenschwanz
+1600.11 359.65 Schwalbenschwanz
+1585.69 355.76 Schwalbenschwanz
+1554.69 349.59 Schwalbenschwanz
+1536.11 347.28 Schwalbenschwanz
+1519.07 346.13 Schwalbenschwanz
+1502.76 345.71 Schwalbenschwanz
+1491.58 346.64 Schwalbenschwanz
+1483.29 348.11 Schwalbenschwanz
+1475.19 350.65 Schwalbenschwanz
+1465.18 354.86 Schwalbenschwanz
+1457.70 358.56 Schwalbenschwanz
+1449.28 363.92 Schwalbenschwanz
+1437.63 373.06 Schwalbenschwanz
+1405.62 401.74 Schwalbenschwanz
+1393.30 412.43 Schwalbenschwanz
+1377.38 424.20 Schwalbenschwanz
+1366.72 430.54 Schwalbenschwanz
+1360.93 433.08 Schwalbenschwanz
+1355.15 435.26 Schwalbenschwanz
+1349.19 436.91 Schwalbenschwanz
+1343.23 438.19 Schwalbenschwanz
+1337.81 438.93 Schwalbenschwanz
+1332.02 438.78 Schwalbenschwanz
+1327.65 438.50 Schwalbenschwanz
+1322.10 437.60 Schwalbenschwanz
+1310.56 434.26 Schwalbenschwanz
+1299.06 429.08 Schwalbenschwanz
+1287.38 422.64 Mini-Karussell
+1264.53 407.18 Mini-Karussell
+1225.12 380.59 Mini-Karussell
+1173.53 345.13 Mini-Karussell
+1160.85 335.17 Mini-Karussell
+1157.07 331.16 Mini-Karussell
+1154.13 327.15 Mini-Karussell
+1151.17 322.69 Mini-Karussell
+1149.07 318.65 Mini-Karussell
+1147.35 314.30 Mini-Karussell
+1146.16 310.06 Mini-Karussell
+1145.47 305.46 Mini-Karussell
+1145.30 300.98 Mini-Karussell
+1146.10 296.18 Mini-Karussell
+1147.33 291.81 Mini-Karussell
+1149.21 286.57 Mini-Karussell
+1151.30 281.77 Mini-Karussell
+1154.66 276.43 Mini-Karussell
+1158.44 271.94 Mini-Karussell
+1177.39 250.11 Mini-Karussell
+1192.08 234.65 Mini-Karussell
+1206.12 221.83 Mini-Karussell
+1213.64 216.50 Mini-Karussell
+1220.62 211.72 Mini-Karussell
+1236.21 203.03 Mini-Karussell
+1258.00 193.18 Mini-Karussell
+1282.86 183.16 Galgenkopf
+1346.49 160.02 Galgenkopf
+1419.12 137.19 Galgenkopf
+1429.60 133.61 Galgenkopf
+1437.19 129.89 Galgenkopf
+1442.52 126.02 Galgenkopf
+1446.94 122.15 Galgenkopf
+1451.73 116.37 Galgenkopf
+1456.38 109.98 Galgenkopf
+1481.90 71.46 Galgenkopf
+1485.55 64.58 Galgenkopf
+1488.49 58.61 Galgenkopf
+1492.98 46.60 Galgenkopf
+1509.93 -13.44 Galgenkopf
+1512.52 -27.55 Galgenkopf
+1513.67 -42.74 Galgenkopf
+1513.56 -53.16 Galgenkopf
+1512.74 -62.15 Galgenkopf
+1511.44 -71.19 Galgenkopf
+1509.78 -80.59 Galgenkopf
+1507.55 -89.96 Galgenkopf
+1504.78 -97.87 Galgenkopf
+1499.69 -110.21 Galgenkopf
+1495.01 -119.33 Galgenkopf
+1489.98 -127.45 Galgenkopf
+1483.59 -136.64 Galgenkopf
+1478.13 -143.21 Galgenkopf
+1471.07 -151.04 Galgenkopf
+1464.49 -157.42 Galgenkopf
+1456.74 -164.06 Galgenkopf
+1447.38 -170.90 Galgenkopf
+1434.73 -178.73 Galgenkopf
+1294.34 -255.66 Galgenkopf
+1288.90 -258.63 Nürburgring Nordschleife
+1265.37 -272.87 Döttinger Höhe
+800.73 -553.25 Döttinger Höhe
+627.70 -657.51
+413.27 -789.73
+311.61 -854.01
+211.71 -916.92 Antoniusbuche
+-22.16 -1064.51 Antoniusbuche
+-286.14 -1231.42 Antoniusbuche
+-358.74 -1277.22 Antoniusbuche
+-377.75 -1290.36 Antoniusbuche
+-394.00 -1302.89 Antoniusbuche
+-409.59 -1316.96 Antoniusbuche
+-419.65 -1327.03 Antoniusbuche
+-430.07 -1338.10 Antoniusbuche
+-487.12 -1408.27 Antoniusbuche
+-514.05 -1441.16 Tiergarten
+-623.22 -1574.09 Tiergarten
+-633.54 -1588.68 Tiergarten
+-641.12 -1600.21 Tiergarten
+-647.83 -1610.99 Tiergarten
+-654.54 -1623.63 Tiergarten
+-659.62 -1634.59 Tiergarten
+-669.34 -1655.77 Tiergarten
+-679.67 -1676.80 Hohenrain
+-686.48 -1687.85 Hohenrain
+-694.66 -1699.81 Hohenrain
+-701.10 -1707.77 Hohenrain
+-711.73 -1719.30 Hohenrain
+-787.19 -1791.97 Hohenrain
+-792.72 -1798.08 Hohenrain
+-797.71 -1804.90 Hohenrain
+-802.65 -1812.18 Hohenrain
+-806.78 -1819.50 Hohenrain
+-810.50 -1826.91 Hohenrain
+-815.23 -1837.95 Hohenrain
+-819.66 -1850.68 Hohenrain
+-821.86 -1856.59 Hohenrain
+-825.43 -1863.40 Hohenrain
+-828.25 -1868.34 Hohenrain
+-832.70 -1873.25 Hohenrain
+-838.90 -1877.67 Hohenrain
+-846.54 -1880.84 Hohenrain
+-854.42 -1882.04 Hohenrain
+-860.70 -1881.97 Hohenrain
+-866.98 -1881.53 Hohenrain
+-880.42 -1878.79 Hohenrain
+-895.81 -1876.53 Hohenrain
+-902.22 -1876.89 Hohenrain
+-908.62 -1878.06 Hohenrain
+-917.12 -1881.21 Hohenrain
+-924.19 -1884.90 Hohenrain
+-957.13 -1906.39

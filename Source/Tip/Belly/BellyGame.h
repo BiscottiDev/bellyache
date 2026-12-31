@@ -22,9 +22,12 @@ struct FBellyMoveNet
 	UPROPERTY() FVector_NetQuantize10 P;   // cm
 	UPROPERTY() FVector_NetQuantize10 V;   // cm/s
 	UPROPERTY() FVector_NetQuantizeNormal N = FVector::UpVector;
-	UPROPERTY() uint8 Flags = 0;           // 1 ground, 2 dive, 4 dead, 8 squawks, 16 is racing
-	UPROPERTY() uint16 Way = 0;            // metres * 10
+	UPROPERTY() uint8 Yaw = 0;             // where the beak points, a full turn is 256
+	UPROPERTY() uint8 Flags = 0;           // 1 ground, 2 beans, 4 dead, 8 squawks, 16 is racing
+	UPROPERTY() uint16 Way = 0;            // quarters of a metre from the start line, laps included; begins at 160
 	UPROPERTY() uint8 Tick = 0;
+	double Metres() const { return Way * 0.25 - 40.0; }
+	static uint16 Pack(double Metres) { return (uint16)FMath::Clamp((Metres + 40.0) * 4.0, 0.0, 65535.0); }
 };
 
 UCLASS()

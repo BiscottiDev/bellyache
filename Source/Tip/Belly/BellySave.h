@@ -1,4 +1,4 @@
-// What is remembered: times, medals, tuna, and every single death.
+// What is remembered: times, medals, cups, fish, and every single death.
 #pragma once
 
 #include "GameFramework/SaveGame.h"
@@ -14,6 +14,9 @@ struct FBellyLevelSave
 	UPROPERTY() int32 Fish = 0;            // mask
 	UPROPERTY() int32 Deaths = 0, Tries = 0, Fewest = -1;
 	UPROPERTY() TArray<float> Top;         // the best five times
+	UPROPERTY() float Lap = 0.f;           // the best single lap
+	UPROPERTY() int32 Won = 0;             // against which rivals: 0 nobody, 1 .. 3 as hard as that
+	UPROPERTY() bool bFree = false;        // open, whatever the rule says: it was open in the first version of the game
 };
 
 UCLASS()
@@ -24,19 +27,25 @@ public:
 	static UBellySave* Get();
 	void Store();
 
+	UPROPERTY() int32 Version = 0;
 	UPROPERTY() TArray<FBellyLevelSave> Levels;
 	UPROPERTY() int32 Deaths = 0;
-	UPROPERTY() float Marathon = 0.f;
-	UPROPERTY() int32 MarathonDeaths = 0;
-	UPROPERTY() int32 Rival = 0;           // whose ghost: 0..2, 3 only your own, 4 nobody
+	/** The Grand Slide, all ten in a row: the best place for each kind of rivals, 0 never finished */
+	UPROPERTY() TArray<int32> Cups;
+	UPROPERTY() int32 Rival = 0;           // whom to race: 0..2 how hard they are, 3 nobody but the clock
 	UPROPERTY() bool bOwnGhost = true;
-	UPROPERTY() int32 HatsSeen = 0;        // how many unlocked hats have been announced
+	UPROPERTY() bool bLine = true;         // the best line is painted on the ice
+	UPROPERTY() int32 HatPoints = 0;       // points from the first version: a hat once given stays given
 
 	FBellyLevelSave& Of(int32 Level);
 	bool Open(int32 Level);
 	int32 Points() const;
+	static constexpr int32 MostPoints = 80;
+	static constexpr int32 Mercy = 25;     // so many deaths open the next level too
 
-	struct FHat { const TCHAR* Id; const TCHAR* Name; const TCHAR* Line; int32 Points; };
+	struct FHat { const TCHAR* Id; const TCHAR* Name; const TCHAR* Line; int32 Points, Was; };
 	static TConstArrayView<FHat> Hats();
 	bool HasHat(const FString& Id) const;
+private:
+	void Update();
 };

@@ -1,0 +1,184 @@
+0.00 0.00 Brabham Straight
+23.16 15.24 Brabham Straight
+51.23 31.31 Brabham Straight
+83.42 48.17 Brabham Straight
+118.45 65.67 Brabham Straight
+154.18 82.82 Brabham Straight
+171.58 91.10 Brabham Straight
+244.87 124.62 Brabham Straight
+256.07 129.89 Brabham Straight
+267.10 134.36 Brabham Straight
+275.35 137.88 Brabham Straight
+283.68 141.00 Brabham Straight
+292.10 143.72 Brabham Straight
+300.52 146.40 Brabham Straight
+308.12 148.36 Brabham Straight
+316.20 150.17 Brabham Straight
+327.59 152.23 Brabham Straight
+337.27 153.74 Brabham Straight
+346.95 154.91 Brabham Straight
+361.50 155.76 Brabham Straight
+375.43 155.91 Paddock Hill
+381.09 155.49 Paddock Hill
+386.15 154.73 Paddock Hill
+397.78 152.21 Paddock Hill
+404.29 150.25 Paddock Hill
+410.80 147.93 Paddock Hill
+416.50 145.41 Paddock Hill
+421.35 142.36 Paddock Hill
+425.95 138.68 Paddock Hill
+430.41 134.57 Paddock Hill
+435.34 129.32 Paddock Hill
+439.74 123.90 Paddock Hill
+445.37 114.52 Paddock Hill
+450.20 103.89 Paddock Hill
+456.80 84.37 Paddock Hill
+460.59 68.63 Paddock Hill
+462.95 45.27 Paddock Hill
+466.34 1.15 Hailwoods Hill
+467.42 -21.61 Hailwoods Hill
+464.78 -79.12 Hailwoods Hill
+462.16 -128.76 Hailwoods Hill
+460.88 -142.15 Druids Bend
+460.09 -145.78 Druids Bend
+458.82 -149.31 Druids Bend
+457.80 -151.63 Druids Bend
+456.54 -153.89 Druids Bend
+455.21 -155.86 Druids Bend
+453.49 -158.24 Druids Bend
+450.12 -161.86 Druids Bend
+445.13 -165.47 Druids Bend
+440.31 -168.16 Druids Bend
+435.22 -169.81 Druids Bend
+432.59 -170.27 Druids Bend
+429.97 -170.44 Druids Bend
+423.86 -170.30 Druids Bend
+418.13 -169.15 Druids Bend
+414.19 -167.75 Druids Bend
+410.86 -165.80 Druids Bend
+408.03 -163.75 Druids Bend
+405.47 -161.53 Druids Bend
+403.19 -159.12 Druids Bend
+401.06 -156.71 Druids Bend
+399.17 -153.99 Druids Bend
+397.92 -151.08 Druids Bend
+396.96 -148.06 Druids Bend
+396.07 -144.46 Druids Bend
+395.41 -141.21 Druids Bend
+395.15 -137.70 Druids Bend
+393.63 -115.80
+391.87 -67.58
+390.38 -33.91
+389.42 -18.81 Graham Hill Bend
+381.39 2.64 Graham Hill Bend
+376.25 15.69 Graham Hill Bend
+371.13 28.28 Graham Hill Bend
+364.49 42.01 Graham Hill Bend
+357.89 49.58 Graham Hill Bend
+348.79 54.96 Graham Hill Bend
+338.77 57.41 Graham Hill Bend
+325.51 55.99 Cooper Straight
+273.54 42.09 Cooper Straight
+231.42 30.56 Cooper Straight
+214.18 25.52 Cooper Straight
+200.79 20.07 Cooper Straight
+161.17 0.46 Cooper Straight
+100.54 -32.39 Cooper Straight
+75.22 -48.05 Surtees
+61.39 -59.12 Surtees
+50.96 -71.80 Surtees
+43.01 -85.48 Surtees
+38.65 -96.98 Surtees
+36.25 -109.95 Surtees
+40.83 -137.08 Surtees
+45.34 -143.76 Surtees
+53.14 -151.49 Surtees
+60.35 -157.29
+70.05 -162.63
+81.95 -166.70 Pilgrims Drop
+157.49 -184.65 Pilgrims Drop
+236.54 -203.09 Pilgrims Drop
+262.56 -210.02 Pilgrims Drop
+275.24 -214.25 Pilgrims Drop
+285.71 -218.66 Pilgrims Drop
+317.67 -234.04 Hawthorn Hill
+435.87 -291.80 Hawthorn Hill
+486.24 -315.66 Hawthorn Hill
+563.91 -353.30 Hawthorn Hill
+599.75 -370.58 Hawthorn Hill
+662.89 -401.87 Hawthorns Bend
+677.97 -410.41 Hawthorns Bend
+689.04 -418.44 Hawthorns Bend
+703.84 -432.19 Hawthorns Bend
+716.35 -448.12 Hawthorns Bend
+723.80 -461.98 Hawthorns Bend
+728.19 -476.69 Hawthorns Bend
+730.37 -492.13 Hawthorns Bend
+730.71 -506.50 Hawthorns Bend
+729.25 -518.58 Hawthorns Bend
+724.38 -537.51 Derek Minter Straight
+708.70 -580.84 Derek Minter Straight
+684.02 -649.11 Derek Minter Straight
+651.71 -735.45 Westfield Bend
+646.96 -745.33 Westfield Bend
+644.65 -749.16 Westfield Bend
+642.75 -752.30 Westfield Bend
+635.60 -758.65 Westfield Bend
+629.69 -762.21 Westfield Bend
+620.96 -764.49 Westfield Bend
+593.06 -768.21 Westfield Bend
+568.70 -771.53 Westfield Bend
+537.92 -775.84 Dingle Dell
+519.13 -776.19 Dingle Dell
+508.90 -774.78 Dingle Dell
+478.73 -764.52 Dingle Dell
+431.18 -747.56 Dingle Dell Corner
+411.95 -741.04 Dingle Dell Corner
+391.02 -731.92 Dingle Dell Corner
+376.17 -722.77 Dingle Dell Corner
+361.11 -711.38 Dingle Dell Corner
+347.29 -698.29 Dingle Dell Corner
+334.76 -684.26 Dingle Dell Corner
+302.29 -646.82 Sheene Curve
+295.61 -637.58 Sheene Curve
+293.95 -629.41 Sheene Curve
+294.49 -619.09 Sheene Curve
+295.43 -580.66 Sheene Curve
+297.06 -567.48 Sheene Curve
+303.29 -541.80
+314.91 -488.70
+324.99 -447.78 Stirlings Bend
+330.87 -423.93 Stirlings Bend
+331.00 -410.95 Stirlings Bend
+328.75 -401.24 Stirlings Bend
+324.05 -391.62 Stirlings Bend
+316.35 -383.99 Stirlings Bend
+309.60 -379.41 Stirlings Bend
+292.62 -372.91
+241.72 -354.23
+138.35 -317.35
+98.93 -303.15
+33.79 -279.69 Clearways
+-49.36 -249.81 Clearways
+-63.86 -243.73 Clark Curve
+-80.45 -229.66 Clark Curve
+-91.75 -210.88 Clark Curve
+-98.21 -195.99 Clark Curve
+-100.62 -184.56 Clark Curve
+-101.58 -178.02 Clark Curve
+-101.73 -164.61 Clark Curve
+-100.86 -154.72 Clark Curve
+-99.75 -145.29 Clark Curve
+-98.12 -135.38 Clark Curve
+-95.55 -125.95 Clark Curve
+-91.74 -113.25 Clark Curve
+-89.56 -107.17 Clark Curve
+-86.68 -101.09 Clark Curve
+-79.45 -85.93 Clark Curve
+-69.73 -67.41 Clark Curve
+-62.80 -57.40 Clark Curve
+-55.51 -48.10 Clark Curve
+-49.12 -40.50 Clark Curve
+-41.85 -33.06 Clark Curve
+-28.52 -20.36
+-14.35 -9.83

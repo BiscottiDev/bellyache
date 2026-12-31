@@ -1,6 +1,11 @@
-// Everything one player sees and hears: builds a level, runs the slide, holds the camera, and lets the penguins comment.
+// Everything one player sees and hears: builds a circuit, runs the race, holds the camera, and lets the penguins comment.
+//
+//   BellyStage.cpp       who comes and goes, the flow of a game, keys, the race itself, friends far away
+//   BellyStageBuild.cpp  makes the world of a level
+//   BellyStageView.cpp   shows what the rules say: bodies, things that move, the camera, the sky, the noise
 #pragma once
 
+#include "Belly/BellyDriver.h"
 #include "Belly/BellyGhost.h"
 #include "Belly/BellySim.h"
 #include "GameFramework/Actor.h"
@@ -14,40 +19,60 @@ class ATipSea;
 class ATipSky;
 class ATipSound;
 class SBellyRoot;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class UTipModel;
-class UTipRope;
+struct FBellyGeo;
 
 enum class EBellyMode : uint8
 {
-	Show,       // behind the menus: a rival slides, the camera strolls around it
-	Ready,      // three, two, one
+	Show,       // behind the menus: a race without you, filmed like on television
+	Ready,      // five red lamps
 	Run,
-	Done
+	Done        // over the line, and on its way home
 };
 
 enum class EBellyPage : uint8 { Title, Levels, Hats, Settings, Net, Lobby, Play, Pause, Result, Help };
 
 struct FBellyKeys
 {
-	FVector2D Move = FVector2D::ZeroVector, Look = FVector2D::ZeroVector;
-	bool bJump = false, bFlop = false, bBack = false, bRestart = false, bSkip = false, bSquawk = false, bEsc = false, bAnyPad = false;
+	float Steer = 0.f, Paddle = 0.f, Brake = 0.f;
+	FVector2D Look = FVector2D::ZeroVector;
+	bool bJump = false, bFart = false, bBehind = false;                 // held
+	bool bBack = false, bRestart = false, bSquawk = false, bEsc = false;
 };
 
-/** Somebody else on the track */
-struct FBellyBody
+/** Somebody else on the ice: a rival who drives, a friend far away, or you, earlier */
+struct FBellyRacer
 {
 	TObjectPtr<ATipPenguin> Body;
+	FString Name, Hat;
+	int32 Colour = 0, Who = -1, PlayerId = -1;                          // Who: which rival
+	bool bDrives = false, bGhost = false, bShown = false, bDone = false, bFresh = true;
+	float Time = 0.f;                                                   // when it was home
+	// ---- as it is drawn, metres
+	FVector P = FVector::ZeroVector, V = FVector::ZeroVector, N = FVector::UpVector;
+	double Yaw = 0.0, Way = 0.0;
+	float Slip = 0.f, Steer = 0.f;
+	uint8 Flags = 0;                                                    // 1 ground, 2 beans, 4 dead
 	FQuat Frame = FQuat::Identity;
-	FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector;    // cm
-	FString Name;
-	int32 Colour = 0;
-	double Way = 0.0;
-	bool bGhost = false, bShown = false, bDone = false, bFresh = true;
+	float DustT = 0.f, SmellT = 0.f, Talk = 0.f;
+	// ---- a rival
+	FBellyState S, Was;
+	FBellyDriver Driver;
+	// ---- a friend
 	uint8 Tick = 0;
 	float Silence = 0.f;
-	int32 PlayerId = -1;
+};
+
+/** One line of the board */
+struct FBellyRank
+{
+	int32 Who = -1;                                                     // -1 is you, else a number in Others
+	double Way = 0.0;
+	float Time = 0.f, Speed = 0.f;
+	bool bDone = false;
 };
 
 UCLASS()
@@ -67,15 +92,15 @@ public:
 	void Open(int32 Level, EBellyMode How);
 	void Restart();
 	void Respawn();
-	/** Gary holds your flipper: on to the next checkpoint, thirty seconds and all honour gone */
-	void Skip();
-	bool CanSkip() const;
 	void Turn(EBellyPage To);
 	void Dress();
 	void Say(const FString& Text, float Seconds = 4.f, bool bLoud = false);
+	void Shout(const FString& Text, const FLinearColor& C, float Big = 1.f);
 	void Tone(FName Name, float Volume = 1.f, float Pitch = 1.f);
-	void StartMarathon();
 	bool Project(const FVector& P, FVector2f& Share, float& Metres) const;
+	/** All ten in a row, for points */
+	void StartGrand();
+	void NextGrand();
 
 	EBellyPage Page = EBellyPage::Title, Before = EBellyPage::Title;
 	EBellyMode Mode = EBellyMode::Show;
@@ -83,74 +108,113 @@ public:
 	FBellyState S;
 	float ModeT = 0.f, PageT = 0.f, DeadT = 0.f, Cover = 1.f;
 	bool bLoaded = false;
-	// for the display
+
+	// ---- for the display
 	struct FLine { FString Text; float T = 0.f, Long = 4.f; bool bLoud = false; };
 	TArray<FLine> Lines;                   // one after the other
-	FString Pop;                           // short and big
-	float PopT = 9.f;
-	FLinearColor PopC = FLinearColor::White;
+	struct FShout { FString Text; float T = 9.f, Big = 1.f; FLinearColor C = FLinearColor::White; };
+	FShout Pop, Beat;                      // big in the middle; the last landing
+	float BeatOff = 0.f;                   // the last press: seconds after the belly touched the ice, below zero: before
 	int32 SameSpot = 0;
-	float Rage = 0.f;                      // 0..1
-	bool bHelped = false;
-	float CheckAt = -1.f, CheckGap = 0.f, CheckT = 9.f;     // time at the last checkpoint against the ghost
-	bool bCheckGap = false;
-	// the result
-	int32 WonMedal = 4;
+	float SplitT = 9.f, SplitGap = 0.f, SplitAt = 0.f;                  // at the last arch: against the best run so far
+	bool bSplitGap = false;
+	float LapFrom = 0.f, LapBest = 0.f, LapLast = 0.f;                  // seconds
+	TArray<float> LapTimes;
+	float WrongT = 0.f, ChainT = 9.f, GasT = 9.f, HitT = 9.f, FalseT = 9.f;
+	FString Corner;                        // where we are
+	float CornerT = 9.f;
+	float Fall = 9.f;                      // seconds until the ice, while flying
+	float CountLeft() const { return Countdown; }
+	int32 Lamps() const;                   // how many of the five are red
+	/** Seconds: from one lamp to the next, all of them until they go out, and the look around before the first */
+	static constexpr float LampEvery = 0.55f;
+	static constexpr float LampsLong = 5.f * LampEvery + 0.3f;
+	static constexpr float IntroLong = 3.6f;
+
+	// ---- who is where
+	TArray<FBellyRacer> Others;
+	TArray<FBellyRank> Ranks;              // best first, ghosts not included
+	int32 Place() const;                   // 1 is the best
+	int32 Field() const { return Ranks.Num(); }
+	const FBellyRacer* Of(const FBellyRank& R) const { return Others.IsValidIndex(R.Who) ? &Others[R.Who] : nullptr; }
+	int32 Hard() const;                    // of the rivals; 3: there are none
+
+	// ---- the result
+	int32 WonMedal = 4, WonPlace = 0;
 	float WonTime = 0.f, WonBefore = 0.f;
-	bool bRecord = false;
-	int32 BeatRivals = 0;
+	bool bRecord = false, bLapRecord = false;
 	FString WonLine, WonRival;
 	TArray<const TCHAR*> NewHats;
-	// all ten in a row
-	bool bMarathon = false;
-	float MarathonTime = 0.f;
-	int32 MarathonDeaths = 0;
+	struct FHome { FString Name; int32 Colour = 0; float Time = 0.f; bool bMe = false; int32 Gain = 0, Points = 0; };
+	TArray<FHome> Home;                    // the board at the end, offline
+	// ---- the Grand Slide
+	bool bGrand = false;
+	int32 GrandAt = 0;                     // races done
+	int32 GrandPoints[BellyRivals::Count + 1] = {};                     // 0 is you
+	int32 GrandPlace() const;
 
-	TArray<FBellyBody> Others;             // ghosts and guests
-	const FBellyGhost* Rival() const { return RivalRun; }
-	double GhostTimeAt(double Way) const;
 	FVector Mine = FVector::ZeroVector;    // cm, where the own penguin is drawn
-	float CountLeft() const { return Countdown; }
-	double SpeedNow() const { return (S.V + S.Carry).Size(); }
+	double SpeedNow() const { return S.bDead ? 0.0 : S.Speed(); }
+	const FBellyLine& TheLine() const { return Line; }
+	const FBellyGhost* Earlier() const { return OwnRun.Samples.Num() ? &OwnRun : nullptr; }
 
-	/** Tests: these inputs instead of the player's */
-	TArray<FBellyInput> Auto;
-	int32 AutoAt = 0;
+	/** Tests: somebody who knows the way has the keys */
+	bool bPilot = false;
+	int32 PilotKind = 0;                   // for tests: BellyBot::Person
+	FBellyDriver Pilot;
+	FBellyFingers Fingers;
 	FBellyKeys Keys;
+	bool bPad = false;                     // the last keys were those of a gamepad
 	TSharedPtr<SBellyRoot> Ui;
 	FVector EyeAt = FVector::ZeroVector;
 	FRotator EyeRot = FRotator::ZeroRotator;
 	float EyeFov = 90.f, Aspect = 1.7778f;
 
 private:
-	struct FThing { TObjectPtr<UProceduralMeshComponent> Mesh; TObjectPtr<UTipModel> Model; TObjectPtr<UTipRope> Rope; TObjectPtr<UMaterialInstanceDynamic> Mat; FVector Shift = FVector::ZeroVector; FQuat Turn = FQuat::Identity; float Shown = -1.f; bool bHide = false; };
-	struct FMark { TObjectPtr<UProceduralMeshComponent> Mesh; TObjectPtr<UMaterialInstanceDynamic> Mat; TObjectPtr<UTipModel> Model; int32 Zone = -1; float Pulse = 0.f; };
-	struct FFan { TObjectPtr<ATipPenguin> Body; FVector At; float Yaw; FString Clip; float Next = 0.f; };
+	struct FThing { TObjectPtr<UProceduralMeshComponent> Mesh; TObjectPtr<UTipModel> Model; FVector Shift = FVector::ZeroVector; FQuat Turn = FQuat::Identity; float Scale = 1.f, Wobble = 0.f; int32 Zone = -1; bool bUp = false, bPut = false; };
+	struct FGate { TObjectPtr<UMaterialInstanceDynamic> Mat; int32 Check = 0; float Green = 0.f; };
+	struct FTribune { TObjectPtr<UMaterialInstanceDynamic> Mat; FVector At; float Cheer = 0.f; };
+	struct FFan { TObjectPtr<ATipPenguin> Body; int32 Of = -1; float Next = 0.f; };
 
 	void Test(float Dt);
+	// ---- building
 	void Build();
 	void Clear();
-	UProceduralMeshComponent* NewMesh(const struct FBellyGeo& G, UMaterialInstanceDynamic** OutMat = nullptr, bool bShadow = true);
+	UProceduralMeshComponent* NewMesh(const FBellyGeo& G, UMaterialInstanceDynamic* M, bool bShadow = true);
 	UMaterialInstanceDynamic* NewMat();
-	void Paint(ATipPenguin* B, int32 Colour, const FString& Hat, bool bGhost);
-	FString GhostFile() const;
-	void Go(EBellyMode To);
+	UInstancedStaticMeshComponent* NewCrowd(UStaticMesh* Mesh, const TArray<FTransform>& At, double Far, bool bShadow, bool bMany);
 	UTipModel* NewModel(const FString& Name);
 	/** Makes a model as large as this, and says where its middle has to be */
-	float Fit(UTipModel* M, double Size, bool bTall, FVector& Shift) const;
+	float Fit(UTipModel* M, double Size, FVector& Shift) const;
 	ATipPenguin* NewPenguin();
+	void Paint(ATipPenguin* B, int32 Colour, const FString& Hat, bool bGhost);
+
+	// ---- the game
+	FString GhostFile() const;
+	void Go(EBellyMode To);
+	void Lineup();
+	FBellyRacer& Enter(const FString& Name, int32 Colour, const FString& Hat, bool bGhost);
 	void ReadKeys(float Dt);
 	void Slide(float Dt);
 	void Hear(const TArray<FBellyNote>& Notes);
+	void HearOther(FBellyRacer& R, const TArray<FBellyNote>& Notes);
+	void Rank();
+	void Watch(float Dt);
 	void Won();
+	void Settle();
 	void Online(float Dt);
-	void ShowParts(float Dt);
-	void ShowBody(ATipPenguin* B, FQuat& Frame, const FVector& P, const FVector& V, const FVector& N, uint8 Flags, float LookYaw, float Dt, bool bSnap);
+
+	// ---- the picture
+	void ShowBody(ATipPenguin* B, FQuat& Frame, const FVector& P, const FVector& V, const FVector& N, double Yaw, float Slip, float Steer, uint8 Flags, float Dt, bool bSnap);
+	void ShowMe(float Dt);
 	void ShowOthers(float Dt);
+	void ShowParts(float Dt);
 	void ShowFans(float Dt);
+	void Smell(const FVector& P, const FVector& V, double Yaw, float& T, float Dt, float K);
+	void Spray(const FVector& P, const FVector& V, const FVector& N, float Slip, bool bScrape, float& T, float Dt);
 	void Camera(float Dt);
+	void Television(float Dt);
 	void Around(float Dt);
-	void LoadGhosts();
 
 	UPROPERTY(Transient) TObjectPtr<ATipSky> Sky;
 	UPROPERTY(Transient) TObjectPtr<ATipSea> Sea;
@@ -161,32 +225,34 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UActorComponent>> Made;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> Mats;
 	UPROPERTY(Transient) TArray<TObjectPtr<ATipPenguin>> Pool;
-	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Shade;
-	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> ShadeMat;
+	UPROPERTY(Transient) TArray<TObjectPtr<ATipPenguin>> FanPool;
+	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Aim;
+	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Mark;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> AimMat;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> MarkMat;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Ice;       // everything of the track
 
-	TArray<FThing> Things;                 // one for every part of the level
-	TArray<FMark> Marks;
+	FBellyLine Line;
+	TArray<FThing> Things;                 // one for every part of the level, then beans and fish
+	TArray<FGate> Gates;                   // the first is the start
+	TArray<FTribune> Tribunes;
 	TArray<FFan> Fans;
-	const FBellyGhost* RivalRun = nullptr;
 	FBellyGhost OwnRun, NewRun;
-	TArray<double> GhostWay;               // where the rival was, for every sample
 	FBellyState Was;                       // one step earlier, to draw what lies between
 	FQuat Frame_ = FQuat::Identity;
-	FVector CamUp = FVector::UpVector;
-	TObjectPtr<UMaterialInstanceDynamic> IceMat;
-	FVector LoopEye = FVector::ZeroVector;
-	FQuat LoopRot = FQuat::Identity;
-	float LoopK = 0.f;
-	float Countdown = 0.f, FaceYaw = 0.f, FlatT = 0.f;
-	int32 Loaded = 0;
-	bool bSentDone = false, bRivalHome = false;
-	double LastBonk = -10.0;
-	double Left = 0.0, SeaClock = 0.0, ShowT = 0.0;
-	float CamYaw = 0.f, CamPitch = -14.f, LookIdle = 9.f, CamBack = 480.f, Shake = 0.f, Fov = 84.f, SquawkT = 0.f, DustT = 0.f, NetT = 0.f, OrbitT = 0.f, SlideHear = 0.f, FaceT = 0.f;
-	FVector Focus = FVector::ZeroVector;
-	bool bFreshCam = true, bFreshBody = true, bCheerDone = false, bSteady = false;
-	int32 LastSpot = -100, NetRound = -1, CountSaid = 9;
+	int32 Loaded = 0, BuildIn = 0, Seed = 1;
+	EBellyMode BuildMode = EBellyMode::Show;
+	float Countdown = 0.f, Pressed = -1.f, NoseYaw = 0.f, FlatT = 0.f;
+	bool bGoPress = false, bSentDone = false, bHeld = false, bSettled = false;
+	double Left = 0.0, SeaClock = 0.0, LastBonk = -10.0;
+	int32 LastSpot = -100, NetRound = -1, CountSaid = 9, LastPlace = 0, LastPlaceNo = 0, NextWord = 0, NextCorner = 0;
 	uint8 NetTick = 0;
-	double LastDeath = -100.0;
-	FVector2D MouseWas = FVector2D::ZeroVector;
+	float PlaceT = 0.f, SquawkT = 0.f, DustT = 0.f, SmellT = 0.f, NetT = 0.f, SlideHear = 0.f, ScrapeHear = 0.f, CrowdHear = 0.f, RushHear = 0.f;
+	// ---- the camera
+	float CamYaw = 0.f, CamPitch = -10.f, LookYaw = 0.f, LookPitch = 0.f, LookIdle = 9.f, CamBack = 400.f, CamRoll = 0.f, Shake = 0.f, Fov = 84.f, Kick = 0.f, Rush = 0.f, OrbitT = 0.f;
+	FVector Focus = FVector::ZeroVector;
+	bool bFreshCam = true, bFreshBody = true;
+	int32 Shot = -1, Star = 0;
+	float ShotT = 0.f, ShotLong = 0.f;
+	FVector ShotAt = FVector::ZeroVector;
 };
