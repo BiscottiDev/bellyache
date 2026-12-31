@@ -47,10 +47,26 @@ The first three are open. Each of the others opens when you finish the one befor
 - **Three rivals** race you as ghosts: Sleepy Gary, Brenda and Sir Slidealot. So does your own best run.
 - **Three fish** in every level. Medals and fish are points, points are hats.
 - **Marathon**: all ten in a row on one clock.
-- **Races for up to 8** in real time. One player hosts, the others type the address that is shown on the host's screen. Points
-  add up from race to race. Everybody needs the same version. Over the internet, the host has to forward UDP port **24788**.
+- **Races for up to 8** in real time, with Steam friends or by address. Points add up from race to race. Everybody needs the
+  same version.
 
 Ten deaths in one place and Gary offers to carry you to the next checkpoint: 30 seconds, and no medal.
+
+## Race a friend over Steam
+
+No address, no router settings. You have to be friends on Steam, and both of you need the same version of the game.
+
+1. **Both:** start Steam and log in, then start Bellyache.
+2. **One of you:** *Race against friends* > *Open a race for Steam friends*.
+3. **The other:** *Race against friends*. The race shows up in the list: *Join*.
+
+The host can also press *Invite* next to a friend's name. Start Bellyache before you accept an invitation: Steam cannot start it for you.
+
+Steam shows "Spacewar" while you play. That is the number Valve gives to everybody for trying things out; this game is not sold on
+Steam and has none of its own. Do not appear as offline in Steam, or your friends will not see the race.
+
+**Without Steam:** *Open a race by address*, and the others type the address on the host's screen. In the same house that is all.
+Over the internet the host has to forward UDP port **24788**.
 
 ## Build it
 
@@ -65,6 +81,7 @@ Needs Unreal Engine 5.9 and Visual Studio 2022 (or its Build Tools) with the C++
 | `Tools\bot.ps1 -Width 800 -Write` | the same, and makes the rivals and the medal times anew |
 | `Tools\clumsy.ps1` | a shaky driver with slow reactions tries every level: shows where people may get stuck |
 | `Tools\shots.ps1 play -Level 1,2,3` | the bot plays the real game and takes pictures (`Saved\Shots`) |
+| `Tools\shots.ps1 steam` | opens a private race on Steam and leaves it again; Steam has to run |
 
 The levels are written as text in `Source\Tip\Belly\BellyLevels.cpp`: go so many metres, turn, hop, put a seal here. **After any change
 to a level or to the physics (`BellySim.cpp`), run the bot with `-Write`**, or the rivals will slide through things that have moved.

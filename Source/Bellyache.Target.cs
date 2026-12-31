@@ -9,6 +9,6 @@ public class BellyacheTarget : TargetRules
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 		ExtraModuleNames.Add("Tip");
 		bAllowEnginePluginsEnabledByDefault = false;
-		EnablePlugins.AddRange(new string[] { "XInputDevice", "WindowsDeviceProfileSelector", "ACLPlugin" });
+		EnablePlugins.AddRange(new string[] { "XInputDevice", "WindowsDeviceProfileSelector", "ACLPlugin", "OnlineSubsystemSteam", "SteamShared", "SteamSockets" });
 	}
 }

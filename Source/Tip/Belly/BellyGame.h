@@ -74,7 +74,8 @@ public:
 	ABellyPlayer* Mine() const { return GetPlayerState<ABellyPlayer>(); }
 
 	void TellLook();
-	void Host();
+	/** Opens a race: for Steam friends, or for whoever types the address */
+	void Host(bool bSteam = false);
 	void Join(const FString& Address);
 	void Leave();
 

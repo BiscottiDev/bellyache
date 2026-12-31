@@ -1,7 +1,9 @@
 ﻿# Plays by itself and takes pictures (Saved\Shots).
 #   Tools\shots.ps1 menus | play -Level 1,2,3 | death -Level 2 | marathon | net     [-Slot x: with a save file of its own]
+#   Tools\shots.ps1 steam     opens a private race on Steam and leaves it (Steam must run; it shows you in "Spacewar" meanwhile)
+#   Tools\shots.ps1 steamnet  two programs race through Steam's driver on this machine.   menus -Steam: the pages as they look with friends
 #   -Exe Packaged\Windows\Bellyache\Binaries\Win64\Bellyache-Win64-Shipping.exe     tests the finished game
-param([string]$Kind = 'menus', [int[]]$Level = @(1), [int]$AtOnce = 3, [string]$Exe = '', [string]$Size = '1600x900', [int]$Limit = 75, [string]$Slot = '')
+param([string]$Kind = 'menus', [int[]]$Level = @(1), [int]$AtOnce = 3, [string]$Exe = '', [string]$Size = '1600x900', [int]$Limit = 75, [string]$Slot = '', [switch]$Steam)
 $root = Split-Path $PSScriptRoot
 $ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { "$env:USERPROFILE\Epic Games\UE_5.9" }
 $out = "$root\Saved\Shots"
@@ -12,13 +14,15 @@ function Start-One([string]$What, [int]$N, [string]$More) {
 	$said = "$out\test_${What}_$N.txt"
 	if (Test-Path $said) { Remove-Item $said }
 	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash -nosound -unattended -NoLogTimes -abslog=`"$log`" $More"
+	$a += if ($Steam -or $Kind -like 'steam*') { ' -bellyfriends' } else { ' -nosteam' }
+	if ($Kind -eq 'steamnet') { $a += ' -bellyloop' }
 	if ($Slot) { $a += " -bellyslot=$Slot" }
 	if ($Exe) { $p = Start-Process $Exe -ArgumentList $a -PassThru } else { $p = Start-Process "$ue\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList "`"$root\Bellyache.uproject`" -game $a" -PassThru }
 	[pscustomobject]@{ P = $p; Log = $log; Said = $said }
 }
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$jobs = @(if ($Kind -eq 'net') { @{ K = 'host'; N = 0; M = '-tipname=Hosty -tipcolour=1 -tiphat=beanie' }; @{ K = 'join'; N = 0; M = '-tipname=Guesty -tipcolour=6' } } else { foreach ($n in $Level) { @{ K = $Kind; N = $n; M = '' } } })
-if ($Kind -eq 'net') { $AtOnce = 2 }
+$jobs = @(if ($Kind -in 'net', 'steamnet') { @{ K = 'host'; N = 0; M = '-tipname=Hosty -tipcolour=1 -tiphat=beanie' }; @{ K = 'join'; N = 0; M = '-tipname=Guesty -tipcolour=6' } } else { foreach ($n in $Level) { @{ K = $Kind; N = $n; M = '' } } })
+if ($Kind -in 'net', 'steamnet') { $AtOnce = 2 }
 $all = @()
 foreach ($j in $jobs) {
 	while (@($all | Where-Object { -not $_.P.HasExited }).Count -ge $AtOnce) { Start-Sleep -Milliseconds 300 }

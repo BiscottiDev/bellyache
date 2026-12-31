@@ -5,7 +5,7 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogTip, Log, All);
 
 /** Travels with every join; both sides have to agree */
-#define TIP_VERSION TEXT("1.0.0")
+#define TIP_VERSION TEXT("1.1.0")
 
 namespace Tip
 {

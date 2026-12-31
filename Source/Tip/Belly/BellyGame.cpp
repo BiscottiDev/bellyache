@@ -3,6 +3,7 @@
 #include "Belly/BellyLevels.h"
 #include "Belly/BellySave.h"
 #include "Belly/BellyStage.h"
+#include "Belly/BellySteam.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Game/TipSettings.h"
@@ -82,16 +83,25 @@ void ABellyController::EndPlay(const EEndPlayReason::Type Why)
 void ABellyController::PlayerTick(float Dt)
 {
 	Super::PlayerTick(Dt);
+	BellySteam::Tick(this);
 	if (Stage) Stage->Frame(FMath::Min(Dt, 0.1f));
 }
 
 void ABellyController::TellLook()
 {
 	const UTipSettings* S = UTipSettings::Get();
-	ServerLook(S->NiceName(), S->Colour, S->Hat);
+	// two penguins called Penguin help nobody
+	const FString Nick = S->NiceName(), Known = BellySteam::Wired() && Nick == TEXT("Penguin") ? BellySteam::Name() : FString();
+	ServerLook(Known.IsEmpty() ? Nick : Known, S->Colour, S->Hat);
 }
 
-void ABellyController::Host() { BellyNet::Trouble.Reset(); UGameplayStatics::OpenLevel(this, FName(SeaMap), true, TEXT("listen")); }
+void ABellyController::Host(bool bSteam)
+{
+	BellyNet::Trouble.Reset();
+	BellySteam::Out();
+	BellySteam::Wire(bSteam && BellySteam::Ready());
+	UGameplayStatics::OpenLevel(this, FName(SeaMap), true, BellySteam::Loop() ? TEXT("listen?bIsLanMatch") : TEXT("listen"));
+}
 
 void ABellyController::Join(const FString& Address)
 {
@@ -102,10 +112,12 @@ void ABellyController::Join(const FString& Address)
 	if (A.IsEmpty()) { BellyNet::Trouble = TEXT("Type the address of the host first."); return; }
 	if (!A.Contains(TEXT(":"))) A += FString::Printf(TEXT(":%d"), BellyNet::Port);
 	BellyNet::Trouble.Reset();
-	ClientTravel(A + TEXT("?ver=") + TIP_VERSION, TRAVEL_Absolute);
+	BellySteam::Out();
+	BellySteam::Wire(BellySteam::Loop());
+	ClientTravel(A + TEXT("?ver=") + TIP_VERSION + (BellySteam::Loop() ? TEXT("?bIsLanMatch") : TEXT("")), TRAVEL_Absolute);
 }
 
-void ABellyController::Leave() { BellyNet::Trouble.Reset(); UGameplayStatics::OpenLevel(this, FName(SeaMap), true); }
+void ABellyController::Leave() { BellyNet::Trouble.Reset(); BellySteam::Out(); UGameplayStatics::OpenLevel(this, FName(SeaMap), true); }
 
 void ABellyController::ServerLook_Implementation(const FString& Nick, int32 Colour, const FString& Hat)
 {
@@ -146,6 +158,7 @@ void ABellyGameMode::PreLogin(const FString& Options, const FString& Address, co
 	Super::PreLogin(Options, Address, Id, Error);
 	if (!Error.IsEmpty()) return;
 	if (UGameplayStatics::ParseOption(Options, TEXT("ver")) != TIP_VERSION) Error = TEXT("The host has another version of the game.");
+	else if (BellySteam::Wired() && !BellySteam::Welcome(Address)) Error = TEXT("Only friends of the host can come in. Ask for an invitation.");
 	else if (GetNumPlayers() >= 8) Error = TEXT("Eight bellies are the limit. This iceberg is full.");
 }
 
@@ -213,7 +226,7 @@ void BellyNet::Listen()
 	bOnce = true;
 	GEngine->OnNetworkFailure().AddLambda([](UWorld*, UNetDriver*, ENetworkFailure::Type Kind, const FString& Text)
 	{
-		Trouble = Kind == ENetworkFailure::ConnectionTimeout ? TEXT("Nobody answered at that address.") : Kind == ENetworkFailure::ConnectionLost ? TEXT("The host has slid away. Connection lost.") : Text.IsEmpty() ? FString(TEXT("The connection failed.")) : Text;
+		Trouble = Kind == ENetworkFailure::ConnectionTimeout ? (BellySteam::Wired() ? TEXT("The host did not answer. Is the race still open?") : TEXT("Nobody answered at that address.")) : Kind == ENetworkFailure::ConnectionLost ? TEXT("The host has slid away. Connection lost.") : Text.IsEmpty() ? FString(TEXT("The connection failed.")) : Text;
 		UE_LOG(LogTip, Display, TEXT("network: %s (%s)"), *Trouble, *Text);
 	});
 	GEngine->OnTravelFailure().AddLambda([](UWorld*, ETravelFailure::Type, const FString& Text) { Trouble = Text.IsEmpty() ? TEXT("That address leads nowhere.") : *Text; });

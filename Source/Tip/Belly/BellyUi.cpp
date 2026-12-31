@@ -1,9 +1,10 @@
-﻿#include "Belly/BellyUi.h"
+#include "Belly/BellyUi.h"
 
 #include "Belly/BellyGame.h"
 #include "Belly/BellyLevels.h"
 #include "Belly/BellySave.h"
 #include "Belly/BellyStage.h"
+#include "Belly/BellySteam.h"
 #include "Belly/BellyWords.h"
 #include "Core/Items.h"
 #include "Engine/Engine.h"
@@ -521,21 +522,41 @@ void SBellyRoot::Net(FTipCanvas& U)
 	ABellyStage* S = Boss();
 	UTipSettings* T = UTipSettings::Get();
 	if (Joining.IsEmpty() && S->PageT < 0.1f) Joining = T->LastJoin;
-	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 900.f, 660.f);
+	const bool bSteam = BellySteam::Ready();
+	const TArray<BellySteam::FFriend> Pals = bSteam ? BellySteam::Friends().FilterByPredicate([](const BellySteam::FFriend& F) { return F.Lobby != 0; }) : TArray<BellySteam::FFriend>();
+	FTipRect R = FTipRect::Mid(U.Size.X * 0.5f, U.Size.Y * 0.5f, 900.f, 890.f);
 	Sheet(U, R);
 	R = R.In(48.f, 36.f);
 	FTipRect Head = R.Top(58.f, 16.f);
 	U.Text(TEXT("Race against friends"), Head.X, Head.Cy(), ETipFont::NumBold, 42.f, White);
 	if (U.Button(TipId(TEXT("back")), Head.Right(150.f), TEXT("Back"), ETipButton::Quiet, true, TEXT("arrow_left"))) Todo.Add([this] { Back(); });
 	R.Top(U.Wrap(TEXT("Up to eight penguins, one track, all at the same time. Points for every race. Friendships are not insured."), R, ETipFont::Text, 22.f, Soft) + 26.f);
-	if (U.Button(TipId(TEXT("host")), R.Top(78.f, 30.f), TEXT("Open a race"), ETipButton::Main, true, TEXT("broadcast"), 28.f)) Todo.Add([S] { S->Boss->Host(); });
-	U.Label(TEXT("Or join one: address of the host"), R.X, R.Y + 6.f, 15.f, Dim);
+	if (!BellyNet::Trouble.IsEmpty()) R.Top(U.Wrap(BellyNet::Trouble, R, ETipFont::TextMid, 21.f, Bad) + 14.f);
+	// ---- with Steam: no address, no router
+	const bool bKnock = BellySteam::Knocking();
+	if (U.Button(TipId(TEXT("shost")), R.Top(78.f, 22.f), TEXT("Open a race for Steam friends"), ETipButton::Main, bSteam && !bKnock, TEXT("users"), 28.f)) Todo.Add([S] { S->Boss->Host(true); });
+	U.Label(TEXT("Friends with an open race"), R.X, R.Y + 6.f, 15.f, Dim);
+	R.Top(26.f);
+	FTipRect Open = R.Top(192.f, 18.f);
+	if (!bSteam) U.Wrap(TEXT("Steam is not running. Start it, log in, then start the game again."), Open, ETipFont::Text, 21.f, Soft);
+	else if (bKnock) U.Text(TEXT("Knocking on the ice ..."), Open.X, Open.Y + 18.f, ETipFont::Text, 21.f, Soft);
+	else if (Pals.IsEmpty()) U.Wrap(TEXT("Nobody yet. As soon as a friend opens a race, it shows up here. Steam calls this game \"Spacewar\", that is normal."), Open, ETipFont::Text, 21.f, Soft);
+	else for (int32 i = 0; i < Pals.Num() && i < 3; ++i)
+	{
+		FTipRect C = Open.Top(58.f, 9.f);
+		const bool bSame = Pals[i].Version == TIP_VERSION;
+		U.Box(C, Hex(0x0C2030), 12.f, Fade(Ice, 0.14f), 1.2f);
+		if (U.Button(TipId(TEXT("sjoin"), i), C.Right(170.f, 14.f), bSame ? TEXT("Join") : *FString::Printf(TEXT("has %s"), *Pals[i].Version), ETipButton::Main, bSame, TEXT("login"), 22.f)) Todo.Add([L = Pals[i].Lobby] { BellySteam::Join(L); });
+		U.Fit(Pals[i].Name, C.X + 22.f, C.Cy(), C.W - 30.f, ETipFont::TextBold, 24.f, White);
+	}
+	// ---- without
+	U.Label(TEXT("Without Steam: by address"), R.X, R.Y + 6.f, 15.f, Dim);
 	R.Top(26.f);
 	FTipRect Strip = R.Top(64.f, 18.f);
 	const FTipRect Go = Strip.Right(190.f, 14.f);
 	TextField(U, TipId(TEXT("address")), Strip, Joining, 64, TEXT("192.168.1.20"));
-	if (U.Button(TipId(TEXT("join")), Go, TEXT("Join"), ETipButton::Quiet, !Joining.IsEmpty(), TEXT("login"), 24.f)) Todo.Add([this, S, T] { StopTyping(); T->LastJoin = Joining; T->Store(); S->Boss->Join(Joining); });
-	if (!BellyNet::Trouble.IsEmpty()) R.Top(U.Wrap(BellyNet::Trouble, R, ETipFont::TextMid, 21.f, Bad) + 14.f);
+	if (U.Button(TipId(TEXT("join")), Go, TEXT("Join"), ETipButton::Quiet, !Joining.IsEmpty() && !bKnock, TEXT("login"), 24.f)) Todo.Add([this, S, T] { StopTyping(); T->LastJoin = Joining; T->Store(); S->Boss->Join(Joining); });
+	if (U.Button(TipId(TEXT("host")), R.Top(56.f, 16.f), TEXT("Open a race by address"), ETipButton::Quiet, !bKnock, TEXT("broadcast"), 22.f)) Todo.Add([S] { S->Boss->Host(); });
 	U.Wrap(FString::Printf(TEXT("In the same house the address is enough. Over the internet the host has to open UDP port %d in the router, or everybody uses a shared VPN."), BellyNet::Port), R, ETipFont::Text, 19.f, Dim);
 }
 
@@ -586,9 +607,28 @@ void SBellyRoot::Lobby(FTipCanvas& U)
 	const bool bHost = S->Boss->Hosting();
 	static FString Mine;
 	if (Mine.IsEmpty()) Mine = BellyNet::Address();
-	U.Text(bHost ? FString::Printf(TEXT("Friends join with the address  %s"), *Mine) : FString(TEXT("The host picks the level and starts. Be nice to the host.")), R.X, R.Y + 10.f, ETipFont::TextMid, 22.f, bHost ? Gold : Soft);
+	const bool bSteam = bHost && BellySteam::Wired();
+	U.Text(bSteam ? FString(BellySteam::Shown() ? TEXT("Your Steam friends can see this race now and join.") : TEXT("Telling Steam about the race ...")) : bHost ? FString::Printf(TEXT("Friends join with the address  %s"), *Mine) : FString(TEXT("The host picks the level and starts. Be nice to the host.")), R.X, R.Y + 10.f, ETipFont::TextMid, 22.f, bHost ? Gold : Soft);
 	R.Top(42.f);
 	FTipRect Pick = R.Right(500.f, 28.f);
+	if (bSteam)
+	{
+		FTipRect Ask = R.Bottom(196.f, 12.f);
+		U.Label(TEXT("Friends who have the game open"), Ask.X, Ask.Y + 6.f, 15.f, Dim);
+		Ask.Top(26.f);
+		const TArray<BellySteam::FFriend> Pals = BellySteam::Friends().FilterByPredicate([](const BellySteam::FFriend& F) { return !F.bHere; });
+		if (Pals.IsEmpty()) U.Wrap(TEXT("Nobody at the moment. They have to start Bellyache first; then they find your race under \"Race against friends\"."), Ask, ETipFont::Text, 20.f, Soft);
+		static TMap<uint64, double> Told;
+		for (int32 i = 0; i < Pals.Num() && i < 3; ++i)
+		{
+			FTipRect C = Ask.Top(50.f, 6.f);
+			const double* When = Told.Find(Pals[i].Id);
+			const bool bTold = When && FPlatformTime::Seconds() - *When < 10.0;
+			U.Box(C, Hex(0x0C2030), 12.f, Fade(Ice, 0.14f), 1.2f);
+			if (U.Button(TipId(TEXT("sask"), i), C.Right(150.f, 12.f), bTold ? TEXT("Invited") : TEXT("Invite"), ETipButton::Quiet, BellySteam::Shown() && !bTold, nullptr, 20.f)) { Told.Add(Pals[i].Id, FPlatformTime::Seconds()); Todo.Add([Id = Pals[i].Id] { BellySteam::Invite(Id); }); }
+			U.Fit(Pals[i].Name, C.X + 20.f, C.Cy(), C.W - 28.f, ETipFont::TextBold, 22.f, White);
+		}
+	}
 	Board(U, R);
 	const FBellyLevel& L = BellyLevels::Get(G->Level);
 	for (int32 i = 1; i <= BellyLevels::Count; ++i)

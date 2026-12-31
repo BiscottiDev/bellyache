@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class Tip : ModuleRules
@@ -14,7 +15,10 @@ public class Tip : ModuleRules
 			"Core", "CoreUObject", "Engine", "InputCore", "NetCore",
 			"Slate", "SlateCore", "ApplicationCore", "RHI", "RenderCore", "Renderer",
 			"Json", "AudioMixer", "EngineSettings", "AssetRegistry", "Sockets",
-			"ProceduralMeshComponent"
+			"ProceduralMeshComponent", "OnlineSubsystem"
 		});
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "Steamworks");
+		// Steam asks for a number next to the program. 480 is the one Valve gives everybody for trying things out
+		if (Target.Type == TargetType.Game) RuntimeDependencies.Add("$(TargetOutputDir)/steam_appid.txt", Path.Combine(ModuleDirectory, "../../Build/steam_appid.txt"), StagedFileType.NonUFS);
 	}
 }

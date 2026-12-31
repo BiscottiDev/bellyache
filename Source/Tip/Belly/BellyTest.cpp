@@ -4,6 +4,9 @@
 #include "Belly/BellyLevels.h"
 #include "Belly/BellySave.h"
 #include "Belly/BellyStage.h"
+#include "Belly/BellySteam.h"
+#include "Engine/NetDriver.h"
+#include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/App.h"
 #include "HAL/FileManager.h"
@@ -42,7 +45,7 @@ void ABellyStage::Test(float Dt)
 		FParse::Value(FCommandLine::Get(), TEXT("bellytest="), P.Kind);
 		FParse::Value(FCommandLine::Get(), TEXT("bellylevel="), P.Level);
 		if (!FParse::Value(FCommandLine::Get(), TEXT("bellyout="), P.Out)) P.Out = FPaths::ProjectSavedDir() / TEXT("Shots");
-		if (P.Kind != TEXT("host") && P.Kind != TEXT("join")) { FApp::SetUseFixedTimeStep(true); FApp::SetFixedDeltaTime(P.Kind == TEXT("marathon") ? 1.0 / 20.0 : 1.0 / 60.0); }
+		if (P.Kind != TEXT("host") && P.Kind != TEXT("join") && P.Kind != TEXT("steam")) { FApp::SetUseFixedTimeStep(true); FApp::SetFixedDeltaTime(P.Kind == TEXT("marathon") ? 1.0 / 20.0 : 1.0 / 60.0); }
 		UBellySave* S0 = UBellySave::Get();
 		if (!UTipScript::Slot().IsEmpty()) Note(FString::Printf(TEXT("TEST book: level %d best %.2f, medal %d, %d times, %d points, rage %d, marathon %.2f"), P.Level, S0->Of(P.Level).Best, S0->Of(P.Level).Medal, S0->Of(P.Level).Top.Num(), S0->Points(), S0->Deaths, S0->Marathon));
 		if (P.Kind == TEXT("menus"))
@@ -92,7 +95,7 @@ void ABellyStage::Test(float Dt)
 		}
 		else if (P.Kind == TEXT("host"))
 		{
-			P.Steps.Add({ 1.f, [this] { if (!Boss->Online()) Boss->Host(); } });
+			P.Steps.Add({ 1.f, [this] { if (!Boss->Online()) Boss->Host(BellySteam::Loop()); } });
 		}
 		else if (P.Kind == TEXT("join"))
 		{
@@ -100,6 +103,21 @@ void ABellyStage::Test(float Dt)
 		}
 	}
 	if (Cover > 0.f) return;
+	// ---- opens a real race on Steam, looks at it and leaves again. The lobby of a test is private
+	if (P.Kind == TEXT("steam"))
+	{
+		static int32 At = 0;
+		static float Since = 0.f;
+		Since += Dt;
+		const bool bUp = BellySteam::Shown();
+		if (At == 0 && Since > 2.f) { Note(FString::Printf(TEXT("TEST steam: ready %d"), BellySteam::Ready())); if (!BellySteam::Ready()) { Leave(); At = 9; return; } Boss->Host(true); At = 1; Since = 0.f; }
+		else if (At == 1 && bUp && Since > 3.f) { const UNetDriver* N = GetWorld()->GetNetDriver(); Note(FString::Printf(TEXT("TEST steam: lobby is up, hosting %d, driver %s"), Boss->Hosting(), N ? *N->GetClass()->GetName() : TEXT("none"))); Turn(EBellyPage::Lobby); Shot(TEXT("steam_lobby")); At = 2; Since = 0.f; }
+		else if (At == 2 && Since > 1.f) { Boss->Leave(); At = 3; Since = 0.f; }
+		else if (At == 3 && Since > 2.f && !Boss->Online()) { Note(FString::Printf(TEXT("TEST steam: left, lobby still there %d"), bUp)); Boss->Host(); At = 4; Since = 0.f; }
+		else if (At == 4 && Since > 2.f && Boss->Hosting()) { const UNetDriver* N = GetWorld()->GetNetDriver(); Note(FString::Printf(TEXT("TEST steam: then by address, driver %s, lobby %d"), N ? *N->GetClass()->GetName() : TEXT("none"), bUp)); At = 5; Leave(); }
+		if (At < 5 && Since > 25.f) { Note(FString::Printf(TEXT("TEST steam: stuck at step %d, %s"), At, *BellyNet::Trouble)); At = 5; Leave(); }
+		return;
+	}
 	P.T += Dt;
 	++P.Frames;
 	while (P.Steps.IsValidIndex(P.Next) && P.Steps[P.Next].At <= P.T) { const TFunction<void()> Do = P.Steps[P.Next++].Do; Do(); }
