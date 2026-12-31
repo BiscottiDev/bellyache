@@ -88,6 +88,16 @@ if (kind == 5)
 	Op = a * 0.35 * (1.0 - blue);
 	return f * a * 1.5;
 }
+if (kind == 10)
+{
+	// paper: a small card that tumbles, and flashes when the light hits it
+	float w = age * (6.0 + 6.0 * frac(seed * 7.31)) + seed * 20.0, tip = cos(w), turn = seed * 40.0 + age * (frac(seed * 3.7) - 0.5) * 5.0;
+	float2 q = float2(Q.x * cos(turn) - Q.y * sin(turn), Q.x * sin(turn) + Q.y * cos(turn));
+	float e = max(abs(q.x) / 0.78, abs(q.y) / max(0.50 * abs(tip), 0.05));
+	a *= smoothstep(1.0, 0.85, e) * near;
+	Op = a;
+	return (col * (max(sky * 0.85, 0.16) + sun * (0.22 + 0.55 * saturate(tip * 0.5 + 0.5))) + pow(saturate(sin(w + 0.6)), 24.0) * sun * 0.5) * a;
+}
 if (kind == 6)
 {
 	// snow and dust

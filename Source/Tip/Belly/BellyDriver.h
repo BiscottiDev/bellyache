@@ -31,13 +31,18 @@ struct FBellySkill
 	float Hops = 1.f;                      // how often it jumps at all, 0..1
 	float Nerve = 1.f;                     // takes a short cut, 0..1
 	float Beans = 1.f;                     // how well it uses them, 0..1
+	float Edge = 1.f;                      // how readily it throws itself on the edge of its belly when a corner comes too fast, 0..1
+	bool bWild = false;                    // for tests: hops all the time and never asks how fast the next corner can be taken
 };
 
-/** Fingers on a keyboard, for tests: everything is all or nothing, and a little late */
+/** Fingers, for tests: a little late, and not as fine as a machine. On keys everything is all or nothing: whoever is new holds them
+ *  down, whoever has played for a while taps. A thumb on a stick can do anything in between, but takes a moment to get there */
+enum class EBellyHands : uint8 { Holds, Taps, Stick };
 struct FBellyFingers
 {
 	static constexpr int32 Late = 8;       // 1/120 s
-	float Hands[Late] = {};
+	EBellyHands Kind = EBellyHands::Holds;
+	float Hands[Late] = {}, Thumb = 0.f;
 	int32 At = 0;
 	void Press(FBellyInput& In);
 };
@@ -68,7 +73,8 @@ private:
 	bool bOver = false;                    // has been on it already
 	double AskedWay = -1e9;
 	float Miss = 0.f;                      // when it will press after the next landing, seconds; below zero: before
-	bool bMissSet = false, bWants = true, bWasGround = true;
+	bool bMissSet = false, bWants = true, bWasGround = true, bEdge = false;
+	float EdgeT = 0.f;
 	float Hold = 0.f, Shift = 0.f, Rest = 0.f;
 
 	FPlace Go(const FBellyLevel& L, FPlace From, double Metres) const;

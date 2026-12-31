@@ -1,13 +1,22 @@
 #include "Audio/TipSound.h"
 
+#include "Audio/TipMusic.h"
+#include "AudioDevice.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Game/TipSettings.h"
+#include "HAL/IConsoleManager.h"
+#include "ISubmixBufferListener.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Sound/SoundAttenuation.h"
+#include "Sound/SoundSubmix.h"
 #include "Sound/SoundWave.h"
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
+#include "SubmixEffects/AudioMixerSubmixEffectReverb.h"
 #include "Test/TipScript.h"
 #include "Tip.h"
 #include "View/TipAssets.h"
@@ -20,6 +29,43 @@ namespace
 	const float ToolIn[] = { 0.80f, 0.80f, 0.75f, 0.95f, 0.95f, 0.95f, 1.15f };
 }
 
+/** Listens to the whole mix, the last thing before the loudspeakers */
+class FTipTape : public ISubmixBufferListener
+{
+public:
+	virtual void OnNewSubmixBuffer(const USoundSubmix*, float* Data, int32 Num, int32 Channels, const int32 InRate, double) override
+	{
+		FScopeLock L(&Lock);
+		Hz = InRate;
+		Out = Channels;
+		for (int32 i = 0; i + Channels <= Num; i += Channels) for (int32 c = 0; c < 2; ++c) All.Add((int16)FMath::RoundToInt32(FMath::Clamp(Data[i + FMath::Min(c, Channels - 1)], -1.f, 1.f) * 32767.f));
+	}
+	virtual const FString& GetListenerName() const override { static const FString N(TEXT("TipTape")); return N; }
+	bool Save(const FString& File)
+	{
+		FScopeLock L(&Lock);
+		TArray<uint8> W;
+		const uint32 Size = All.Num() * 2;
+		const auto Text4 = [&W](const char* T) { W.Append((const uint8*)T, 4); };
+		const auto Num4 = [&W](uint32 V) { W.Append((const uint8*)&V, 4); };
+		const auto Num2 = [&W](uint16 V) { W.Append((const uint8*)&V, 2); };
+		Text4("RIFF"); Num4(36 + Size); Text4("WAVE"); Text4("fmt "); Num4(16); Num2(1); Num2(2); Num4(Hz); Num4(Hz * 4); Num2(4); Num2(16); Text4("data"); Num4(Size);
+		W.Append((const uint8*)All.GetData(), Size);
+		All.Reset();
+		return FFileHelper::SaveArrayToFile(W, *File);
+	}
+
+private:
+	FCriticalSection Lock;
+	TArray<int16> All;
+	int32 Hz = 48000;
+
+public:
+	int32 Out = 0;
+};
+
+bool ATipSound::Taping() { static const bool b = UTipScript::Active() && FParse::Param(FCommandLine::Get(), TEXT("bellytape")); return b; }
+
 ATipSound::ATipSound()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -30,6 +76,20 @@ void ATipSound::BeginPlay()
 {
 	Super::BeginPlay();
 	bMute = UTipScript::Active();                  // test runs make no noise
+	FAudioDevice* Dev = GetWorld()->GetAudioDeviceRaw();
+	if (Taping() && Dev)
+	{
+		// everything is mixed as always, and the very last step makes silence out of it
+		IConsoleVariable* Out = IConsoleManager::Get().FindConsoleVariable(TEXT("au.LinearGainScalarForFinalOutut"));
+		if (Out) Out->Set(0.f, ECVF_SetByConsole);
+		if (Out && Out->GetFloat() == 0.f)
+		{
+			bMute = false;
+			FApp::SetUnfocusedVolumeMultiplier(1.f);   // several of these run side by side
+			Recorder = MakeShared<FTipTape, ESPMode::ThreadSafe>();
+			Dev->RegisterSubmixBufferListener(Recorder.ToSharedRef(), Dev->GetMainSubmixObject());
+		}
+	}
 	TArray<FString> Lines;
 	FFileHelper::LoadFileToStringArray(Lines, *TipAssets::File(TEXT("Data/sounds.txt")));
 	for (const FString& L : Lines)
@@ -57,11 +117,60 @@ void ATipSound::BeginPlay()
 	D.KneeBandwidthDb = 4.f;
 	Limit->SetSettings(D);
 	UAudioMixerBlueprintLibrary::AddMasterSubmixEffect(this, Limit);
+	// what comes back from the walls, where there are any
+	if (Dev)
+	{
+		Echo = NewObject<USoundSubmix>(this, NAME_None, RF_Transient);
+		Echo->ParentSubmix = &Dev->GetMainSubmixObject();
+		Dev->RegisterSoundSubmix(Echo, true);
+		Room = NewObject<USubmixEffectReverbPreset>(this, NAME_None, RF_Transient);
+		FSubmixEffectReverbSettings R;
+		R.ReflectionsDelay = 0.012f;
+		R.ReflectionsGain = 0.55f;
+		R.LateDelay = 0.03f;
+		R.DecayTime = 2.1f;
+		R.DecayHFRatio = 0.62f;
+		R.Density = 0.9f;
+		R.Diffusion = 0.8f;
+		R.LateGain = 1.1f;
+		R.WetLevel = 0.8f;
+		R.DryLevel = 0.f;
+		Room->SetSettings(R);
+		UAudioMixerBlueprintLibrary::AddSubmixEffect(this, Echo, Room);
+		Dev->SetSubmixOutputVolume(Echo, 0.f);
+	}
+	Tune = NewObject<UTipMusic>(this, NAME_None, RF_Transient);
+	Tune->SetupAttachment(RootComponent);
+	Tune->RegisterComponent();
+	if (Dev) Tune->Start();
+}
+
+void ATipSound::Tape(const FString& File)
+{
+	const UTipSettings* S = UTipSettings::Get();
+	if (!Recorder) return;
+	const bool bSaved = Recorder->Save(File);      // not inside of the log line: a finished game has none
+	UE_LOG(LogTip, Display, TEXT("The tape is %s: %d channels, volume %.2f, ambience %.2f, music %.2f, interface %.2f"), bSaved ? TEXT("written") : TEXT("lost"), Recorder->Out, S->Volume, S->Ambience, S->Swells, S->UiVolume);
+}
+
+void ATipSound::Music(FName Piece, FName First, float Level, float Dull, float Thin, float Fade)
+{
+	if (!Tune) return;
+	Tune->Want(Piece, First, Fade);
+	Tune->Mix(Level * Bus(BusSwell) * 0.62f, FMath::Max(Dull, bUnderNow ? 0.7f : 0.f), Thin);
 }
 
 void ATipSound::EndPlay(const EEndPlayReason::Type Why)
 {
 	if (Limit) UAudioMixerBlueprintLibrary::RemoveMasterSubmixEffect(this, Limit);
+	if (FAudioDevice* Dev = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr)
+	{
+		if (Recorder) Dev->UnregisterSubmixBufferListener(Recorder.ToSharedRef(), Dev->GetMainSubmixObject());
+		if (Echo) Dev->UnregisterSoundSubmix(Echo, true);
+	}
+	Recorder.Reset();
+	Echo = nullptr;
+	if (Tune) Tune->Stop();
 	for (UAudioComponent* C : Keep) if (C) C->Stop();
 	Super::EndPlay(Why);
 }
@@ -76,10 +185,13 @@ ATipSound::FSpec* ATipSound::Spec(FName Name)
 float ATipSound::Bus(FName B) const
 {
 	if (bMute) return 0.f;
+	// tests: only the music, or everything else
+	static const int32 Only = [] { FString V; return !Taping() || !FParse::Value(FCommandLine::Get(), TEXT("bellyonly="), V) ? 0 : V == TEXT("music") ? 1 : 2; }();
+	if (Only && (Only == 1) != (B == BusSwell)) return 0.f;
 	const UTipSettings* S = UTipSettings::Get();
 	// what the ear takes for half as loud is a lot less than half the number
 	auto Curve = [](float X) { return X * X; };
-	const float All = Curve(S->Volume) * 1.6f;
+	const float All = Curve(S->Volume) * 2.4f;
 	if (B == BusUi) return All * Curve(S->UiVolume) * 1.6f;
 	if (B == BusAir) return All * Curve(S->Ambience) * 1.4f * Veil * (1.f - 0.35f * Duck);
 	if (B == BusSwell) return All * Curve(S->Swells) * 2.2f;
@@ -136,6 +248,9 @@ void ATipSound::Muffle(UAudioComponent* C, FName InBus, bool bPlaced) const
 	if (bDull) C->SetLowPassFilterFrequency(620.f);
 }
 
+/** What happens in the world comes back from the walls; what only exists on the screen does not */
+void ATipSound::Echoes(UAudioComponent* C, FName InBus) const { if (Echo && (InBus == BusWorld || InBus == BusVoice)) C->SetSubmixSend(Echo, 1.f); }
+
 void ATipSound::Start(FSpec& S, const FVector* At, float Volume, float Pitch, int32 File)
 {
 	if (!S.Files.Num()) return;
@@ -172,6 +287,7 @@ void ATipSound::Start(FSpec& S, const FVector* At, float Volume, float Pitch, in
 	C->SetVolumeMultiplier(FMath::Max(V->Base * Bus(S.Bus), 0.0001f));
 	Muffle(C, S.Bus, V->bPlaced);
 	C->Play();
+	Echoes(C, S.Bus);
 }
 
 void ATipSound::Play(FName Name, const FVector& At, float Volume, float Pitch, int32 File)
@@ -219,6 +335,7 @@ void ATipSound::Loop(int32 Id, FName Name, float Volume, float Pitch, const FVec
 		L->C->SetPitchMultiplier(FMath::Clamp(Pitch, 0.25f, 3.f));
 		// two of the same must not run in step
 		L->C->Play(FMath::FRandRange(0.f, FMath::Max(W->Duration - 0.2f, 0.f)));
+		Echoes(L->C, L->Bus);
 	}
 	L->bAsked = true;
 	L->Want = Volume;
@@ -276,6 +393,9 @@ void ATipSound::Step(const FVector& Ear, bool bUnder, float Dt)
 {
 	Now += Dt;
 	EarAt = Ear;
+	const float HallTo = HallNow + (Hall - HallNow) * Tip::Follow(Hall > HallNow ? 7.f : 2.2f, Dt);
+	if (Echo && FMath::Abs(HallTo - HallNow) > 1e-4f) if (FAudioDevice* Dev = GetWorld()->GetAudioDeviceRaw()) Dev->SetSubmixOutputVolume(Echo, HallTo < 0.01f ? 0.f : HallTo);
+	HallNow = HallTo;
 	const bool bDive = bUnder != bUnderNow;
 	bUnderNow = bUnder;
 	for (auto& T : Tools) T.Value.T += Dt;

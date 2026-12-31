@@ -22,6 +22,7 @@ UTipSettings* UTipSettings::Get()
 		FParse::Value(FCommandLine::Get(), TEXT("tipid="), S->Id);
 		FParse::Value(FCommandLine::Get(), TEXT("tipcolour="), S->Colour);
 		FParse::Value(FCommandLine::Get(), TEXT("tiphat="), S->Hat);
+		FParse::Value(FCommandLine::Get(), TEXT("tipquality="), S->Quality);
 	}
 	return S;
 }
@@ -72,6 +73,8 @@ void UTipSettings::Apply(bool bWindow)
 	Put(TEXT("r.AntiAliasingMethod"), Q == 0 ? 2.f : 4.f);
 	Put(TEXT("r.AmbientOcclusionLevels"), Q == 0 ? 0.f : -1.f);
 	if (!FCString::Strifind(FCommandLine::Get(), TEXT("-bellytest"))) G->SaveSettings();
+	// on a first start the engine has just thrown away the file in which both live
+	Store();
 }
 
 void UTipSettings::Start()
@@ -115,10 +118,9 @@ void UTipSettings::Measure(float Dt, float Share)
 	Took.Add(Gpu > 0.05f ? Gpu : Dt * 1000.f);
 	if (Seen < 3.6f || Took.Num() < 12) return;
 	Took.Sort();
-	// T: the title screen at the high level. The game itself takes about 1.2 times as long at this level,
-	// 1.0 times at the medium one and 0.6 times at the low one
+	// T: the title screen at the high level, with a race behind it. Ultra takes 1.2 times as long, medium 0.8 times, low 0.55 times
 	const float T = Took[Took.Num() / 2] / Share;
-	Quality = T < 4.5f ? 3 : T < 9.f ? 2 : T < 13.f ? 1 : 0;
+	Quality = T < 6.f ? 3 : T < 11.f ? 2 : T < 15.5f ? 1 : 0;
 	RenderScale = T < 23.f ? 100.f : FMath::Clamp(5.f * FMath::RoundToFloat(20.f * FMath::Sqrt(23.f / T)), 50.f, 100.f);
 	UE_LOG(LogTip, Display, TEXT("The title screen takes %.2f ms: quality %d, %.0f%%"), T, Quality, RenderScale);
 	bFree = false;

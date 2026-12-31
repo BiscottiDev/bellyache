@@ -11,19 +11,24 @@ uses that game's penguins, sea, sky, sounds and interface painter. See "Whose is
 
 **[Download the game for Windows](https://github.com/BiscottiDev/bellyache/releases/latest)**, unpack it and start `Bellyache.exe`. Or build it yourself: see "Build it".
 
-| | Keyboard and mouse | Gamepad |
-|---|---|---|
-| Steer | A D or left, right | left stick |
-| Paddle | W or up | right trigger |
-| Brake (in a corner: bring the tail round) | S or down | left trigger |
-| **Hop, and again on landing** | Space | A |
-| **Beans** | Shift or left mouse button | X or RB |
-| Who is behind you | C or middle mouse button | press the right stick |
-| Look around | mouse | right stick |
-| Last checkpoint (counts as a death) | R | Y |
-| The whole race again | Backspace | View |
-| Complain | Q or right mouse button | B |
-| Pause | Esc | Menu |
+| | Keyboard and mouse | PlayStation | Xbox |
+|---|---|---|---|
+| Steer | A D or left, right | left stick or d-pad | left stick or d-pad |
+| Paddle | W or up | R2 | RT |
+| Brake; **with steering: go round far tighter** | S or down | L2 | LT |
+| **Hop, and again on landing** | Space | Cross | A |
+| **Beans** | Shift or left mouse button | Square or R1 | X or RB |
+| Who is behind you | C or middle mouse button | L1 or R3 | LB or press the right stick |
+| Look around | mouse | right stick | right stick |
+| Last checkpoint (counts as a death) | R | Triangle | Y |
+| The whole race again | Backspace | Create | View |
+| Complain | Q or right mouse button | Circle | B |
+| Pause | Esc | Options | Menu |
+
+**Gamepads** from Sony (DualSense, DualSense Edge, DualShock 4) and everything that speaks like an Xbox pad work as they are, with a
+cable or without, and may be plugged in while you play. No other program is needed. A DualSense also rumbles, shines in your colour
+and pushes back at its triggers; on an Edge the paddles at the back are *hop* and *beans*. Should nothing happen: the
+first page says at the bottom right which pad the game has found, or that another program keeps it for itself.
 
 ### The hop
 
@@ -35,8 +40,10 @@ The rings on the ice close where and when you will land. The bar at the bottom o
 
 ### The rest
 
-- **Corners are earned.** A belly on ice holds on to a corner up to a certain speed and not beyond. Brake before it, not in it.
-  In the air you hardly turn at all, so a row of hops ends where a corner begins, unless you are brave.
+- **Corners:** steer, and the belly follows, on the ice and nearly as well in the air. Most of them go flat out if you turn in early.
+- **For the tight ones hold the brake while you steer.** Now you lie on the edge of your belly and go round far tighter. Sparks fly:
+  blue, then gold, then pink. Let go when you see the way out, and you *swish* out of the corner. The longer, the stronger.
+- **A sign** at the top of the picture announces the corners that need something: which way, how tight, how fast at most.
 - **Hills count.** Down is free speed, up takes it back.
 - **Beans** are for when it matters. A full tank burns for three seconds and takes more than a minute to come back. Tins on the ice
   and landings in time help.
@@ -48,16 +55,18 @@ The rings on the ice close where and when you will land. The bar at the bottom o
 
 | | | | |
 |---|---|---|---|
-| 1 | **Daytuna** | 3 laps of 2.0 km | Turn left. Congratulations, you know the whole track. |
-| 2 | **Brrrands Hatch** | 2 laps of 2.2 km | Up, down, and Paddle Hill |
-| 3 | **Slipperstone** | 2 laps of 2.9 km | Fast sweepers and Maggots and Buckets |
-| 4 | **Laguna Freezeca** | 2 laps of 2.2 km | The Corkscrewed |
-| 5 | **Flockenheim** | 2 laps of 2.7 km | Through the woods, and over them |
-| 6 | **Le Manchot** | one lap of 6.3 km | At dusk, mostly flat out |
-| 7 | **Monacold** | 2 laps of 2.5 km | Narrow, with orcas in the harbour |
+| 1 | **Daytuna** | 4 laps of 2.0 km | Turn left. Congratulations, you know the whole track. |
+| 2 | **Brrrands Hatch** | 3 laps of 2.2 km | Up, down, and Paddle Hill |
+| 3 | **Slipperstone** | 3 laps of 2.9 km | Fast sweepers and Maggots and Buckets |
+| 4 | **Laguna Freezeca** | 3 laps of 2.2 km | The Corkscrewed |
+| 5 | **Flockenheim** | 3 laps of 2.7 km | Through the woods, and over them |
+| 6 | **Le Manchot** | 2 laps of 6.3 km | From the afternoon through the night into the next morning, mostly flat out |
+| 7 | **Monacold** | 3 laps of 2.5 km | Narrow, with orcas in the harbour |
 | 8 | **Suzukold** | 2 laps of 3.5 km | It crosses itself |
 | 9 | **Spa-Frozenchamps** | 2 laps of 4.1 km | Eau Froide, downhill, then very suddenly up |
-| 10 | **The Nürbergring** | one lap of 10.3 km | The Green Hell, but white |
+| 10 | **The Nürbergring** | one lap of 10.3 km | The Green Hell, but white. A whole day and a whole night in one lap |
+
+On circuits 6 and 10 the sun goes down while you race. Then the floodlights come on, and above them there is an aurora.
 
 Their shapes and hills are those of real circuits, made smaller. The first three are open. Each of the others opens when you
 finish the one before it, or when you have died in that one 25 times.
@@ -88,10 +97,13 @@ Steam and has none of its own. Do not appear as offline in Steam, or your friend
 **Without Steam:** *Open a race by address*, and the others type the address on the host's screen. In the same house that is all.
 Over the internet the host has to forward UDP port **24788**.
 
-## From version 1
+## From an older version
 
-Version 2 has other physics and other levels. Your name, your colour, your hats and your deaths stay, and so does every level that was
-open. The old times do not: there is nothing left to compare them with.
+**From 2.0:** penguins turn much better now, and there are more laps. So the old times are gone: there is nothing left to compare them
+with. Medals, fish, wins, cups, hats and everything that was open stay. Both sides of a race need the same version.
+
+**From 1:** other physics and other levels. Your name, your colour, your hats and your deaths stay, and so does every level that was open.
+The old times do not.
 
 ## Build it
 
@@ -105,9 +117,10 @@ Needs Unreal Engine 5.9 and Visual Studio 2022 (or its Build Tools) with the C++
 | `Tools\bot.ps1` | drivers of every kind race on every circuit, take every short cut and look for every fish; a few seconds |
 | `Tools\shots.ps1 play -Level 1,2,3` | a pilot plays the real game against the rivals and takes pictures (`Saved\Shots`) |
 | `Tools\shots.ps1 tour -Level 10` | looks at a circuit from twelve places |
+| `Tools\shots.ps1 mix -Level 4` | writes down what one hears, from the title to the finish (`Saved\Shots\mix_04.wav`) |
 | `Tools\shots.ps1 steam` | opens a private race on Steam and leaves it again; Steam has to run |
 | `Art\rings\make.ps1` | makes the circuits (`Content\Data\rings`) from the shapes of the real ones |
-| `Art\race\*.ps1` | make the signs, the sounds, the trees and the crowd |
+| `Art\race\*.ps1` | make the signs, the sounds, the trees and the crowd, and fetch the music |
 
 What is on a circuit is written as text in `Source\Tip\Belly\BellyLevels.cpp`: hills, short cuts, pads, seals, fish, words. The laws
 of nature are in `BellySim.cpp` and `BellySim.h`. After any change to either, run `Tools\bot.ps1`: it says whether everybody still
@@ -126,4 +139,6 @@ finished.
   files in `Art\rings\raw` and `Content\Data\rings` are available under the
   [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The heights come from NASA's SRTM.
 - The circuits are parodies. This game has nothing to do with the real ones, or with anybody who races there.
+- **Music** by [MintoDog](https://opengameart.org/users/mintodog) from OpenGameArt, in the public domain (CC0). Every piece and
+  its page: `Docs\licenses\music.txt`.
 - Fonts: SIL Open Font License. Icons: Tabler, MIT. The texts are in `Docs\licenses`.

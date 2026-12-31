@@ -97,6 +97,16 @@ double FBellyLand::At(double X, double Y) const
 	return FMath::Lerp(FMath::Lerp((double)Of(i, k), (double)Of(i + 1, k), A), FMath::Lerp((double)Of(i, k + 1), (double)Of(i + 1, k + 1), A), B);
 }
 
+double FBellyLevel::HourAt(double Share) const
+{
+	if (Day.Num() < 2) return Hour;
+	int32 i = 0;
+	while (i + 2 < Day.Num() && Day[i + 1].X <= Share) ++i;
+	// slopes that are the same from both sides: the sun never jerks
+	const auto Slope = [this](int32 k) { const int32 A = FMath::Max(0, k - 1), B = FMath::Min(Day.Num() - 1, k + 1); return (Day[B].Y - Day[A].Y) / FMath::Max(1e-4f, Day[B].X - Day[A].X); };
+	const double Wide = Day[i + 1].X - Day[i].X, T = FMath::Clamp((Share - Day[i].X) / FMath::Max(Wide, 1e-4), 0.0, 1.0);
+	return FMath::CubicInterp((double)Day[i].Y, Slope(i) * Wide, (double)Day[i + 1].Y, Slope(i + 1) * Wide, T);
+}
 void FBellyLevel::Finish()
 {
 	// ---- a grid that knows which pieces of track are where
@@ -125,6 +135,28 @@ void FBellyLevel::Finish()
 			for (int32 y = Y0; y <= Y1; ++y) for (int32 x = X0; x <= X1; ++x) Cells[y * CellW + x].Add({ b, i });
 		}
 	}
+	// ---- bridges: where something else passes below
+	for (int32 b = 0; b < Ribbons.Num(); ++b)
+	{
+		FBellyRibbon& B = Ribbons[b];
+		const int32 N = B.Points.Num();
+		const auto Id = [&](int32 i) { return B.bLoop ? (i % N + N) % N : FMath::Clamp(i, 0, N - 1); };
+		TArray<bool> Raw;
+		Raw.SetNum(N);
+		ParallelFor(N, [&](int32 i)
+		{
+			const FBellyRibbon::FPoint& Q = B.Points[i];
+			bool bOver = false;
+			for (const double U : { -1.0, -0.5, 0.0, 0.5, 1.0 }) BellySim::Cover(*this, Q.P + Q.R * (U * Q.Half), 2.6, b, i, [&](double Z) { bOver |= Z < Q.P.Z - 2.2; }, true);
+			Raw[i] = bOver;
+		}, N < 200);
+		for (int32 i = 0; i < N; ++i)
+		{
+			bool bOver = false;
+			for (int32 k = -2; k <= 2; ++k) bOver |= Raw[Id(i + k)];
+			B.Points[i].bDeck = bOver;
+		}
+	}
 	for (FBellyPart& Q : Parts) Q.Reach = (Q.Shape == EBellyShape::Ball ? Q.Half.X : Q.Half.Size()) + Q.Move.Slide.Size() + 1.0;
 	Fish = Beans = 0;
 	for (FBellyZone& Z : Zones)
@@ -136,11 +168,41 @@ void FBellyLevel::Finish()
 	Checks.Sort();
 }
 
-void BellySim::Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road)
+void BellySim::Cover(const FBellyLevel& L, const FVector& P, double Margin, int32 Ribbon, int32 Own, TFunctionRef<void(double Z)> What, bool bHoles)
+{
+	const int32 x = FMath::FloorToInt32((P.X - L.CellLow.X) / FBellyLevel::Cell), y = FMath::FloorToInt32((P.Y - L.CellLow.Y) / FBellyLevel::Cell);
+	if (x < 0 || y < 0 || x >= L.CellW || y >= L.CellH) return;
+	for (const FBellyLevel::FSpan& Q : L.Cells[y * L.CellW + x])
+	{
+		const FBellyRibbon& B = L.Ribbons[Q.Ribbon];
+		const int32 M = B.Pieces();
+		for (int32 i = Q.First; i < FMath::Min(M, Q.First + FBellyLevel::SpanLong); ++i)
+		{
+			if (Q.Ribbon == Ribbon)
+			{
+				int32 D = FMath::Abs(i - Own);
+				if (B.bLoop) D = FMath::Min(D, M - D);
+				if (D < 16) continue;
+			}
+			const FBellyRibbon::FPoint& A = B.Points[i];
+			const FBellyRibbon::FPoint& E = B.Next(i);
+			if (A.bGap && !bHoles) continue;
+			const double Ga = (P.X - A.P.X) * A.F.X + (P.Y - A.P.Y) * A.F.Y, Gb = (P.X - E.P.X) * E.F.X + (P.Y - E.P.Y) * E.F.Y;
+			if (Ga < 0.0 || Gb >= 0.0) continue;
+			const double T = Ga / (Ga - Gb), Half = FMath::Lerp((double)A.Half, (double)E.Half, T);
+			const FVector C = FMath::Lerp(A.P, E.P, T), Rt = FMath::Lerp(A.R, E.R, T);
+			const double U = ((P.X - C.X) * Rt.X + (P.Y - C.Y) * Rt.Y) / FMath::Max(Rt.X * Rt.X + Rt.Y * Rt.Y, 0.2);
+			if (FMath::Abs(U) > Half + Margin) continue;
+			What(C.Z + Rt.Z * FMath::Clamp(U, -Half, Half) + A.Bowl * FMath::Square(FMath::Min(1.0, FMath::Abs(U) / Half)));
+		}
+	}
+}
+
+void BellySim::Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road, FBellySpot* Roof)
 {
 	const int32 X = FMath::FloorToInt32((P.X - L.CellLow.X) / FBellyLevel::Cell), Y = FMath::FloorToInt32((P.Y - L.CellLow.Y) / FBellyLevel::Cell);
 	if (X < 0 || Y < 0 || X >= L.CellW || Y >= L.CellH) return;
-	double Low = 1e9, Near = 1e9;
+	double Low = 1e9, Near = 1e9, High = -45.0;
 	for (const FBellyLevel::FSpan& Sp : L.Cells[Y * L.CellW + X])
 	{
 		const FBellyRibbon& B = L.Ribbons[Sp.Ribbon];
@@ -157,7 +219,9 @@ void BellySim::Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, F
 				Look(B, Sp.Ribbon, i, P, Ga, Gb, O);
 				const double Out = FMath::Abs(O.U) - O.Half;
 				if (Floor && !O.bGap && Out <= 0.05 && O.H > -1.1 && O.H < Low) { Low = O.H; *Floor = O; }
-				if (Road && Out <= 2.8 && O.H > -7.0 && O.H < RailReach && FMath::Abs(O.H - R) < Near) { Near = FMath::Abs(O.H - R); *Road = O; }
+				if (Roof && !O.bGap && !(A->bDeck && E->bDeck) && Out <= -0.25 && O.H <= -1.1 && O.H > High) { High = O.H; *Roof = O; }
+				// beside another road one is only if one is on none
+				if (const double Off = FMath::Abs(O.H - R) + (Out > 0.0 ? 4.0 + 2.0 * Out : 0.0); Road && Out <= 2.8 && O.H > -7.0 && O.H < RailReach && Off < Near) { Near = Off; *Road = O; }
 			}
 			A = E;
 			Ga = Gb;
@@ -248,6 +312,32 @@ double BellySim::Drag(double Speed)
 	return DragLow * Speed * Speed + DragHigh * Over * Over;
 }
 
+BellySim::FHold BellySim::Hold(const FBellyState& S, double Speed, bool bDrift)
+{
+	const double Lean = FMath::Abs((double)S.Steer);
+	if (!S.bGround) return { Wing, WingFull, FMath::Min(TurnMost, TurnIn * Wing / FMath::Max(Speed, 8.0)), FMath::Lerp(3.0, BellySim::Back, Lean), 0.06, Scrub };
+	const double Grip = FMath::Min(GripMost, Mu * FMath::Clamp(S.Load, 0.0, 75.0)) * (bDrift ? DriftHold : 1.0);
+	// slow bellies turn at once, fast ones have to ask the ice. The beak may turn a little more than the ice can follow, and what the
+	// two differ in is a slide
+	return { Grip, bDrift ? SlipFull * 2.0 : SlipFull, FMath::Min(TurnMost, (bDrift ? 1.15 : 1.0) * TurnIn * FMath::Max(Grip, 8.0) / FMath::Max(Speed, 4.0)), bDrift ? 0.7 : FMath::Lerp(3.8, BellySim::Back, Lean), 0.05 + 0.0006 * Speed, bDrift ? DriftScrub : Scrub };
+}
+
+double BellySim::Leads(const FBellyState& S, double Speed)
+{
+	if (S.Bends == 0.f || Speed < 6.0) return 0.0;
+	const double Against = S.Bends * S.Steer < 0.f ? 1.0 - FMath::Min(1.0, 2.2 * FMath::Abs(S.Steer)) : 1.0;
+	return FMath::Clamp(LeadShare * S.Bends * Speed * Speed, -Lead, Lead) / Speed * Against;
+}
+
+double BellySim::KeyFor(const FBellyState& S, double Path, double Rate)
+{
+	const double V = S.V.Size();
+	Rate -= Leads(S, V);
+	const FHold H = Hold(S, V);
+	// the ice gives something only to those whose beak points into the corner a little
+	const double Lean = -H.Full * FMath::Clamp(Rate * V / FMath::Max(H.Grip, 4.0), -1.25, 1.25);
+	return FMath::Clamp(Unbend((Rate + 8.0 * FMath::FindDeltaAngleRadians(S.Yaw, Path - Lean) - H.Back * S.Slip) / FMath::Max(H.Most, 0.1)), -1.0, 1.0);
+}
 // ------------------------------------------------------------------------------------------------ one step
 
 void BellySim::Place(const FBellyLevel& L, FBellyState& S, double Way, double Side, double Speed)
@@ -262,9 +352,9 @@ void BellySim::Place(const FBellyLevel& L, FBellyState& S, double Way, double Si
 	S.Way = Way;
 	S.Via = 0;
 	S.bGround = true;
-	S.bDead = S.bFart = S.bDrift = S.bScrape = S.bFresh = false;
+	S.bDead = S.bFart = S.bDrift = S.bScrape = S.bSnow = S.bFresh = false;
 	S.Death = EBellyDeath::None;
-	S.Air = S.Numb = S.RailT = S.PadT = S.DeadT = S.LostT = S.Cool = S.Steer = 0.f;
+	S.Air = S.Numb = S.RailT = S.PadT = S.DeadT = S.LostT = S.Cool = S.Steer = S.DriftT = S.Bends = 0.f;
 	S.Ground = 1.f;
 	S.Ask = 99.f;
 	S.Asks = 0;
@@ -338,7 +428,7 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 	const double Sense = S.Numb > 0.f ? 0.3 : 1.0;
 	{
 		// a body has to lean over before it turns
-		const float W = FMath::Clamp(In.Steer, -1.f, 1.f) * (float)Sense, Rate = W * S.Steer < 0.f || FMath::Abs(W) < FMath::Abs(S.Steer) ? 9.f : 5.5f;
+		const float W = FMath::Clamp(In.Steer, -1.f, 1.f) * (float)Sense, Rate = W * S.Steer < 0.f || FMath::Abs(W) < FMath::Abs(S.Steer) ? 14.f : FMath::Abs(S.Steer) < 0.5f ? 9.f : 4.5f;
 		S.Steer += FMath::Clamp(W - S.Steer, -Rate * Dtf, Rate * Dtf);
 	}
 
@@ -364,35 +454,57 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 	const FVector Fwd = S.bGround ? (Nose - S.N * FVector::DotProduct(Nose, S.N)).GetSafeNormal() : Nose, Rgt = S.bGround ? FVector::CrossProduct(S.N, Fwd) : FVector(-Nose.Y, Nose.X, 0.0);
 	const double Sp = S.V.Size(), Brake = FMath::Clamp((double)In.Brake, 0.0, 1.0) * Sense, Air = Drag(Sp) * (1.0 - 0.42 * FMath::Clamp((double)In.Tow, 0.0, 1.0));
 	const FVector Dir = Sp > 0.02 ? S.V / Sp : FVector::ZeroVector;
+	const bool bDrifted = S.bDrift;
+	/** The way follows the beak. Beta: how far it is to the right of it */
+	const auto Carve = [&](const FHold& H, const FVector& Right, double Vr, double Beta)
+	{
+		const double A = FMath::Abs(Beta), Pull = H.Grip * FMath::Min(1.0, A / H.Full) * (1.0 - 0.16 * Smooth01((A - 0.45) / 0.6));
+		const double Side = FMath::Clamp(Vr, -Pull * Dt, Pull * Dt), Was = S.V.Size();
+		S.V -= Right * Side;
+		const double Now = S.V.Size();
+		if (Now < 0.5 || Now >= Was) return;
+		// as fast as before, unless it slides quite sideways: then it only rubs
+		const double Kept = FMath::Lerp(Was, Now, Smooth01((A - 0.55) / 0.6));
+		S.V *= FMath::Max(0.0, Kept - FMath::Max(0.0, FMath::Abs(Side) / Dt - Free) * H.Cost * Dt) / Now;
+	};
 	S.bDrift = false;
 	S.Top = FMath::Max(S.Top, (float)Sp);
 	if (S.bGround)
 	{
 		S.Ground += Dtf;
 		const double Vf = FVector::DotProduct(S.V, Fwd), Vr = FVector::DotProduct(S.V, Rgt), Beta = FMath::Atan2(Vr, FMath::Max(FMath::Abs(Vf), 1.5));
-		const double Grip = Mu * FMath::Clamp(S.Load, 0.0, 75.0);
 		S.Slip = Beta;
 		S.bDrift = Brake > 0.3 && FMath::Abs(S.Steer) > 0.35f && Sp > 9.0;
+		const FHold H = Hold(S, Sp, S.bDrift);
 
-		// ---- the beak: slow bellies turn at once, fast ones have to ask the ice. It may turn a little more than the ice can follow,
-		// and what the two differ in is a slide. Left alone it comes back by itself
-		const double Most = FMath::Min(2.7, (S.bDrift ? 2.05 : 1.36) * FMath::Max(Grip, 3.0) / FMath::Max(Sp, 4.0));
-		const double Align = S.bDrift ? 0.55 : FMath::Lerp(3.4, 1.3, (double)FMath::Abs(S.Steer));
-		S.YawV += (S.Steer * Most + Align * Beta - S.YawV) * (1.0 - FMath::Exp(-Dt / (0.085 + 0.0016 * Sp)));
+		// ---- the beak. Left alone it comes back by itself
+		S.YawV += (Bend(S.Steer) * H.Most + H.Back * Beta - S.YawV) * (1.0 - FMath::Exp(-Dt / H.Slow));
 
-		// ---- hold on sideways
-		const double A = FMath::Abs(Beta), Hold = Grip * FMath::Min(1.0, A / SlipFull) * (1.0 - 0.16 * Smooth01((A - 0.35) / 0.6)) * (S.bDrift ? 0.95 : 1.0) * Dt;
-		S.V -= Rgt * FMath::Clamp(Vr, -Hold, Hold);
+		Carve(H, Rgt, Vr, Beta);
+
+		// ---- on the edge of the belly. Who lets go in time is pushed out of the corner
+		if (S.bDrift) S.DriftT += Dtf * FMath::Clamp((float)FMath::Abs(Beta) * 5.f, 0.3f, 1.f);
+		else if (bDrifted || S.DriftT > 0.f)
+		{
+			if (Brake < 0.3 && S.DriftT > SwishFrom)
+			{
+				const double K = FMath::Clamp((S.DriftT - SwishFrom) / (SwishFull - SwishFrom), 0.f, 1.f), Much = FMath::Lerp(SwishLeast, SwishMost, K);
+				S.V += Fwd * (Much * FMath::Clamp((SpeedMost - Sp) / 22.0, 0.06, 1.0));
+				Say(EBellyEvent::Swish, Much, FMath::RoundToInt32(K * 100.0));
+				S.DriftT = 0.f;
+			}
+			else if (Brake < 0.3 || (S.DriftT -= Dtf * 2.f) < 0.f) S.DriftT = 0.f;
+		}
 
 		// ---- along
 		const double Firm = FMath::Clamp(S.Load / Gravity, 0.0, 1.7);
-		S.V -= Dir * FMath::Min(Sp, (Rub * S.Load + Air + BrakePull * Brake * Firm * (S.bDrift ? 0.35 : 1.0)) * Dt);          // sideways, a belly slides more than it stops
+		S.V -= Dir * FMath::Min(Sp, (Rub * S.Load + Air + BrakePull * Brake * Firm * (S.bDrift ? 0.30 : 1.0)) * Dt);          // sideways, a belly slides more than it stops
 		if (In.Paddle > 0.f && Brake < 0.1 && Vf < PaddleTop) S.V += Fwd * (PaddlePull * In.Paddle * Sense * (1.0 - FMath::Max(Vf, 0.0) / PaddleTop) * FMath::Min(Firm, 1.0) * Dt);
 		if (Brake > 0.5 && Sp < 2.5) S.V -= Fwd * (6.0 * Dt);
 		S.V.Z -= Gravity * Dt;
 
 		// ---- speed that nobody renews gets cold
-		if (S.Ground > CoolAfter && S.Chain > 0) { S.Cool += Dtf; if (S.Cool >= CoolEvery) { S.Cool = 0.f; --S.Chain; } }
+		if (S.Ground > CoolAfter && S.Chain > 0 && !S.bDrift) { S.Cool += Dtf; if (S.Cool >= CoolEvery) { S.Cool = 0.f; --S.Chain; } }
 	}
 	else
 	{
@@ -400,10 +512,23 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 		if (S.Air > 0.06f) S.Ground = 0.f;
 		const double Beta = FMath::Atan2(FVector::DotProduct(S.V, Rgt), FMath::Max(FMath::Abs(FVector::DotProduct(S.V, Fwd)), 1.5));
 		S.Slip = Beta;
-		S.YawV += (S.Steer * FMath::Lerp(2.4, 1.5, FMath::Min(1.0, Sp / 50.0)) + 0.8 * Beta - S.YawV) * (1.0 - FMath::Exp(-Dt / 0.10));
+		S.DriftT = 0.f;
+		const FHold H = Hold(S, Sp);
+		S.YawV += (Bend(S.Steer) * H.Most + H.Back * Beta - S.YawV) * (1.0 - FMath::Exp(-Dt / H.Slow));
 		S.V -= Dir * (Air * 0.9 * Dt);
-		S.V += Rgt * (S.Steer * 3.5 * Dt);
-		S.V.Z -= (Gravity + 15.0 * Brake) * Dt;
+		{
+			// ---- flippers out: the way it flies follows the beak as well
+			const double Up = S.V.Z;
+			S.V.Z = 0.0;
+			Carve(H, Rgt, FVector::DotProduct(S.V, Rgt), Beta);
+			S.V.Z = Up;
+		}		S.V.Z -= (Gravity + Dive * Brake) * Dt;
+	}
+	if (const double Turn = Leads(S, Sp) * Sense * Dt; Turn != 0.0)
+	{
+		const double C = FMath::Cos(Turn), Si = FMath::Sin(Turn);
+		S.V = FVector(S.V.X * C - S.V.Y * Si, S.V.X * Si + S.V.Y * C, S.V.Z);
+		S.Yaw += Turn;
 	}
 	if (S.bFart) S.V += Fwd * (FartPull * FMath::Clamp((SpeedMost - Sp) / 20.0, 0.0, 1.0) * Dt);
 	S.Yaw = FMath::UnwindRadians(S.Yaw + S.YawV * Dt);
@@ -468,9 +593,11 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 					S.Load = Gravity;
 					if (S.Air > 0.2f)
 					{
-						// the belly bites: a part of what goes sideways is gone at once
+						// the belly bites: at once it goes a good deal more where the beak points
 						const FVector To = (S.Nose() - S.N * FVector::DotProduct(S.Nose(), S.N)).GetSafeNormal(), Side = FVector::CrossProduct(S.N, To);
-						S.V -= Side * FMath::Clamp(FVector::DotProduct(S.V, Side) * 0.45, -6.0, 6.0);
+						const double Was = S.V.Size();
+						S.V -= Side * FMath::Clamp(FVector::DotProduct(S.V, Side) * 0.50, -9.0, 9.0);
+						S.V *= FMath::Min(1.03, Was / FMath::Max(S.V.Size(), 0.5));
 						if (Hit > 13.0) S.V *= FMath::Max(0.80, 1.0 - 0.012 * (Hit - 13.0));
 						S.Ground = 0.f;
 						S.bGround = true;
@@ -504,21 +631,45 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 		S.Load *= 0.97;
 	}
 
+	// ---- how it goes on
+	S.Bends = 0.f;
+	if (Road && Road.H < 7.0)
+	{
+		const FBellyRibbon& B = L.Ribbons[Road.Ribbon];
+		const int32 N = B.Points.Num(), i = Road.Piece + FMath::RoundToInt32(FMath::Min(3.0, S.V.Size() * 0.03));
+		const auto At = [&](int32 k) -> const FBellyRibbon::FPoint& { return B.Points[B.bLoop ? (k % N + N) % N : FMath::Clamp(k, 0, N - 1)]; };
+		const FBellyRibbon::FPoint& A = At(i - 3);
+		const FBellyRibbon::FPoint& E = At(i + 4);
+		// backwards round the lap there is nothing that leads
+		if (FVector::DotProduct(S.V, Road.F) > 0.0) S.Bends = (float)(FMath::FindDeltaAngleRadians(FMath::Atan2(A.F.Y, A.F.X), FMath::Atan2(E.F.Y, E.F.X)) / FMath::Max(FVector::Dist2D(A.P, E.P), 1.0) * (1.0 - Smooth01((Road.H - 3.0) / 4.0)));
+	}
+
 	// ---- barriers
-	S.bScrape = false;
+	S.bScrape = S.bSnow = false;
 	if (Road && Road.H > -1.5 && Road.H < RailReach) for (int32 k = 0; k < 2; ++k)
 	{
 		const double Side = k ? 1.0 : -1.0, Over = Road.U * Side - (Road.Half - R);
-		if ((k ? Road.RailR : Road.RailL) <= 0.02f || Over <= 0.0 || Over > 1.3) continue;
+		if ((k ? Road.RailR : Road.RailL) <= 0.02f || Over <= -Bank || Over > 1.3) continue;
 		const FVector Out = Road.R * Side;
+		if (const double To = FVector::DotProduct(S.V, Out), Deep = FMath::Min(1.0, 1.0 + Over / Bank); To > -1.0 && (S.bGround || Road.H < 6.0))
+		{
+			// it turns the way, and takes only a little of the speed
+			const double Was = S.V.Size();
+			S.V -= Out * FMath::Min(BankPush * Deep * Dt, To + 1.0);
+			if (const double Now = S.V.Size(); Now > 1.0) S.V *= FMath::Lerp(Now, Was, 0.8) / Now * (1.0 - 0.10 * Deep * Dt);
+			S.bSnow = To > 0.5 && Was > 6.0;
+		}
+		if (Over <= 0.0) continue;
 		S.P -= Out * Over;
 		const double Into = FVector::DotProduct(S.V, Out);
 		if (Into <= 0.0) continue;
 		S.V -= Out * (Into * 1.22);
-		if (S.RailT <= 0.f && Into > 0.8)
+		S.DriftT = 0.f;
+		if (S.RailT <= 0.f && Into > 1.2)
 		{
-			S.V *= 1.0 - FMath::Clamp(0.035 + 0.011 * Into, 0.0, 0.42);
-			S.Chain = FMath::Max(0, S.Chain - (Into > 3.0 ? 2 : 1));
+			// a kiss costs next to nothing, head first a third
+			S.V *= 1.0 - FMath::Clamp(0.015 + 0.009 * Into, 0.0, 0.34);
+			S.Chain = FMath::Max(0, S.Chain - (Into > 9.0 ? 3 : Into > 4.0 ? 2 : 1));
 			// the wall turns the beak the right way
 			const double D = FMath::FindDeltaAngleRadians(S.Yaw, FMath::Atan2(Road.F.Y, Road.F.X));
 			if (FMath::Abs(D) < 1.9) S.Yaw = FMath::UnwindRadians(S.Yaw + D * FMath::Clamp(0.25 + 0.02 * Into, 0.0, 0.7));
@@ -608,7 +759,7 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 		double D = Road.Way - (S.Way - L.Lap * FMath::FloorToDouble(S.Way / L.Lap));
 		D -= L.Lap * FMath::RoundToDouble(D / L.Lap);
 		const FBellyRibbon* Cut = S.Via > 0 ? &L.Ribbons[S.Via] : nullptr;
-		if (FMath::Abs(D) < 45.0 || (Cut && D > 0.0 && D < Cut->To - Cut->From + 150.0)) { S.Way += D; S.LostT = 0.f; }
+		if (FMath::Abs(D) < 45.0 || (Cut && D > Cut->From - Cut->To - 40.0 && D < Cut->To - Cut->From + 150.0)) { S.Way += D; S.LostT = 0.f; }          // off a cut one may also fall back
 		else if (S.bGround) S.LostT += Dtf;
 		if (S.bGround && S.LostT <= 0.f)
 		{
@@ -641,15 +792,26 @@ void BellySim::Tick(const FBellyLevel& L, FBellyState& S, const FBellyInput& In,
 	// ---- and how it ends when there is nothing below
 	const double Deep = L.Land.At(S.P.X, S.P.Y);
 	// beside the track is a bank of snow, as high as the track
-	const bool bBank = !S.bGround && Road && !Road.bGap && FMath::Abs(Road.U) > Road.Half + 0.3 && Road.H < 0.3 && Road.H > -3.0;
+	const bool bBank = !S.bGround && Road && !Floor && !Road.bGap && FMath::Abs(Road.U) > Road.Half + 0.3 && Road.H < 0.3 && Road.H > -3.0;
+	// whoever comes down in front of the far side of a hole finds a wall there. The ice begins at its upper end
+	FBellySpot Roof;
+	if (!S.bGround && !Floor && !bBank) Find(L, S.P, nullptr, nullptr, &Roof);
+	const bool bWall = (bool)Roof && FVector::DotProduct(S.V, Roof.F) != 0.0;
 	const bool bSea = S.P.Z < 0.1, bSnow = bBank || (!S.bGround && S.P.Z < Deep + 0.25), bLost = S.LostT > 0.35f || (!S.bGround && S.Air > 6.f) || S.P.ContainsNaN() || S.V.ContainsNaN();
-	if (bSea || bSnow || bLost)
+	if (bSea || bSnow || bLost || bWall)
 	{
 		if (S.P.ContainsNaN()) S.P = L.Ribbons[0].Points[0].P;
-		if (bLost) S.V = FVector::ZeroVector;
+		if (bWall && !bSea && !bLost)
+		{
+			// flat against it, and not in it
+			const FVector Dir1 = S.V.GetSafeNormal2D();
+			S.P -= S.V * Dt + Dir1 * 0.35;
+			S.N = -Dir1;
+		}
+		if (bLost || bWall) S.V = FVector::ZeroVector;
 		S.bDead = true;
 		S.DeadT = 0.f;
-		S.Death = bSea ? EBellyDeath::Sea : bSnow ? EBellyDeath::Snow : EBellyDeath::Lost;
+		S.Death = bSea ? EBellyDeath::Sea : bLost ? EBellyDeath::Lost : bWall ? EBellyDeath::Wall : EBellyDeath::Snow;
 		if (!S.bDone) ++S.Deaths;
 		if (S.bFart) { S.bFart = false; Say(EBellyEvent::FartEnd, S.FartT); }
 		Say(EBellyEvent::Dead, 1.0);

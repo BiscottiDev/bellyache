@@ -3,7 +3,9 @@
 // Metres, Z up, X and Y as in Unreal (only the scale differs). No actors, no clocks, no randomness: the same input gives the same run.
 //
 //  * The nose and the way it moves are two things. Ice holds a belly only so much: sideways grip is what the ground can give, and
-//    who asks for more slides on, sideways, and pays for it with speed.
+//    who asks for more slides on, sideways, and pays for it with speed. In the air the flippers do the same, a little weaker.
+//  * Brake and steer: the tail comes round and the edge of the belly bites. The tightest way through a corner there is, and whoever
+//    lets go of it at the right moment is pushed out of the corner.
 //  * Slopes do real work. Downhill is where the speed is.
 //  * A hop alone gives nothing. Jumping again at the moment of landing gives a push, and every one in a row a bigger one.
 //  * Beans.
@@ -54,6 +56,7 @@ struct FBellyRibbon
 		float RailL = 0.f, RailR = 0.f;    // how high the barriers are, 0: there is none
 		float Kerb = 0.f;                  // corners have painted edges: below zero on the left, above on the right
 		bool bGap = false;                 // nothing between this point and the next
+		bool bDeck = false;                // a bridge: something else passes below
 		double Way = 0.0;                  // metres along the lap
 	};
 	TArray<FPoint> Points;
@@ -96,9 +99,12 @@ struct FBellyLevel
 {
 	int32 Number = 0;
 	FString Name, Motto;
+	FString Tune = TEXT("raceway");        // its piece in Data/music.txt; for the last lap the one called _last
+	double Climax = 0.0;                   // only one lap: from this metre on the other one plays
 	int32 Mood = 0;                        // sky: 0 classic, 1 dusk, 2 night, 3 pastel, 4 mist
 	double Hour = 200.0;                   // seconds of the day of 900 ...
-	double Hours = 0.0;                    // ... and how many of them a race lasts
+	TArray<FVector2f> Day;                 // more than one: X share of the race, Y what time it is then. 0 sunrise, 225 noon, 450 sunset, 675 midnight
+	double HourAt(double Share) const;
 	float Storm = 0.f, Aurora = 0.f, Meteors = 0.f, Heat = 0.f;
 	FLinearColor IceTop = FLinearColor(0.62f, 0.86f, 1.f), IceDeep = FLinearColor(0.10f, 0.42f, 0.75f);
 
@@ -115,10 +121,13 @@ struct FBellyLevel
 	TArray<FWord> Says;                    // what somebody shouts there, once
 	struct FFan { FVector At; float Yaw; FString Clip; };
 	TArray<FFan> Fans;                     // penguins with an opinion, next to the track
-	struct FStand { FVector At; float Yaw; float Long; int32 Rows; };
-	TArray<FStand> Stands;                 // full of them
+	struct FStand { FVector At; float Yaw; float Long; int32 Rows; bool bSnow = false; };
+	TArray<FStand> Stands;                 // full of them. Snow: steps that somebody has cut into a drift, nobody asked for a ticket
+	struct FMark { FString Kind; FVector At; float Yaw; float Size; };
+	TArray<FMark> Marks;                   // what one sees from far away: a wheel, a castle, houses, balloons
 	struct FTree { FVector At; float High; int32 Kind; };
 	TArray<FTree> Trees;
+	FLinearColor Leaf = FLinearColor(0, 0, 0, 0);      // another colour for some of the trees; alpha: how many of them
 	int32 Fish = 0, Beans = 0;
 	/** Seconds: platinum, gold, silver, bronze. Measured with BellyBot */
 	float Medal[4] = { 60.f, 75.f, 95.f, 140.f };
@@ -162,8 +171,8 @@ struct FBellyInput
 };
 
 /** Checkpoint: Power 1 at an arch, 0 at a place where only the penguins are counted */
-enum class EBellyEvent : uint8 { Hop, Good, Perfect, Early, Late, Land, Rail, Bonk, Bump, Fart, FartEnd, Dry, Beans, Boost, Fish, Checkpoint, Lap, Finish, Dead, Cut };
-enum class EBellyDeath : uint8 { None, Sea, Snow, Squashed, Eaten, Lost };
+enum class EBellyEvent : uint8 { Hop, Good, Perfect, Early, Late, Land, Rail, Bonk, Bump, Fart, FartEnd, Dry, Beans, Boost, Fish, Checkpoint, Lap, Finish, Dead, Cut, Swish };
+enum class EBellyDeath : uint8 { None, Sea, Snow, Squashed, Eaten, Lost, Wall };
 
 struct FBellyNote { EBellyEvent What; float Power = 0.f; FVector At = FVector::ZeroVector; int32 Index = -1; };
 
@@ -180,7 +189,7 @@ struct FBellyState
 	double Load = 20.0;                    // how hard the ground pushes, m/s2: 20 at rest, more in a dip, nothing on a crest
 	double Slip = 0.0;                     // angle between the beak and the way it moves, radians, to the right
 	float Steer = 0.f;                     // what has arrived of the keys so far
-	bool bGround = false, bDead = false, bDone = false, bFart = false, bDrift = false, bScrape = false;
+	bool bGround = false, bDead = false, bDone = false, bFart = false, bDrift = false, bScrape = false, bSnow = false;   // the last two: along the barrier; in the bank of snow in front of it
 	EBellyDeath Death = EBellyDeath::None;
 
 	float Air = 0.f, Ground = 0.f;         // seconds in the air, seconds on the ground
@@ -190,6 +199,8 @@ struct FBellyState
 	int32 Chain = 0, BestChain = 0;
 	float Cool = 0.f;
 	float Gas = 0.5f, FartT = 0.f;
+	float DriftT = 0.f;                    // seconds on the edge of the belly, in this corner
+	float Bends = 0.f;                     // how much the track bends here, 1/m, to the right above zero. Zero high above it
 	float Numb = 0.f, RailT = 0.f, PadT = 0.f, DeadT = 0.f, LostT = 0.f;
 	bool bJumpWas = false, bFartWas = false;
 
@@ -211,13 +222,37 @@ namespace BellySim
 	constexpr double Step = 1.0 / 120.0;
 	constexpr double Gravity = 20.0;
 	// ---- the ice
-	constexpr double Mu = 0.86;            // sideways grip: share of the load
-	constexpr double SlipFull = 0.13;      // radians until all of it is there
 	constexpr double Rub = 0.017;          // what sliding costs
 	constexpr double DragLow = 0.00118, DragHigh = 0.0058, DragFrom = 44.0;
-	constexpr double BrakePull = 9.5;
+	constexpr double BrakePull = 14.0;
+	constexpr double Dive = 26.0;          // the brake in the air: down
 	constexpr double PaddlePull = 9.0, PaddleTop = 26.0;
 	constexpr double SpeedMost = 92.0;
+	// ---- turning. The belly carves: it goes where the beak points, as fast as before, and up to a point that is free. Whoever wants
+	// more gets it, but the edge digs in, and that takes speed. So nobody needs the barrier to get round a corner, only good people
+	// get round it fast
+	inline double Mu = 6.0;                // sideways grip of the ice: share of the load
+	inline double GripMost = 170.0;        // m/s2
+	inline double SlipFull = 0.20;         // radians between beak and way until all of it is there
+	inline double Wing = 112.0;            // what the flippers can do in the air, m/s2
+	inline double WingFull = 0.20;
+	inline double Free = 40.0;             // m/s2 sideways that cost nothing
+	inline double Scrub = 0.30;            // of all above that, so much goes against the way
+	inline double TurnMost = 3.7;          // rad/s
+	inline double TurnIn = 1.35;           // the beak may turn so much faster than the way can follow
+	inline double Back = 1.9;              // and wants to come back
+	inline double DriftHold = 1.35;        // brake and steer: so much better holds a belly on its edge ...
+	inline double DriftScrub = 0.16;       // ... and so little it loses
+	constexpr float SwishFrom = 0.40f, SwishFull = 1.5f;            // seconds of drift until letting go pushes, and until it pushes most
+	inline double SwishLeast = 2.0, SwishMost = 8.0;                // m/s
+	// the ice is hollow, like a bob run: it leads round a bend by itself a little, on the ice and close above it. Not against the will
+	// of who lies on it
+	inline double Lead = 26.0;             // m/s2 at most
+	inline double LeadShare = 0.7;         // of what the bend asks for
+	// in front of every barrier lies a bank of snow: whoever comes at it gently slides along it and never touches the wood
+	inline double Bank = 2.8;              // metres wide
+	inline double BankPush = 85.0;         // m/s2, at the wood
+	inline double Racing = 66.0;           // m/s2 sideways: what somebody good asks for, seldom more
 	// ---- the hop
 	constexpr double HopUp = 5.35;
 	constexpr float WindowEarly = 0.075f, WindowLate = 0.145f;      // seconds before and after touching the ice
@@ -236,6 +271,17 @@ namespace BellySim
 	double Push(int32 Chain, bool bPerfect);
 	/** What the air takes, m/s2 */
 	double Drag(double Speed);
+	/** What there is to turn with at this moment: Grip in m/s2; radians between beak and way until all of it is there; how fast the
+	 *  beak can turn, rad/s; how much it wants to come back by itself; seconds until it does what it is told; what it costs */
+	struct FHold { double Grip, Full, Most, Back, Slow, Cost; };
+	/** Leaning a little turns a little, leaning over turns a lot. And the way back: how far to lean for so much */
+	inline double Bend(double Lean) { return Lean * (0.38 + 0.62 * FMath::Abs(Lean)); }
+	inline double Unbend(double Turn) { return FMath::Sign(Turn) * (FMath::Sqrt(0.1444 + 2.48 * FMath::Abs(Turn)) - 0.38) / 1.24; }
+	FHold Hold(const FBellyState& S, double Speed, bool bDrift = false);
+	/** How fast the ice turns whoever lies on it, rad/s */
+	double Leads(const FBellyState& S, double Speed);
+	/** Which key follows a path that points to Path now and bends with Rate, rad/s. For everybody who is not a person */
+	double KeyFor(const FBellyState& S, double Path, double Rate);
 
 	/** On the grid. The first moment counts like a landing: who jumps right when it begins has a better start */
 	void Begin(const FBellyLevel& L, FBellyState& S, int32 Slot = 0);
@@ -251,8 +297,10 @@ namespace BellySim
 	/** How much of the wind somebody at P takes away from A */
 	double Tow(const FBellyState& A, const FVector& P, const FVector& V);
 
-	/** Floor: what a penguin would lie on. Road: which part of the track it is at, holes and flights included */
-	void Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road = nullptr);
+	/** Other pieces of track above or below a place, seen from the sky. Own: pieces of this ribbon near this one do not count. bHoles: neither does it matter whether there is ice: somebody may fly there */
+	void Cover(const FBellyLevel& L, const FVector& P, double Margin, int32 Ribbon, int32 Own, TFunctionRef<void(double Z)> What, bool bHoles = false);
+	/** Floor: what a penguin would lie on. Road: which part of the track it is at, holes and flights included. Roof: the ice it is under, bridges do not count */
+	void Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road = nullptr, FBellySpot* Roof = nullptr);
 	/** A place on a ribbon by its metres along the lap (any number of laps) */
 	FBellySpot OnWay(const FBellyLevel& L, double Way, double Side = 0.0, int32 Ribbon = 0);
 	/** The ground below a point: track, or the country beside it */

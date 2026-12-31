@@ -35,6 +35,7 @@ public:
 	UPROPERTY() int32 Rival = 0;           // whom to race: 0..2 how hard they are, 3 nobody but the clock
 	UPROPERTY() bool bOwnGhost = true;
 	UPROPERTY() bool bLine = true;         // the best line is painted on the ice
+	UPROPERTY() bool bPace = true;         // the co-driver reads out the next corner
 	UPROPERTY() int32 HatPoints = 0;       // points from the first version: a hat once given stays given
 
 	FBellyLevelSave& Of(int32 Level);

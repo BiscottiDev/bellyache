@@ -40,40 +40,14 @@ namespace
 	}
 
 	const FBellySign& SignOf(const TCHAR* Key) { static const FBellySign None; const FBellySign* S = BellySigns::Find(Key); return S ? *S : None; }
-
-	/** Other pieces of track above or below a place, seen from the sky. Own: pieces of this ribbon near this one do not count */
-	void Cover(const FBellyLevel& L, const FVector& P, double Margin, int32 Ribbon, int32 Own, TFunctionRef<void(double Z)> What)
-	{
-		const int32 x = FMath::FloorToInt32((P.X - L.CellLow.X) / FBellyLevel::Cell), y = FMath::FloorToInt32((P.Y - L.CellLow.Y) / FBellyLevel::Cell);
-		if (x < 0 || y < 0 || x >= L.CellW || y >= L.CellH) return;
-		for (const FBellyLevel::FSpan& Q : L.Cells[y * L.CellW + x])
-		{
-			const FBellyRibbon& B = L.Ribbons[Q.Ribbon];
-			const int32 M = B.Pieces();
-			for (int32 i = Q.First; i < FMath::Min(M, Q.First + FBellyLevel::SpanLong); ++i)
-			{
-				if (Q.Ribbon == Ribbon)
-				{
-					int32 D = FMath::Abs(i - Own);
-					if (B.bLoop) D = FMath::Min(D, M - D);
-					if (D < 16) continue;
-				}
-				const FBellyRibbon::FPoint& A = B.Points[i];
-				const FBellyRibbon::FPoint& E = B.Next(i);
-				if (A.bGap) continue;
-				const double Ga = (P.X - A.P.X) * A.F.X + (P.Y - A.P.Y) * A.F.Y, Gb = (P.X - E.P.X) * E.F.X + (P.Y - E.P.Y) * E.F.Y;
-				if (Ga < 0.0 || Gb >= 0.0) continue;
-				const double T = Ga / (Ga - Gb), Half = FMath::Lerp((double)A.Half, (double)E.Half, T);
-				const FVector C = FMath::Lerp(A.P, E.P, T), R = FMath::Lerp(A.R, E.R, T);
-				const double U = ((P.X - C.X) * R.X + (P.Y - C.Y) * R.Y) / FMath::Max(R.X * R.X + R.Y * R.Y, 0.2);
-				if (FMath::Abs(U) > Half + Margin) continue;
-				What(C.Z + R.Z * FMath::Clamp(U, -Half, Half) + A.Bowl * FMath::Square(FMath::Min(1.0, FMath::Abs(U) / Half)));
-			}
-		}
-	}
 }
 
 const FBellySign* BellySigns::Find(const FString& Key) { return Signs().All.Find(Key); }
+const FBellySign* BellySigns::Banner(int32 i)
+{
+	static const int32 Many = [] { int32 n = 0; while (Find(FString::Printf(TEXT("fan:%d"), n))) ++n; return n; }();
+	return Many ? Find(FString::Printf(TEXT("fan:%d"), (i % Many + Many) % Many)) : nullptr;
+}
 int32 BellySigns::Ads() { return Signs().Ads.Num(); }
 const FBellySign& BellySigns::Ad(int32 i) { const TArray<FBellySign>& A = Signs().Ads; return A[(i % A.Num() + A.Num()) % A.Num()]; }
 
@@ -275,6 +249,19 @@ void FBellyGeo::Move(const FQuat& Rot, const FVector& At)
 	for (FVector& P : N) P = Rot.RotateVector(P);
 }
 
+void FBellyGeo::Append(const FBellyGeo& G)
+{
+	const int32 First = V.Num();
+	V.Append(G.V);
+	N.Append(G.N);
+	U0.Append(G.U0);
+	U1.Append(G.U1);
+	U2.Append(G.U2);
+	U3.Append(G.U3);
+	C.Append(G.C);
+	I.Reserve(I.Num() + G.I.Num());
+	for (const int32 k : G.I) I.Add(First + k);
+}
 void FBellyGeo::Show(UProceduralMeshComponent* To, int32 Section) const
 {
 	To->CreateMeshSection_LinearColor(Section, V, I, N, U0, U1, U2, U3, C, TArray<FProcMeshTangent>(), false, false);
@@ -299,33 +286,19 @@ namespace
 		const FBellyRibbon& B;
 		int32 r, N;
 		TArray<double> Curve;                  // 1/m, to the right
-		TArray<bool> Deck;                     // a bridge: something else passes below
 
 		int32 Id(int32 i) const { return B.bLoop ? (i % N + N) % N : FMath::Clamp(i, 0, N - 1); }
 		bool Gap(int32 i) const { return !B.bLoop && (i < 0 || i >= N - 1) ? true : B.Points[Id(i)].bGap; }
-		bool Bridge(int32 i) const { return Deck[Id(i)] && Deck[Id(i + 1)]; }
+		bool Bridge(int32 i) const { return B.Points[Id(i)].bDeck && B.Points[Id(i + 1)].bDeck; }
 
 		FRoad(const FBellyLevel& InL, int32 InR) : L(InL), B(InL.Ribbons[InR]), r(InR), N(InL.Ribbons[InR].Points.Num())
 		{
 			Curve.SetNum(N);
-			Deck.SetNum(N);
-			TArray<bool> Raw;
-			Raw.SetNum(N);
 			ParallelFor(N, [&](int32 i)
 			{
 				const FVector A = B.Points[Id(i - 2)].F, E = B.Points[Id(i + 2)].F;
 				Curve[i] = FMath::FindDeltaAngleRadians(FMath::Atan2(A.Y, A.X), FMath::Atan2(E.Y, E.X)) / 8.0;
-				const FBellyRibbon::FPoint& Q = B.Points[i];
-				bool bOver = false;
-				for (const double U : { -1.0, -0.5, 0.0, 0.5, 1.0 }) Cover(L, Q.P + Q.R * (U * Q.Half), 2.6, r, i, [&](double Z) { bOver |= Z < Q.P.Z - 2.2; });
-				Raw[i] = bOver;
 			}, N < 200);
-			for (int32 i = 0; i < N; ++i)
-			{
-				bool bOver = false;
-				for (int32 k = -2; k <= 2; ++k) bOver |= Raw[Id(i + k)];
-				Deck[i] = bOver;
-			}
 		}
 
 		FVector Surface(int32 i, double U) const { const FBellyRibbon::FPoint& Q = B.Points[Id(i)]; return Q.P + Q.R * (Q.Half * U) + Q.U * (Q.Bowl * U * U); }
@@ -350,7 +323,7 @@ namespace
 			for (double D = 1.0; D < Room; D += 1.0)
 			{
 				bool bStop = false;
-				Cover(L, X.E + Flat * D, 1.3, r, k, [&](double Z) { bStop |= FMath::Abs(Z - X.E.Z) > 0.45; });
+				BellySim::Cover(L, X.E + Flat * D, 1.3, r, k, [&](double Z) { bStop |= FMath::Abs(Z - X.E.Z) > 0.45; });
 				if (bStop) { Room = FMath::Max(0.5, D - 0.6); break; }
 			}
 			const double F = Room / 11.0, W0 = Wavy(k, s + r * 2), W1 = Wavy(k * 1.7, s + 5 + r * 2);
@@ -370,7 +343,7 @@ namespace
 				}
 				Z += X.E.Z;
 				// where a way leaves the lap both lie side by side: no snow on either
-				Cover(L, P, 0.7, r, k, [&](double Other) { if (Other > X.E.Z - 1.6 && Other < X.E.Z + 1.6) Z = FMath::Min(Z, Other - 0.35); });
+				BellySim::Cover(L, P, 0.7, r, k, [&](double Other) { if (Other > X.E.Z - 1.6 && Other < X.E.Z + 1.6) Z = FMath::Min(Z, Other - 0.35); });
 				X.Snow[j] = FVector(P.X, P.Y, Z);
 			}
 			return X;
@@ -597,13 +570,37 @@ void BellyMesh::Stand(const FBellyLevel::FStand& S, int32 Seed, FBellyGeo& G, TA
 	{
 		const double X = -0.45 - 0.92 * r;
 		Top = 0.75 + 0.44 * r;
-		G.Box(At(X, 0, (Top - 9.0) * 0.5), Rot, FVector(0.46, Half, (Top + 9.0) * 0.5), EBellyLook::Paint, r % 2 ? Tread : Tread * 0.86f);
+		G.Box(At(X, 0, (Top - 9.0) * 0.5), Rot, FVector(0.46, Half, (Top + 9.0) * 0.5), S.bSnow ? EBellyLook::Snow : EBellyLook::Paint, r % 2 ? Tread : Tread * 0.86f);
 		for (double Y = -Half + 0.5; Y < Half - 0.4; Y += 0.74)
 		{
 			const int32 k = r * 131 + (int32)((Y + 200.0) * 10.0);
 			if (Dice(Seed, k) < 0.09) continue;
 			Seats.Add(FTransform(Rot * FQuat(FVector::UpVector, 0.5 * (Dice(Seed + 1, k) - 0.5)), At(X + 0.16 * (Dice(Seed + 2, k) - 0.5), Y + 0.22 * (Dice(Seed + 3, k) - 0.5), Top) * 100.0, FVector(0.84 + 0.30 * Dice(Seed + 4, k))));
 		}
+	}
+	if (S.bSnow)
+	{
+		// ---- steps in a drift. Whoever stands in front has brought a sheet and some paint
+		G.Box(At(0.36, 0, -4.35), Rot, FVector(0.36, Half + 0.2, 4.85), EBellyLook::Snow);
+		for (const double Y : { -Half - 0.35, Half + 0.35 }) G.Box(At(-0.46 * S.Rows, Y, (Top * 0.55 - 9.0) * 0.5), Rot, FVector(0.46 * S.Rows + 0.4, 0.5, (Top * 0.55 + 9.0) * 0.5), EBellyLook::Snow);
+		const int32 Sheets = S.Long > 17.0 ? 2 : 1;
+		for (int32 i = 0; i < Sheets; ++i)
+		{
+			const FBellySign* X = BellySigns::Banner((int32)(Dice(Seed + 9, 0) * 997.0) + i * 5);
+			const double Y = (i + 0.5 - Sheets * 0.5) * 8.6, High = 0.62;
+			if (!X) break;
+			G.Panel(At(0.92, Y, High), -Right, Up, 7.4, 0.925, *X, 0.05f);
+			for (const double E : { -3.75, 3.75 }) G.Box(At(0.86, Y + E, High - 0.6), Rot, FVector(0.05, 0.05, 1.25), EBellyLook::Paint, FLinearColor(0.34f, 0.24f, 0.15f));
+		}
+		// ---- and flags
+		static const FLinearColor Hues[5] = { FLinearColor(0.80f, 0.05f, 0.03f), FLinearColor(0.95f, 0.60f, 0.03f), FLinearColor(0.04f, 0.28f, 0.78f), FLinearColor(0.05f, 0.45f, 0.20f), FLinearColor(0.80f, 0.10f, 0.42f) };
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const double Y = (i - 1) * Half * 0.86, X = -0.92 * S.Rows - 0.1, High = Top + 2.6 + 0.7 * Dice(Seed + 11, i);
+			G.Box(At(X, Y, High * 0.5), Rot, FVector(0.035, 0.035, High * 0.5), EBellyLook::Paint, FLinearColor(0.72f, 0.72f, 0.70f));
+			for (int32 k = 0; k < 4; ++k) G.Box(At(X - 0.05 * FMath::Sin(k * 1.6), Y + 0.20 + 0.36 * k, High - 0.42 - 0.03 * k), Rot * FQuat(Up, 0.30 * FMath::Cos(k * 1.6)), FVector(0.012, 0.19, 0.36), EBellyLook::Paint, Hues[(Seed + i) % 5]);
+		}
+		return;
 	}
 	// ---- in front of them somebody has paid for the wall
 	G.Box(At(0.42, 0, -3.4), Rot, FVector(0.10, Half + 0.1, 4.6), EBellyLook::Paint, Blue);
@@ -666,7 +663,7 @@ void BellyMesh::Boards(const FBellyLevel& L, FBellyGeo& G)
 		const FBellySpot S = BellySim::OnWay(L, Way);
 		const FVector R = Level(S.R), At = S.C + S.R * (Side * S.Half) + R * (Side * (1.3 + Wide * 0.5));
 		bool bFree = true;
-		for (const double K : { -0.5, 0.0, 0.5 }) Cover(L, At + R * (K * Wide), 1.2, 0, S.Piece, [&](double Z) { if (Z > S.C.Z - 9.0) bFree = false; });
+		for (const double K : { -0.5, 0.0, 0.5 }) BellySim::Cover(L, At + R * (K * Wide), 1.2, 0, S.Piece, [&](double Z) { if (Z > S.C.Z - 9.0) bFree = false; });
 		if (!bFree) return false;
 		const FVector F = Level(S.F).RotateAngleAxis(-12.0 * Side, Up), Right = FVector::CrossProduct(Up, F);
 		double Z = High;

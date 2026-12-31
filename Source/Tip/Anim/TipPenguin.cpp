@@ -499,23 +499,39 @@ void ATipPenguin::Move(const FTipBodyIn& In, float Dt)
 		P.To(RootX, -4.f, K);
 		P.To(HipY, -Roll * 0.7f, K);
 		P.To(SpineY, -Roll * 0.3f, K);
-		P.To(HipR, 0.f, K);
-		P.To(SpineR, FMath::Clamp(Roll * 0.35f, -9.f, 9.f), K);
+		// racing: the whole belly takes part in a corner
+		SteerK += ((In.bRace ? FMath::Clamp(In.Steer, -1.f, 1.f) : 0.f) - SteerK) * Follow(11.f, Dt);
+		EdgeK += ((In.bRace ? FMath::Clamp(In.Edge, 0.f, 1.f) : 0.f) - EdgeK) * Follow(9.f, Dt);
+		FlyK += ((In.bRace && !In.bGround ? 1.f : 0.f) - FlyK) * Follow(In.bGround ? 18.f : 9.f, Dt);
+		BeansK += ((In.bRace && In.bBeans ? 1.f : 0.f) - BeansK) * Follow(In.bBeans ? 16.f : 6.f, Dt);
+		P.To(HipR, -SteerK * (5.f + 13.f * EdgeK), K);
+		P.To(SpineR, FMath::Clamp(Roll * 0.35f, -9.f, 9.f) + SteerK * (4.f + 7.f * EdgeK), K);
 		P.To(SpineP, -13.f, K);
 		P[Plant] *= 1.f - K;
 		for (int32 s = 0; s < 2; ++s)
 		{
 			const int32 W = s * WingStride, G = s * FootStride;
 			const float Side = s ? 1.f : -1.f, Row = Wave(T * 1.7f + s * 0.5f);
-			P.To(WL_Lift + W, FMath::Lerp(46.f + 30.f * Slow * FMath::Max(0.f, Row), 25.f, Fast) + FMath::Max(0.f, Roll * Side) * 0.9f + Rough * 1.5f, K);
-			P.To(WL_Swing + W, FMath::Lerp(-9.f, -15.f, Fast) + 16.f * Slow * WaveC(T * 1.7f + s * 0.5f), K);
-			P.To(WL_Sweep + W, 0.f, K);
-			P.To(WL_Twist + W, -12.f, K);
+			// the flipper on the inside feels for the ice, the one outside keeps the balance; in the air both are wings, and with beans both lie tight
+			const float Inside = FMath::Max(0.f, SteerK * Side), Outside = FMath::Max(0.f, -SteerK * Side), Flap = Wave(T * 5.3f);
+			float Lift = FMath::Lerp(46.f + 30.f * Slow * FMath::Max(0.f, Row), 25.f, Fast) + FMath::Max(0.f, Roll * Side) * 0.9f, Sweep = 0.f, Swing = FMath::Lerp(-9.f, -15.f, Fast) + 16.f * Slow * WaveC(T * 1.7f + s * 0.5f), Twist = -12.f;
+			Lift = FMath::Lerp(Lift, 7.f, BeansK * (1.f - 0.7f * FMath::Abs(SteerK)));
+			Lift = FMath::Lerp(Lift, 82.f, Inside * (0.60f + 0.40f * EdgeK));
+			Lift = FMath::Lerp(Lift, 74.f, Outside * (0.15f + 0.85f * EdgeK));
+			Sweep += (10.f + 14.f * EdgeK) * Inside - (8.f + 40.f * EdgeK) * Outside;
+			Lift = FMath::Lerp(Lift, 80.f - 18.f * BeansK, FlyK);
+			Sweep = FMath::Lerp(Sweep, Sweep * 0.5f - 10.f + 13.f * Flap, FlyK);
+			Swing = FMath::Lerp(Swing, -6.f, FMath::Max(FlyK, Inside));
+			Twist = FMath::Lerp(Twist, 6.f, FlyK);
+			P.To(WL_Lift + W, Lift + Rough * 1.5f, K);
+			P.To(WL_Swing + W, Swing, K);
+			P.To(WL_Sweep + W, Sweep, K);
+			P.To(WL_Twist + W, Twist, K);
 			P.To(FL_P + G, 72.f + 16.f * Slow * Row, K);
 			P.To(FL_X + G, -5.f + 5.f * Slow * Row - 2.f * Fast, K);
 			P.To(FL_Z + G, -5.f, K);
-			P.To(FL_Yaw + G, Side * 8.f, K);
-			P.To(FL_Toes + G, 8.f, K);
+			P.To(FL_Yaw + G, Side * (8.f + 14.f * FlyK) - SteerK * (6.f + 20.f * EdgeK), K);
+			P.To(FL_Toes + G, 8.f + 16.f * FlyK, K);
 		}
 		P[TailP] = FMath::Lerp(P[TailP], -10.f - 6.f * Fast, K);
 		P.Lids(0.72f, 0.24f + 0.14f * Fast, 0.f, K);

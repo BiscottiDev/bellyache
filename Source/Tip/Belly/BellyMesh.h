@@ -7,7 +7,7 @@ class UProceduralMeshComponent;
 struct FBellyLine;
 
 /** Numbers of M_Race.hlsl */
-enum class EBellyLook : uint8 { Track = 0, Snow = 1, Cliff = 2, Board = 3, Stripes = 4, Checker = 5, Lamp = 6, Boost = 7, Steel = 8, Berg = 9, Metal = 10, Paint = 11, Arrow = 12 };
+enum class EBellyLook : uint8 { Track = 0, Snow = 1, Cliff = 2, Board = 3, Stripes = 4, Checker = 5, Lamp = 6, Boost = 7, Steel = 8, Berg = 9, Metal = 10, Paint = 11, Arrow = 12, Fair = 13 };
 
 /** A place in the picture that holds all the writing (Art/signs), in cells of 512 x 64 pixels */
 struct FBellySign { int32 X = 0, Y = 0, W = 1, H = 1; };
@@ -18,6 +18,8 @@ namespace BellySigns
 	const FBellySign* Find(const FString& Key);
 	int32 Ads();
 	const FBellySign& Ad(int32 i);
+	/** What somebody has painted on a sheet at home */
+	const FBellySign* Banner(int32 i);
 }
 
 struct FBellyGeo
@@ -28,7 +30,7 @@ struct FBellyGeo
 	TArray<FLinearColor> C;
 
 	/** What a kind needs to know, see M_Race.hlsl. The numbers arrive with 11 bits only: small ones, or whole ones */
-	struct FMore { FVector2D A = FVector2D::ZeroVector, B = FVector2D::ZeroVector, D = FVector2D::ZeroVector, E = FVector2D::ZeroVector; float Top = 1.f, Edge = 0.f, Alpha = 1.f; };
+	struct FMore { FVector2D A = FVector2D::ZeroVector, B = FVector2D::ZeroVector, D = FVector2D::ZeroVector, E = FVector2D::ZeroVector; float Top = 1.f, Edge = 0.f, Alpha = 0.f; };
 
 	bool Empty() const { return I.Num() == 0; }
 	/** Everything in metres, the mesh comes out in centimetres */
@@ -52,11 +54,30 @@ struct FBellyGeo
 	void Disc(double R0, double R1, EBellyLook Look);
 	void Berg(double Radius, double High, int32 Seed);
 	void Move(const FQuat& Rot, const FVector& At);
+	void Append(const FBellyGeo& G);
 	void Show(UProceduralMeshComponent* To, int32 Section = 0) const;
 };
 
+/** A lamp on a mast beside the track */
+struct FBellyMast { FVector Foot = FVector::ZeroVector, Head = FVector::ZeroVector, Aim = FVector::ZeroVector; double Way = 0.0, Side = 1.0; };
+
 namespace BellyMesh
 {
+	// ---- BellyShow.cpp: what makes a night a night, and what one sees from far away
+	/** Where lamps can stand, all around the lap */
+	void Masts(const FBellyLevel& L, TArray<FBellyMast>& Out);
+	/** Steel; what shines; and two things made of light: a halo that always faces you, and a cone in the drifting snow */
+	void Mast(const FBellyMast& M, int32 i, FBellyGeo& Steel, FBellyGeo& Lamp, FBellyGeo& Halo, FBellyGeo& Beam);
+	/** Writes down for every corner how much light of the masts arrives there (alpha of the colours) */
+	void Shine(const TArray<FBellyMast>& Masts, FBellyGeo& G);
+	/** It turns about X. Lamps: fairground bulbs. Frame: what does not turn */
+	void Wheel(double Radius, FBellyGeo& Steel, FBellyGeo& Frame);
+	void Cabin(int32 i, FBellyGeo& G);
+	void Castle(FBellyGeo& G, FBellyGeo& Lamp);
+	void House(double Size, bool bChurch, int32 Seed, FBellyGeo& G, FBellyGeo& Lamp);
+	void Balloon(double Size, int32 Seed, FBellyGeo& G);
+	/** Everything else that stands around, by its name: palm, torii, plane, sock, light, snowman, yacht, flags, flats, casino, rib. false: never heard of it */
+	bool Scenery(const FString& Kind, double Size, int32 Seed, FBellyGeo& G, FBellyGeo& Lamp);
 	/** What stands still, in pieces that a camera can leave out */
 	struct FPiece { FBellyGeo G; bool bShadow = false; };
 

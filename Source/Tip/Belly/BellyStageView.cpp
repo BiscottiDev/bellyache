@@ -11,6 +11,8 @@
 #include "Engine/World.h"
 #include "Game/TipSettings.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "Tip.h"
 #include "View/TipAir.h"
@@ -25,7 +27,6 @@ using Tip::Smooth;
 namespace
 {
 	constexpr double Cm = 100.0;
-	enum ELoop : int32 { LoopSlide = 1, LoopSea, LoopWind, LoopRush, LoopStorm, LoopScrape, LoopCrowd, LoopFart, LoopOther = 20 };
 
 	/** What a model needs to swim, see Art/shaders/animal.hlsl */
 	void Swim(UTipModel* M, float Phase, float Power, float Waves, float Inner, float Start, float Length, float Span)
@@ -61,41 +62,17 @@ void ABellyStage::ShowBody(ATipPenguin* B, FQuat& F, const FVector& P, const FVe
 	In.Vel = Nose(Yaw) * (Speed * Cm);
 	In.Yaw = (float)FMath::RadiansToDegrees(Yaw);
 	In.bGround = bGround;
-	In.bSlide = true;
+	In.bSlide = In.bRace = true;
+	In.bBeans = (Flags & 2) != 0;
+	In.Steer = Steer;
+	In.Edge = Smooth((float)FMath::Abs(Slip), 0.12f, 0.55f);
+	if (Speed > 2.0) In.Yaw += 30.f * Steer;                 // the eyes are in the corner long before the belly
 	B->Daylight = 1.f;
 	if (bSnap) B->Teleport(In);
 	else B->Step(In, Dt);
 	// it leans into where it wants to go
 	const double Lean = FMath::Clamp(Steer * 0.20 - Slip * 0.42, -0.62, 0.62);
 	B->SetActorLocationAndRotation(In.At, F * FQuat(FVector::UpVector, Yaw) * FQuat(FVector::ForwardVector, -Lean));
-}
-
-/** Snow that a belly throws up: a little when it goes straight, a wall of it when it goes sideways */
-void ABellyStage::Spray(const FVector& P, const FVector& V, const FVector& N, float Slip, bool bScrape, float& T, float Dt)
-{
-	const float Speed = (float)V.Size(), Side = FMath::Min(1.f, FMath::Abs(Slip) * 3.0f);
-	if (Speed < 6.f || FVector::DistSquared(P * Cm, EyeAt) > FMath::Square(9000.0)) return;
-	T += Dt * (6.f + Speed * (0.30f + Side * 1.5f) + (bScrape ? 40.f : 0.f));
-	int32 n = FMath::Min((int32)T, 5);
-	if (n < 1) return;
-	T = FMath::Min(T - n, 1.f);
-	const FVector Dir = V / Speed, Out = FVector::CrossProduct(N, Dir) * (Slip > 0.f ? 1.0 : -1.0);
-	for (; n > 0; --n)
-	{
-		FTipBit B;
-		B.At = (P - N * 0.34 - Dir * (0.35 + FMath::FRand() * Speed * Dt) + Out * (0.35 * Side) + FMath::VRand() * 0.12) * Cm;
-		B.V = (Dir * (Speed * 0.42) + Out * (Side * Speed * FMath::FRandRange(0.10f, 0.24f)) + N * (0.5 + Side * FMath::FRandRange(0.8f, 3.6f))) * Cm;
-		B.Life = FMath::FRandRange(0.35f, 0.7f) + 0.35f * Side;
-		B.S0 = 9.f + 8.f * Side;
-		B.S1 = 34.f + 60.f * Side;
-		B.A = 0.16f + 0.26f * Side;
-		B.Drag = 2.4f;
-		B.Fall = 5.f * Side;
-		B.Spin = FMath::FRandRange(-1.5f, 1.5f);
-		Fx->Emit(B);
-	}
-	if (Side > 0.35f && FMath::FRand() < 0.35f) Fx->Chips((P - N * 0.34) * Cm, 1, 2.5f + Side * 3.f, 0.035f, 0);
-	if (bScrape) Fx->Sparks((P - N * 0.1) * Cm + V * 0.6, 2, FLinearColor(1.f, 0.72f, 0.35f), 3.5f, 0.05f, 0.35f);
 }
 
 /** The clouds behind somebody who had beans */
@@ -144,39 +121,33 @@ void ABellyStage::ShowMe(float Dt)
 	const double Yaw = bJump ? S.Yaw : Between(Was.Yaw, S.Yaw, K);
 	Mine = P * Cm;
 	NoseYaw = (float)FMath::RadiansToDegrees(Yaw);
-	const bool bSnow = S.bDead && S.Death == EBellyDeath::Snow, bSee = Mode != EBellyMode::Show && (!S.bDead || bSnow || S.Death == EBellyDeath::Squashed || S.Death == EBellyDeath::None);
+	const bool bSnow = S.bDead && S.Death == EBellyDeath::Snow, bWall = S.bDead && S.Death == EBellyDeath::Wall, bSee = Mode != EBellyMode::Show && (!S.bDead || bSnow || bWall || S.Death == EBellyDeath::Squashed || S.Death == EBellyDeath::None);
 	Me->SetActorHiddenInGame(!bSee);
 	Fall = 9.f;
 	if (!bSee) { bFreshBody = true; }
 	else
 	{
-		ShowBody(Me, Frame_, P, bSnow ? FVector::ZeroVector : S.V, S.N, Yaw, (float)S.Slip, S.Steer, (uint8)(S.bGround ? 1 : 0), Dt, bFreshBody);
+		ShowBody(Me, Frame_, P, bSnow ? FVector::ZeroVector : S.V, S.N, Yaw, (float)S.Slip, S.Steer, (uint8)((S.bGround ? 1 : 0) | (S.bFart ? 2 : 0)), Dt, bFreshBody);
 		bFreshBody = false;
 		if (S.bDead) FlatT += Dt;
 		if (S.bDead && S.Death == EBellyDeath::Squashed) Me->SetActorScale3D(FVector(1.0 + 0.5 * FMath::Min(1.f, FlatT * 12.f), 1.0 + 0.5 * FMath::Min(1.f, FlatT * 12.f), 0.16));
+		if (bWall)
+		{
+			// a pancake that thinks for a moment, and then goes down the wall
+			const float Flat = FMath::Min(1.f, FlatT * 14.f), Wob = FMath::Exp(-FlatT * 6.f) * FMath::Sin(FlatT * 38.f), Late = FMath::Max(0.f, FlatT - 0.45f);
+			const FQuat R = FQuat(FVector::UpVector, Yaw) * FQuat(FVector::ForwardVector, 0.05 * FMath::Sin(FlatT * 9.f)) * FQuat(FVector::RightVector, -1.15 * Flat);
+			Me->SetActorScale3D(FVector(1.0 + 0.45 * Flat + 0.12 * Wob, 1.0 + 0.45 * Flat - 0.12 * Wob, FMath::Lerp(1.f, 0.24f, Flat)));
+			Me->SetActorLocationAndRotation((P - FVector(0, 0, 0.9 * Late * Late)) * Cm, R);
+		}
 		if (bSnow)
 		{
 			// head first, and the feet have an opinion about it
 			const FQuat R = FQuat(FVector::UpVector, Yaw + 0.10 * FMath::Sin(FlatT * 21.f)) * FQuat(FVector::RightVector, 1.75 * FMath::Min(1.f, FlatT * 7.f) + 0.12 * FMath::Sin(FlatT * 17.f));
 			Me->SetActorLocationAndRotation((P + FVector(0, 0, 0.15)) * Cm - R.RotateVector(FVector(0, 0, FBellyState::Radius * Cm)), R);
 		}
-		if (S.bGround && !S.bDead) Spray(P, S.V, S.N, (float)S.Slip, S.bScrape, DustT, Dt);
+		if ((S.bGround || S.bSnow) && !S.bDead) Spray(P, S.V, S.N, (float)S.Slip, (uint8)((S.bScrape ? 1 : 0) | (S.bSnow ? 2 : 0) | 4), DustT, Dt);
 		if (S.bFart) Smell(P, S.V, Yaw, SmellT, Dt, 1.f);
-		// a row of good landings leaves a light behind
-		if (S.Chain >= 3 && !S.bDead && Dt > 0.f)
-		{
-			const float C = FMath::Min(1.f, (S.Chain - 2) / 10.f);
-			FTipBit B;
-			B.Kind = ETipBit::Glow;
-			B.At = Mine - S.V.GetSafeNormal() * 40.0 + FMath::VRand() * (14.0 + 16.0 * C) - S.N * 18.0;
-			B.V = S.V * (0.25 * Cm);
-			B.Life = 0.28f + 0.35f * C;
-			B.S0 = 5.f + 7.f * C;
-			B.S1 = 0.f;
-			B.Pull = 0.03f;
-			B.C = (S.Chain < 10 ? FMath::Lerp(FLinearColor(0.35f, 0.8f, 1.f), FLinearColor(1.f, 0.66f, 0.12f), C) : S.Chain < 18 ? FLinearColor(1.f, 0.38f, 0.06f) : FLinearColor(0.85f, 0.25f, 1.f)) * (2.f + 3.f * C);
-			Fx->Emit(B);
-		}
+		if (S.bDrift && S.bGround && !S.bDead) Drifting(P, S.V, S.N, (float)S.Slip, S.DriftT, SparkT, Dt);
 	}
 	// ---- two rings on the ice: the big one shrinks, and when it has the size of the small one, it is time
 	const bool bFly = bSee && !S.bDead && !S.bGround && S.Air > 0.07f && Mode != EBellyMode::Ready, bNow = bSee && !S.bDead && S.bGround && S.bFresh && S.Ground <= BellySim::WindowLate && S.Run > 0.3;
@@ -193,27 +164,7 @@ void ABellyStage::ShowMe(float Dt)
 			V.Z -= BellySim::Gravity * Dt1;
 		}
 	}
-	const bool bRings = (bFly && Fall < 2.4f) || bNow;
-	Aim->SetVisibility(bRings);
-	Mark->SetVisibility(bRings);
-	if (bRings)
-	{
-		FVector Hit = P - S.N * FBellyState::Radius, N = S.N;
-		if (bFly && !(BellySim::Below(*L, P, 9.0, Hit, N) && N.Z > 0.6)) { Hit = P - FVector(0, 0, 1.0); N = FVector::UpVector; }
-		const FQuat Lie = FQuat::FindBetweenNormals(FVector::UpVector, N);
-		const bool bTime = bNow || Fall <= BellySim::WindowEarly;
-		const float Near = bNow ? 1.f : Smooth(Fall, 0.9f, 0.1f);
-		Aim->SetWorldLocationAndRotation((Hit + N * 0.08) * Cm, Lie);
-		Aim->SetWorldScale3D(FVector(bNow ? 0.68 + S.Ground * 5.0 : FMath::Min(3.6, 0.68 + Fall * 3.4)));
-		Mark->SetWorldLocationAndRotation((Hit + N * 0.07) * Cm, Lie);
-		const FLinearColor Gold(1.f, 0.62f, 0.06f), Cool(0.35f, 0.78f, 1.f);
-		FLinearColor C = bTime ? Gold * 2.2f : Cool;
-		C.A = bNow ? 1.f - S.Ground / BellySim::WindowLate : 0.35f + 0.65f * Near;
-		AimMat->SetVectorParameterValue("Tint", C);
-		FLinearColor D = bTime ? Gold * 2.2f : FLinearColor(1, 1, 1);
-		D.A = bNow ? C.A : 0.25f + 0.5f * Near;
-		MarkMat->SetVectorParameterValue("Tint", D);
-	}
+	ShowRings(P, bFly, bNow);
 }
 
 void ABellyStage::ShowOthers(float Dt)
@@ -234,7 +185,7 @@ void ABellyStage::ShowOthers(float Dt)
 			R.Slip = (float)R.S.Slip;
 			R.Steer = R.S.Steer;
 			R.Way = R.S.Way;
-			R.Flags = (uint8)((R.S.bGround ? 1 : 0) | (R.S.bFart ? 2 : 0) | (R.S.bDead ? 4 : 0));
+			R.Flags = (uint8)((R.S.bGround ? 1 : 0) | (R.S.bFart ? 2 : 0) | (R.S.bDead ? 4 : 0) | (R.S.bDrift ? 32 : 0));
 			bShow = !R.S.bDead;
 		}
 		else if (R.bGhost)
@@ -244,6 +195,7 @@ void ABellyStage::ShowOthers(float Dt)
 			R.P = FVector(Q.P);
 			R.V = FVector(Q.V);
 			R.N = FVector(Q.N);
+			if (Dt > 1e-4f && !bJump) R.Steer += (FMath::Clamp((float)(FMath::FindDeltaAngleRadians(R.Yaw, (double)Q.Yaw) / Dt) / 1.3f, -1.f, 1.f) - R.Steer) * Follow(7.f, Dt);
 			R.Yaw = Q.Yaw;
 			R.Way = Q.Way;
 			R.Flags = Q.Flags;
@@ -254,13 +206,24 @@ void ABellyStage::ShowOthers(float Dt)
 		else bShow = (R.Flags & 16) && !(R.Flags & 4) && R.Silence < 4.f;
 		const double Far = FVector::Dist(R.P * Cm, EyeAt) / Cm;
 		bShow = bShow && Far < 520.0;
+		// somebody between the lens and you is not drawn: you have to see where you go
+		if (bShow && Mode != EBellyMode::Show && Far < 4.2)
+		{
+			const FVector Eye = EyeAt / Cm, Me1 = Mine / Cm, D = (Me1 - Eye).GetSafeNormal(), To = R.P + FVector(0, 0, 0.3) - Eye;
+			const double Along = FVector::DotProduct(To, D), Beside = (To - D * Along).Size();
+			if (Far < 1.5 || (Along > -0.5 && Along < FVector::Dist(Me1, Eye) - 1.1 && Beside < 1.05)) bShow = false;
+		}
 		if (bShow != R.bShown) { R.bShown = bShow; R.Body->SetActorHiddenInGame(!bShow); bJump = true; }
 		if (!bShow) continue;
 		ShowBody(R.Body, R.Frame, R.P, R.V, R.N, R.Yaw, R.Slip, R.Steer, R.Flags, Dt, bJump || Far > 170.0);
 		R.bFresh = false;
 		if (R.bGhost) continue;
-		if (R.Flags & 1) Spray(R.P, R.V, R.N, R.Slip, false, R.DustT, Dt);
+		// a friend only tells where the beak points: the rest follows
+		if (!R.bDrives && R.V.SizeSquared() > 36.0) R.Slip = (float)FMath::FindDeltaAngleRadians(R.Yaw, YawOf(R.V));
+		if (R.Flags & 1) Spray(R.P, R.V, R.N, R.Slip, (uint8)(R.bDrives ? (R.S.bScrape ? 1 : 0) | (R.S.bSnow ? 2 : 0) : 0), R.DustT, Dt);
 		if (R.Flags & 2) Smell(R.P, R.V, R.Yaw, R.SmellT, Dt, 0.8f);
+		R.EdgeT = (R.Flags & 32) ? R.EdgeT + Dt : 0.f;
+		if ((R.Flags & 33) == 33) Drifting(R.P, R.V, R.N, R.Slip, R.EdgeT, R.SparkT, Dt, 0.7f);
 		// one hears them coming
 		if (Far < 45.0 && Loud < 4 && Mode != EBellyMode::Show && Page != EBellyPage::Pause)
 		{
@@ -345,12 +308,20 @@ void ABellyStage::ShowParts(float Dt)
 		G.Green += ((bGot ? 1.f : 0.f) - G.Green) * Follow(7.f, Dt);
 		float Y = G.Green, W = 0.f;
 		if (i == 0) { const bool bOff = Mode == EBellyMode::Run && S.Way < 220.0; Y = bOff ? 1.f : 0.f; W = Mode == EBellyMode::Ready ? (float)Lamps() : bOff ? 9.f : 0.f; }
+		// who jumps right through the beam should not see it from inside
+		{
+			const FVector To = Eye - G.At;
+			const bool bIn = FMath::Abs(FVector::DotProduct(To, G.F)) < 5.5 && FMath::Abs(To.Z) < 3.4;
+			if (G.Mesh->IsVisible() == bIn) G.Mesh->SetVisibility(!bIn);
+		}
 		G.Mat->SetVectorParameterValue("Accent", FLinearColor(0.10f, 1.f, 0.35f));
 		G.Mat->SetVectorParameterValue("Live", FLinearColor(1.f, Y, Bright + 0.4f * Y, W));
 		G.Mat->SetVectorParameterValue("Race", FLinearColor(0.f, 0.f, Night, 0.f));
 	}
 	Ice->SetVectorParameterValue("Live", FLinearColor(1.f, 0.f, Bright, 0.f));
-	Ice->SetVectorParameterValue("Race", FLinearColor((float)S.Speed(), !bShow && UBellySave::Get()->bLine ? 1.f : 0.f, Night, 0.f));
+	Ice->SetVectorParameterValue("Race", FLinearColor((float)S.Speed(), !bShow && UBellySave::Get()->bLine ? 1.f : 0.f, Night, Sky->North));
+	ShowNight(Dt);
+	ShowTrails(Dt);
 	// ---- the louder it gets, the higher they jump
 	for (FTribune& T : Tribunes)
 	{
@@ -513,6 +484,7 @@ void ABellyStage::Camera(float Dt)
 	else CamYaw = FRotator::NormalizeAxis(CamYaw + Dt * 14.f);
 	// ---- a look around, as long as somebody wants it
 	LookIdle = Keys.Look.IsNearlyZero(0.01) ? LookIdle + Dt : 0.f;
+	if (TestLook != FVector2D::ZeroVector) { LookYaw = (float)TestLook.X; LookPitch = (float)TestLook.Y; LookIdle = 0.f; }
 	LookYaw = FMath::Clamp(LookYaw + (float)Keys.Look.X, -170.f, 170.f);
 	LookPitch = FMath::Clamp(LookPitch + (float)Keys.Look.Y, -45.f, 35.f);
 	if (Mode == EBellyMode::Done) { LookYaw = FMath::Min(LookYaw + Dt * 30.f, 200.f); LookPitch += (3.f - LookPitch) * Follow(2.f, Dt); }
@@ -531,9 +503,9 @@ void ABellyStage::Camera(float Dt)
 	CamBack += ((3.75f + FMath::Min(Speed, 80.f) * 0.010f + (S.bFart ? 0.75f : 0.f)) - CamBack) * Follow(S.bFart ? 5.f : 2.5f, Dt);
 	const FRotator R(FMath::Clamp(CamPitch + LookPitch, -70.f, 40.f), CamYaw + LookYaw + (Keys.bBehind ? 180.f : 0.f), 0);
 	FVector Eye = Focus - R.Vector() * CamBack;
+	// never inside the ice, and never on the wrong side of a barrier
 	if (!S.bDead)
 	{
-		// never inside the ice, and never on the wrong side of a barrier
 		FBellySpot Road;
 		BellySim::Find(*L, Eye, nullptr, &Road);
 		if (Road && Road.H > -3.0 && Road.H < 8.0)
@@ -541,6 +513,10 @@ void ABellyStage::Camera(float Dt)
 			const double Over = FMath::Abs(Road.U) - (Road.Half - 0.35);
 			if (Over > 0.0 && Over < 6.0 && (Road.U > 0.0 ? Road.RailR : Road.RailL) > 0.02f) Eye -= Road.R * (Road.U > 0.0 ? Over : -Over);
 		}
+	}
+	// feet that wave out of a drift are looked at from above
+	else if (S.Death == EBellyDeath::Snow) Eye.Z = FMath::Max(Eye.Z, P.Z + 1.7);
+	{
 		FVector Hit = FVector::ZeroVector, N = FVector::UpVector;
 		if (BellySim::Below(*L, Eye + FVector(0, 0, 2.5), 3.4, Hit, N)) Eye.Z = FMath::Max(Eye.Z, Hit.Z + 0.55);
 	}
@@ -585,7 +561,10 @@ void ABellyStage::Around(float Dt)
 	const float Speed = bShow ? 0.f : (float)S.V.Size();
 	FTipSkyIn In;
 	const double Far = bShow ? (Others.Num() ? Others[0].Way : 0.0) : S.Best;
-	In.Time = FMath::Fmod(L->Hour + FMath::Fmod(SeaClock, 600.0) * 0.05 + L->Hours * FMath::Clamp(Far / L->Length(), 0.0, 1.0), 900.0);
+	// where the clock runs with the race, it runs smoothly: also when somebody starts again farther back
+	const double Hour = TestHour >= 0.0 ? TestHour : L->HourAt(FMath::Clamp(Far / L->Length(), 0.0, 1.0)) + (L->Day.Num() ? 0.0 : FMath::Fmod(SeaClock, 600.0) * 0.05);
+	HourNow = HourNow < 0.0 || FMath::Abs(Hour - HourNow) > 60.0 ? Hour : HourNow + (Hour - HourNow) * Follow(2.5f, Dt);
+	In.Time = FMath::Fmod(HourNow, 900.0);
 	In.Mood = L->Mood;
 	In.Storm = L->Storm;
 	In.Aurora = L->Aurora;
@@ -606,7 +585,8 @@ void ABellyStage::Around(float Dt)
 	Q.Clock = SeaClock;
 	Q.bUnder = In.Depth > 0.f;
 	Q.Sky = Sky;
-	if (Rush > 0.01f && Speed > 3.f)
+	static const bool bStill = FParse::Param(FCommandLine::Get(), TEXT("norush"));          // for tests: without anything that rushes past
+	if (Rush > 0.01f && Speed > 3.f && !bStill)
 	{
 		const float Calm = UTipSettings::Get()->bCalm ? 0.35f : 1.f;
 		Q.Rush = FMath::Clamp(Rush, 0.f, 1.3f);
@@ -620,23 +600,7 @@ void ABellyStage::Around(float Dt)
 	// the ship of the other game is far, far away
 	Sea->Step(Dt, SeaClock, 1.0, EyeAt, 1.0e5, 0.0, nullptr, nullptr);
 
-	// ---- what can be heard
-	const bool bIn = !bShow && !bQuiet && !S.bDead;
-	const auto Slowly = [&](float& X, float To, float Rate) { X += (To - X) * Follow(Rate, Dt); };
-	Slowly(SlideHear, bIn && S.bGround ? FMath::Clamp(Speed / 30.f, 0.f, 1.f) : 0.f, 16.f);
-	Slowly(ScrapeHear, bIn && (S.bScrape || S.bDrift || FMath::Abs(S.Slip) > 0.22) && S.bGround ? FMath::Clamp(Speed / 26.f, 0.f, 1.f) * (S.bScrape ? 1.f : FMath::Clamp((float)FMath::Abs(S.Slip) * 2.4f, 0.f, 0.9f)) : 0.f, 14.f);
-	Slowly(RushHear, bIn ? Smooth(Speed, 10.f, 75.f) : 0.f, 5.f);
-	if (SlideHear > 0.02f) Sound->Loop(LoopSlide, "slide_loop", SlideHear * 0.9f, 0.72f + FMath::Min(Speed, 90.f) * 0.0105f);
-	if (ScrapeHear > 0.02f) Sound->Loop(LoopScrape, "scrape_loop", ScrapeHear, 0.85f + Speed * 0.004f);
-	if (RushHear > 0.02f) Sound->Loop(LoopRush, "amb_wind", RushHear * 1.2f, 0.95f + Speed * 0.009f);
-	if (bIn && S.bFart) Sound->Loop(LoopFart, "fart_loop", 1.f, 0.9f + S.FartT * 0.10f + 0.05f * FMath::Sin(S.FartT * 13.f), nullptr, 0.05f, 0.08f);
-	Sound->Loop(LoopSea, "amb_sea", bShow ? 0.5f : 0.25f);
-	if (L->Storm > 0.2f) Sound->Loop(LoopStorm, "amb_storm", L->Storm * 0.6f);
-	const FTribune* Loud = nullptr;
-	for (const FTribune& T : Tribunes) if (!Loud || FVector::DistSquared(T.At * Cm, EyeAt) < FVector::DistSquared(Loud->At * Cm, EyeAt)) Loud = &T;
-	if (Loud && !bQuiet && FVector::Dist(Loud->At * Cm, EyeAt) < 22000.0) { const FVector At = Loud->At * Cm; Sound->Loop(LoopCrowd, "crowd_loop", 0.35f + 0.65f * Loud->Cheer, 1.f, &At, 0.6f, 0.8f); }
-	Sound->Veil = 1.f - Cover;
-	Sound->Step(EyeAt, Q.bUnder, Dt);
+	Listen(Dt, Q.bUnder);
 }
 
 void ABellyStage::CalcCamera(float Dt, FMinimalViewInfo& Out)

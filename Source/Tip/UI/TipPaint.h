@@ -187,7 +187,9 @@ public:
 	float Rich(const FString& S, float X, float Y, ETipFont F, float Px, const FLinearColor& C, int32 Align = 0, bool bDraw = true);
 	/** Digits that roll like a counter. S may hold anything, only the digits turn */
 	float Roll(uint32 Id, const FString& S, float X, float Y, ETipFont F, float Px, const FLinearColor& C, int32 Align = 0, float Outline = 0.f);
-	/** A key or a button of the gamepad. Returns the width */
+	/** The gamepad has shapes on its buttons, not letters */
+	static inline bool bShapes = false;
+	/** A key or a button of the gamepad: padA padB padX padY padLT padRT padLB padRB padLS padRS padMenu padView. Returns the width */
 	float Key(const FString& Name, float Cx, float Cy, float Px = 16.f, bool bMeasure = false);
 	float KeyWidth(const FString& Name, float Px) { return Key(Name, 0.f, 0.f, Px, true); }
 

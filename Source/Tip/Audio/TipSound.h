@@ -6,8 +6,12 @@
 #include "GameFramework/Actor.h"
 #include "TipSound.generated.h"
 
+class FTipTape;
 class UAudioComponent;
+class USoundSubmix;
 class USubmixEffectDynamicsProcessorPreset;
+class USubmixEffectReverbPreset;
+class UTipMusic;
 
 UCLASS()
 class TIP_API ATipSound : public AActor
@@ -30,12 +34,20 @@ public:
 	void Swell(FName Name, float Delay = 0.f);
 	void StopSwell(float Fade = 2.f);
 	bool Swelling() const { return SwellLeft > 0.f; }
+	/** Every frame: what plays, see TipMusic. Level 0..1 comes on top of what the settings say */
+	void Music(FName Piece, FName First = NAME_None, float Level = 1.f, float Dull = 0.f, float Thin = 0.f, float Fade = 0.8f);
+	UTipMusic* Tunes() const { return Tune; }
+	/** Tests: what would come out of the loudspeakers goes into a file, while they stay silent */
+	void Tape(const FString& File);
+	static bool Taping();
 	/** Stops everything that hangs on places in a world that is gone */
 	void Hush();
 	void Step(const FVector& Ear, bool bUnder, float Dt);
 
 	/** 0..1, for the loading cover and the end of a day */
 	float Veil = 1.f;
+	/** 0..1: how much of a hall there is around */
+	float Hall = 0.f;
 
 private:
 	struct FSpec { FName Bus; float Volume = 1.f, Vary = 0.f, Range = 0.f; bool bLoop = false; TArray<FString> Files; int32 Last = -1; double At = -100.0; };
@@ -49,6 +61,7 @@ private:
 	void Start(FSpec& S, const FVector* At, float Volume, float Pitch, int32 File);
 	float Bus(FName Name) const;
 	void Muffle(UAudioComponent* C, FName InBus, bool bPlaced) const;
+	void Echoes(UAudioComponent* C, FName InBus) const;
 
 	TMap<FName, FSpec> Specs;
 	TArray<FVoice> Voices;
@@ -58,6 +71,11 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> Keep;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> SwellC;
 	UPROPERTY(Transient) TObjectPtr<USubmixEffectDynamicsProcessorPreset> Limit;
+	UPROPERTY(Transient) TObjectPtr<UTipMusic> Tune;
+	UPROPERTY(Transient) TObjectPtr<USoundSubmix> Echo;
+	UPROPERTY(Transient) TObjectPtr<USubmixEffectReverbPreset> Room;
+	TSharedPtr<FTipTape, ESPMode::ThreadSafe> Recorder;
+	float HallNow = 0.f;
 	FVector EarAt = FVector::ZeroVector;
 	bool bUnderNow = false;
 	float SwellLeft = 0.f, SwellBase = 0.f, SwellIn = 0.f, SwellK = 0.f, Duck = 0.f;

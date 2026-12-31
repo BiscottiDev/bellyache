@@ -206,11 +206,25 @@ swell_voyage swell 0.269 0 0 0 swell_voyage
 swell_credits swell 0.324 0 0 0 swell_credits
 layer swell 0.207 0 0 0 layer_1 layer_2 layer_3 layer_4 layer_5
 ; the race, made by Art/race/sounds.ps1
-fart_start world 0.42 0.05 55 0 fart_start_1 fart_start_2 fart_start_3 fart_start_4
-fart_loop world 0.30 0 55 1 fart_loop
-fart_end world 0.36 0.06 45 0 fart_end_1 fart_end_2 fart_end_3
-push world 0.34 0.04 40 0 push_1 push_2 push_3
-scrape_loop world 0.24 0 40 1 scrape_loop
-crowd_loop world 0.40 0 190 1 crowd_loop
-beep ui 0.30 0 0 0 beep
-go ui 0.42 0 0 0 go
+fart_start world 0.325 0.05 55 0 fart_start_1 fart_start_2 fart_start_3 fart_start_4
+fart_loop world 0.306 0 55 1 fart_loop
+fart_end world 0.325 0.06 45 0 fart_end_1 fart_end_2 fart_end_3
+push world 0.362 0.04 40 0 push_1 push_2 push_3
+swish world 0.447 0.04 40 0 swish_1 swish_2 swish_3
+pass world 0.686 0.08 45 0 pass_1 pass_2 pass_3 pass_4 pass_5
+glide_loop world 0.147 0 40 1 glide_loop
+rush_loop world 0.206 0 40 1 rush_loop
+carve_loop world 0.156 0 40 1 carve_loop
+scrape_loop world 0.163 0 40 1 scrape_loop
+snow_loop world 0.191 0 40 1 snow_loop
+crowd_loop world 0.269 0 190 1 crowd_loop
+cheer world 0.263 0.03 200 0 cheer_1 cheer_2
+rocket world 0.380 0.06 320 0 rocket_1 rocket_2
+firework world 0.956 0.06 900 0 firework_1 firework_2 firework_3 firework_4
+popper world 0.782 0.08 120 0 popper_1 popper_2 popper_3
+beep ui 0.260 0 0 0 beep
+go ui 0.399 0 0 0 go
+squawk voice 0.42 0.05 70 0 squawk_1 squawk_2 squawk_3 squawk_4 squawk_5 squawk_6 squawk_7 squawk_8
+land_hard world 0.75 0.06 35 0 land_hard_1 land_hard_2 land_hard_3 land_hard_4
+land_soft world 0.42 0.07 20 0 land_soft_1 land_soft_2 land_soft_3 land_soft_4 land_soft_5
+jump world 0.24 0.07 16 0 jump_1 jump_2 jump_3 jump_4 jump_5

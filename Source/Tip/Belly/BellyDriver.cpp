@@ -85,7 +85,7 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 			Dips[i] = Dip;
 			// the same sums as in BellySim::Tick: what the bank gives, what the load gives
 			const FVector Rh = FVector(O[i]->R.X, O[i]->R.Y, 0.0).GetSafeNormal();
-			const double Sign = K < 0.0 ? -1.0 : 1.0, Ab = FMath::Abs(K), M = Mu * Grip;
+			const double Sign = K < 0.0 ? -1.0 : 1.0, Ab = FMath::Abs(K), M = Racing / Gravity * Grip;
 			const double Need = Ab * FVector::DotProduct(O[i]->R, Rh) - M * (Ab * Sign * FVector::DotProduct(O[i]->U, Rh) + FMath::Max(Dip, -FMath::Min(0.01, Ab * 0.7)));
 			const double Have = Gravity * (M * O[i]->U.Z - Sign * O[i]->R.Z);
 			V[i] = Need < 1e-5 ? SpeedMost : FMath::Min(SpeedMost, FMath::Sqrt(FMath::Max(9.0, Have / Need)));
@@ -121,7 +121,7 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 			if (O[Id(i)]->bGap && !O[Id(i - 1)]->bGap && (bLoop || i > 2)) V[Id(i)] = FMath::Min(V[Id(i)], OffRamp(Id(i)));
 			const int32 a = Id(i), b = Id(i + 1);
 			// who is busy turning can only brake a little: more than that, and the tail comes round
-			const double Next = V[b], Busy = FMath::Clamp((Next * Next * FMath::Abs((double)A[a].Curve) / (Mu * Gravity) - 0.22) / 0.30, 0.0, 1.0);
+			const double Next = V[b], Busy = FMath::Clamp((Next * Next * FMath::Abs((double)A[a].Curve) / Racing - 0.30) / 0.40, 0.0, 1.0);
 			// and who is thrown up by a crest can hardly brake at all, nor can anybody in the air
 			const double Firm = O[a]->bGap ? 0.0 : FMath::Clamp(1.0 + Next * Next * Dips[a] / Gravity, 0.15, 1.3);
 			const double Pull = (BrakePull * FMath::Lerp(0.80, 0.26, Busy) + Rub * Gravity) * Firm + Drag(Next) + Gravity * (O[a]->bGap ? 0.0 : Slope[a]);
@@ -141,6 +141,7 @@ void FBellyDriver::Begin(const FBellyLevel& L, int32 Seed, bool bAgain)
 	bOver = false;
 	AskedWay = -1e9;
 	Miss = Hold = Shift = 0.f;
+	bEdge = false;
 	Rest = 0.f;
 	// on the grid everybody waits for the light, and nobody has the same nerves
 	bMissSet = !bAgain;
@@ -192,6 +193,7 @@ FBellyLine::FAt FBellyDriver::Look(const FBellyLevel& L, const FBellyLine& Line,
 }
 bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBellyState& S, double Extra, bool bHop, double* Took) const
 {
+	if (Skill.bWild) return true;
 	const FVector Nose = S.Nose(), N = S.bGround ? S.N : FVector::UpVector;
 	FVector P = S.P, V = S.V;
 	if (!S.bGround)
@@ -204,8 +206,16 @@ bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBel
 	V += Nose * Extra;
 	if (bHop) V += N * HopUp;
 	constexpr double Dt = 0.03;
+	const FPlace Then0 = Go(L, Here, 0.0);
 	for (double T = 0.0; T < 2.6; T += Dt)
 	{
+		{
+			// it will steer on the way
+			const double Sp = FMath::Max(V.Size2D(), 5.0);
+			const FVector To = Look(L, Line, Go(L, Here, Sp * (T + 0.36))).P - P;
+			const double Turn = FMath::Clamp(FMath::FindDeltaAngleRadians(FMath::Atan2(V.Y, V.X), FMath::Atan2(To.Y, To.X)), -1.0, 1.0) * (T < 0.10 ? 0.4 : 1.0), Can = FMath::Min(Wing * 0.72, Racing) / Sp * Dt, Now = FMath::Clamp(Turn, -Can, Can), C = FMath::Cos(Now), Si = FMath::Sin(Now);
+			V = FVector(V.X * C - V.Y * Si, V.X * Si + V.Y * C, V.Z);
+		}
 		P += V * Dt;
 		V.Z -= Gravity * Dt;
 		if (T < 0.12) continue;
@@ -217,13 +227,14 @@ bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBel
 			if (FMath::Abs(F.U) > F.Half - 0.9) return false;
 			const double Sp = V.Size2D();
 			const FPlace At = Go(L, Here, Sp * T);
-			// after it there has to be room to slow down, and it has to go about the right way
+			// nobody wants to come down right in front of a hole on a narrow way
+			if (bHop && (At.Ribbon > 0 || Then0.Ribbon > 0)) for (double D = -8.0; D < 36.0; D += 4.0) if (Point(L, Go(L, At, D)).bGap) return false;			// after it there has to be room to slow down, and it has to go about the right way
 			const FBellyLine::FAt Then = Look(L, Line, Go(L, Here, Sp * (T + 0.10)));
 			if (Sp > Then.Speed * Skill.Pace * Mood + 0.8) return false;
 			const FBellyLine::FAt Ahead = Look(L, Line, Go(L, At, FMath::Max(8.0, Sp * 0.45)));
 			const FVector To = Ahead.P - P;
-			const double A = FMath::FindDeltaAngleRadians(FMath::Atan2(V.Y, V.X), FMath::Atan2(To.Y, To.X)), Can = Mu * Gravity / FMath::Max(Sp, 5.0);
-			return FMath::Abs(A) < FMath::Clamp(Can * 0.60, 0.06, 0.5);
+			const double A = FMath::FindDeltaAngleRadians(FMath::Atan2(V.Y, V.X), FMath::Atan2(To.Y, To.X)), Can = Racing / FMath::Max(Sp, 5.0);
+			return FMath::Abs(A) < FMath::Clamp(Can * 0.40, 0.06, 0.40);
 		}
 		if (P.Z < S.P.Z - 60.0) break;
 	}
@@ -234,9 +245,19 @@ void FBellyFingers::Press(FBellyInput& In)
 {
 	const float Want = Hands[At % Late];
 	Hands[At % Late] = In.Steer;
-	In.Steer = FMath::Abs(Want) > 0.30f ? FMath::Sign(Want) : 0.f;
-	In.Brake = In.Brake > 0.6f || (In.Brake > 0.15f && At / 9 % 3 == 0) ? 1.f : 0.f;
-	In.Paddle = In.Paddle > 0.5f ? 1.f : 0.f;
+	if (Kind == EBellyHands::Stick)
+	{
+		// 0.14 s from one side to the other
+		Thumb += FMath::Clamp(Want - Thumb, -0.12f, 0.12f);
+		In.Steer = Thumb;
+	}
+	else
+	{
+		const float Beat = (At % 14) / 14.f;
+		In.Steer = FMath::Abs(Want) > (Kind == EBellyHands::Taps ? 0.10f + 0.75f * Beat : 0.30f) ? FMath::Sign(Want) : 0.f;
+		In.Brake = In.Brake > 0.6f || (In.Brake > 0.15f && At / 9 % 3 == 0) ? 1.f : 0.f;
+		In.Paddle = In.Paddle > 0.5f ? 1.f : 0.f;
+	}
 	++At;
 }
 
@@ -342,34 +363,36 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 	};
 
 	const double PathAt = V > 2.0 ? FMath::Atan2(S.V.Y, S.V.X) : S.Yaw;
+	// ---- how fast
+	double Goal1 = 1e9;
+	for (const double T : { 0.05, 0.12, 0.2 }) Goal1 = FMath::Min(Goal1, (double)Look(L, Line, Go(L, Here, V * T)).Speed);
+	Goal1 = Skill.bWild ? 1e9 : Goal1 * Skill.Pace * Mood;
 	if (S.bGround)
 	{
-		// ---- steering: the ice gives so much, and it gives it only to those whose beak points into the corner a little
+		// ---- steering
 		const double Far = FMath::Clamp(3.5 + V * 0.36, 6.0, 34.0);
 		const FVector To = Aim(Go(L, Here, Far)).P - S.P;
 		const double A = FMath::FindDeltaAngleRadians(PathAt, FMath::Atan2(To.Y, To.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(To.Size2D(), 3.0);
-		const double Grip = Mu * FMath::Max(S.Load, 3.0), Most = FMath::Min(2.7, 1.36 * Grip / FMath::Max(V, 4.0));
-		const double Lean = -SlipFull * FMath::Clamp(Rate * V / Grip, -1.25, 1.25);
-		const double Turn = Rate + 7.0 * FMath::FindDeltaAngleRadians(S.Yaw, PathAt - Lean);
-		In.Steer = (float)FMath::Clamp((Turn - FMath::Lerp(3.4, 1.3, (double)FMath::Abs(S.Steer)) * S.Slip) / FMath::Max(Most, 0.1), -1.0, 1.0);
+		In.Steer = (float)KeyFor(S, PathAt, Rate);
 
-		// ---- how fast
-		double Goal1 = 1e9;
-		for (const double T : { 0.05, 0.12, 0.2 }) Goal1 = FMath::Min(Goal1, (double)Look(L, Line, Go(L, Here, V * T)).Speed);
-		Goal1 *= Skill.Pace * Mood;
 		if (V > Goal1 + 0.3) In.Brake = (float)FMath::Clamp((V - Goal1) * 0.5, 0.0, 1.0);
 		else In.Paddle = 1.f;
 		if (FMath::Abs(S.Steer) > 0.33f) In.Brake = FMath::Min(In.Brake, 0.29f);       // no drifting by mistake
+		// ---- too fast for this one: on the edge, until the beak points out of it
+		const double Ask = FMath::Abs(Rate) * V / FMath::Max(BellySim::Hold(S, V).Grip, 10.0);
+		bEdge = Skill.Edge > 0.f && V > 13.0 && (bEdge ? Ask > 0.62 || (Skill.Edge > 1.f && EdgeT < 2.4f) : Ask > FMath::Lerp(1.9, 1.10, (double)Skill.Edge));
+		EdgeT = bEdge ? EdgeT + Dt : 0.f;
+		if (bEdge) { In.Brake = 1.f; In.Paddle = 0.f; In.Steer = Rate > 0.0 ? 1.f : -1.f; }
 	}
 	else
 	{
-		// ---- in the air: turn to where it goes on from where it will come down
-		FBellySpot F, R;
-		Find(L, S.P, &F, &R);
-		const double H = F ? F.H - FBellyState::Radius : R ? FMath::Max(0.3, R.H) : 1.0, T = (S.V.Z + FMath::Sqrt(FMath::Max(0.0, S.V.Z * S.V.Z + 2.0 * Gravity * H))) / Gravity;
-		const FVector Down = S.P + FVector(S.V.X, S.V.Y, 0.0) * T, To = Aim(Go(L, Here, V * T + FMath::Clamp(3.0 + V * 0.45, 6.0, 34.0))).P - Down;
-		const double Turn = 6.0 * FMath::FindDeltaAngleRadians(S.Yaw, FMath::Atan2(To.Y, To.X));
-		In.Steer = (float)FMath::Clamp((Turn - 0.8 * S.Slip) / FMath::Lerp(2.4, 1.5, FMath::Min(1.0, V / 50.0)), -1.0, 1.0);
+		// ---- in the air it follows the beak as well, a little less willingly
+		const double Far = FMath::Clamp(4.0 + V * 0.42, 7.0, 40.0);
+		const FVector To = Aim(Go(L, Here, Far)).P - S.P;
+		const double A = FMath::FindDeltaAngleRadians(PathAt, FMath::Atan2(To.Y, To.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(To.Size2D(), 3.0);
+		In.Steer = (float)KeyFor(S, PathAt, Rate);
+		// down, where the brakes are
+		if (V > Goal1 + 3.0 && !Point(L, Go(L, Here, V * 0.25)).bGap && !Point(L, Go(L, Here, V * 0.1)).bGap) In.Brake = 1.f;
 	}
 
 	// ---- jumping
@@ -386,6 +409,7 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 		bWasGround = S.bGround;
 	}
 	if (Hold > 0.f) { Hold -= Dt; In.bJump = Hold > 0.f; }
+	else if (bEdge && S.bGround) {}
 	else if (S.Run < 0.3 && S.bFresh && bMissSet && S.bGround)
 	{
 		if (S.Ground >= Miss) { bMissSet = false; if (Skill.Hops > 0.f && Miss < WindowLate) { In.bJump = true; Hold = 0.10f; } }
@@ -417,7 +441,7 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 					if (Fine(L, Line, S, 0.0, true, &T) && Luck.FRand() < Skill.Hops * Keen)
 					{
 						const FBellyLine::FAt Then = Look(L, Line, Go(L, Here, V * T * 2.3));
-						if (Then.Speed * Skill.Pace * Mood > V + Push(S.Chain + 1, true) + 1.0) { In.bJump = true; Hold = 0.10f; }
+						if (Skill.bWild || Then.Speed * Skill.Pace * Mood > V + Push(S.Chain + 1, true) + 1.0) { In.bJump = true; Hold = 0.10f; }
 					}
 				}
 			}

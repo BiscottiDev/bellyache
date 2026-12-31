@@ -254,6 +254,7 @@ void ATipFx::Step(float Dt, double Clock, double Swell, const FVector& Eye)
 		else { B.V.Z -= B.Fall * Cm * Dt; B.V *= FMath::Exp(-B.Drag * Dt); }
 		B.At += B.V * Dt;
 		B.Turn += B.Spin * Dt;
+		if (B.Kind == ETipBit::Paper) { const float W = FMath::Min(1.f, B.T) * 95.f * Dt; B.At += FVector(FMath::Sin(B.T * 4.1f + B.Seed * 9.f) * W, FMath::Cos(B.T * 3.3f + B.Seed * 7.f) * W, 0.0); }        // it does not know where it wants to go
 		if (B.bSplash && B.V.Z < 0.0 && B.At.Z < 60.0 && B.At.Z < tip::waveHeight(B.At.X * 0.01, B.At.Y * 0.01, Now, SwellNow) * 100.0)
 		{
 			bDead = true;
@@ -301,6 +302,8 @@ void ATipFx::Step(float Dt, double Clock, double Swell, const FVector& Eye)
 		S.Share = T;
 		++i;
 	}
+	Out.Append(Once);
+	Once.Reset();
 	const FVector3f E(Eye);
 	Out.Sort([&E](const FTipSprite& A, const FTipSprite& B) { return FVector3f::DistSquared(A.At, E) > FVector3f::DistSquared(B.At, E); });
 	Sprites->Draw(MoveTemp(Out));
@@ -339,6 +342,20 @@ void ATipFx::Step(float Dt, double Clock, double Swell, const FVector& Eye)
 	Lit.Reset();
 }
 
+void ATipFx::Dot(const FVector& At, float Size, const FLinearColor& C, float Kind, float Seed)
+{
+	if (FVector::DistSquared(At, EyeAt) > FMath::Square(40000.0)) return;
+	FTipSprite& S = Once.AddDefaulted_GetRef();
+	S.At = FVector3f(At);
+	S.Size = Size;
+	S.Pull = FVector3f::ZeroVector;
+	S.Turn = 0.f;
+	S.Colour = FLinearColor(C.R, C.G, C.B, 1.f);
+	S.Kind = Kind;
+	S.Age = (float)FMath::Fmod(Now, 1000.0);
+	S.Seed = Seed;
+	S.Share = 0.f;
+}
 void ATipFx::Light(const FVector& At, float Radius, const FLinearColor& C, bool bInIce)
 {
 	const float D = (float)FVector::Dist(At, EyeAt) / Cm;

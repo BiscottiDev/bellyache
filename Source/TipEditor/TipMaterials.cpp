@@ -353,7 +353,7 @@ int32 TipImport::MakeMaterials(bool bForce, const FString& Only)
 	for (const FString& File : Files)
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
-		if (!Only.IsEmpty() && !Name.Contains(Only)) continue;
+		if (!TipImport::Wanted(Name, Only)) continue;
 		FString Source;
 		if (!ReadShader(Dir / File, Source)) { ++Bad; continue; }
 		// remembers what it was made from, so that only changed ones are made again

@@ -42,7 +42,7 @@ float3 col = Scene.rgb;
 if (Rush.x > 0.003)
 {
 	float2 from = uv - Rush.zw;
-	float far = dot(from * float2(1.25, 1.0), from * float2(1.25, 1.0)), pull = Rush.x * smoothstep(0.035, 0.34, far) * 0.085;
+	float far = dot(from * float2(1.25, 1.0), from * float2(1.25, 1.0)), deep = SceneTextureLookup(ViewportUVToSceneTextureUV(uv, 1), 1, false).r, pull = Rush.x * smoothstep(0.035, 0.34, far) * 0.085 * saturate(1.10 - deep / 26000.0);      // the sky does not rush past anybody
 	float j = frac(52.9829189 * frac(dot(uv * ResolvedView.ViewSizeAndInvSize.xy, float2(0.06711056, 0.00583715))));
 	float3 sum = 0.0;
 	for (int i = 0; i < 7; ++i) sum += SceneTextureLookup(ViewportUVToSceneTextureUV(clamp(uv - from * pull * ((i + j) / 7.0), 0.001, 0.999), 14), 14, false).rgb;

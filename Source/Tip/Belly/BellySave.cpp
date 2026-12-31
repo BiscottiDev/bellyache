@@ -7,7 +7,7 @@
 
 namespace
 {
-	constexpr int32 Now = 2;
+	constexpr int32 Now = 3;
 	FString Book() { return UTipScript::Active() ? UTipScript::Slot() : FString(TEXT("Bellyache")); }
 	TStrongObjectPtr<UBellySave>& Held() { static TStrongObjectPtr<UBellySave> S; return S; }
 }
@@ -31,7 +31,14 @@ void UBellySave::Update()
 	if (Levels.Num() < BellyLevels::Count) Levels.SetNum(BellyLevels::Count);
 	if (Cups.Num() < 3) Cups.SetNumZeroed(3);
 	if (Version >= Now) return;
-	if (UTipScript::Writes()) UGameplayStatics::SaveGameToSlot(this, Book() + TEXT("_v1"), 0);          // for anybody who wants to go back
+	if (UTipScript::Writes()) UGameplayStatics::SaveGameToSlot(this, Book() + FString::Printf(TEXT("_v%d"), FMath::Max(1, Version)), 0);          // for anybody who wants to go back
+	if (Version == 2)
+	{
+		// 2.1 has rounder corners, better flippers and more laps: old times say nothing about it. What was won stays won
+		for (FBellyLevelSave& L : Levels) { L.Best = L.Lap = 0.f; L.Top.Reset(); }
+		Version = Now;
+		return;
+	}
 	// The first version had other tracks and other laws of nature. Its times mean nothing here, but nobody loses a hat, or a level that was open
 	HatPoints = 0;
 	for (const FBellyLevelSave& L : Levels) HatPoints += (L.bDone ? 4 - L.Medal : 0) + (FMath::CountBits((uint32)L.Fish) >= 3 ? 1 : 0);

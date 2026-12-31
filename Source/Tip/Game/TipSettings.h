@@ -1,10 +1,11 @@
-// What this player chose, kept on this computer.
+// What this player chose, kept on this computer. In GameUserSettings.ini and nowhere else: in a finished game Unreal does not write any
+// other file, and does not say so either (DISABLE_GENERATED_INI_WHEN_COOKED).
 #pragma once
 
 #include "UObject/Object.h"
 #include "TipSettings.generated.h"
 
-UCLASS(Config = TipSettings, ConfigDoNotCheckDefaults)
+UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class TIP_API UTipSettings : public UObject
 {
 	GENERATED_BODY()
@@ -36,6 +37,8 @@ public:
 	UPROPERTY(Config) float MouseSpeed = 1.f;
 	UPROPERTY(Config) float PadSpeed = 1.f;
 	UPROPERTY(Config) bool bInvert = false;
+	UPROPERTY(Config) float Rumble = 0.8f;                // gamepads: how much they shake. 0: triggers stay soft as well
+	UPROPERTY(Config) int32 Symbols = 0;                  // on buttons: 0 those of the pad that is used, 1 PlayStation, 2 Xbox
 	/** Keys that were changed: name of the action, name of the key */
 	UPROPERTY(Config) TMap<FString, FString> Keys;
 

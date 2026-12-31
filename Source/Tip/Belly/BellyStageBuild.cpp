@@ -2,6 +2,7 @@
 #include "Belly/BellyStage.h"
 
 #include "Anim/TipPenguin.h"
+#include "Async/ParallelFor.h"
 #include "Audio/TipSound.h"
 #include "Belly/BellyMesh.h"
 #include "Belly/BellyWords.h"
@@ -136,12 +137,21 @@ void ABellyStage::Clear()
 	Things.Reset();
 	Gates.Reset();
 	Tribunes.Reset();
+	Wheels.Reset();
+	Balloons.Reset();
+	Flyers.Reset();
+	Chimneys.Reset();
+	Shells.Reset();
+	Masts.Reset();
+	OnlyNight.Reset();
+	NightMat = HaloMat = nullptr;
 	for (FFan& F : Fans) if (F.Body) F.Body->SetActorHiddenInGame(true);
 	Fans.Reset();
 	Others.Reset();
 	Ranks.Reset();
 	for (ATipPenguin* P : Pool) if (P) P->SetActorHiddenInGame(true);
-	Aim = Mark = nullptr;
+	Rings = Trails = nullptr;
+	MyTrail.All.Reset();
 	Ice = nullptr;
 	if (Fx) Fx->Clear();
 	if (Sound) Sound->Hush();
@@ -155,21 +165,24 @@ void ABellyStage::Build()
 	Clear();
 	Line = FBellyLine();
 	Line.Make(*L);
+	BuildBends();
+	BuildPosts();
 	Ice = NewMat();
 	FLinearColor Lit[6], Deep[6], Hue[6];
 	for (int32 i = 0; i < 6; ++i) { Lit[i] = L->IceTop; Deep[i] = L->IceDeep; Hue[i] = FMath::Lerp(L->IceTop, L->IceDeep, 0.5f); }
 	Fx->Palette(Lit, Deep, Hue);
+	if (L->Day.Num()) BellyMesh::Masts(*L, Masts);
 
 	// ---- the track, and the country it runs through
 	{
 		TArray<BellyMesh::FPiece> Pieces;
 		BellyMesh::Track(*L, Line, Pieces);
-		for (const BellyMesh::FPiece& P : Pieces) if (!P.G.Empty()) NewMesh(P.G, Ice, P.bShadow);
-		Pieces.Reset();
 		BellyMesh::Land(*L, Pieces);
+		if (Masts.Num()) ParallelFor(Pieces.Num(), [&](int32 k) { BellyMesh::Shine(Masts, Pieces[k].G); }, EParallelForFlags::Unbalanced);
 		for (const BellyMesh::FPiece& P : Pieces) if (!P.G.Empty()) NewMesh(P.G, Ice, P.bShadow);
 		FBellyGeo G;
 		BellyMesh::Boards(*L, G);
+		BellyMesh::Shine(Masts, G);
 		if (!G.Empty()) NewMesh(G, Ice);
 	}
 	const double Half = FPlatformTime::Seconds();
@@ -182,7 +195,18 @@ void ABellyStage::Build()
 			const float Wide = T.High * R.FRandRange(0.88f, 1.12f);
 			At[T.Kind & 3].Add(FTransform(FRotator(R.FRandRange(-3.f, 3.f), R.FRandRange(0.f, 360.f), R.FRandRange(-3.f, 3.f)), (T.At - FVector(0, 0, 0.25)) * Cm, FVector(Wide, Wide, T.High)));
 		}
-		for (int32 k = 0; k < 4; ++k) if (At[k].Num()) NewCrowd(TipAssets::Mesh(FString::Printf(TEXT("pine_%d"), k)), At[k], SeeTrees, true, true);
+		UMaterialInstanceDynamic* Pines = nullptr;
+		if (L->Leaf.A > 0.f)
+		{
+			Pines = UMaterialInstanceDynamic::Create(TipAssets::Mat(TEXT("M_Pine")), this);
+			Pines->SetVectorParameterValue("Leaf", L->Leaf);
+			Mats.Add(Pines);
+		}
+		for (int32 k = 0; k < 4; ++k) if (At[k].Num())
+		{
+			UInstancedStaticMeshComponent* C = NewCrowd(TipAssets::Mesh(FString::Printf(TEXT("pine_%d"), k)), At[k], SeeTrees, true, true);
+			if (Pines) C->SetMaterial(0, Pines);
+		}
 	}
 	// ---- people who paid for this
 	for (int32 i = 0; i < L->Stands.Num(); ++i)
@@ -190,6 +214,8 @@ void ABellyStage::Build()
 		FBellyGeo G;
 		TArray<FTransform> Seats;
 		BellyMesh::Stand(L->Stands[i], L->Number * 40 + i, G, Seats);
+		// they sit in the light, or they would not see what they paid for
+		for (FLinearColor& C : G.C) C.A = L->Stands[i].bSnow ? 0.40f : 0.62f;
 		NewMesh(G, Ice);
 		FTribune& T = Tribunes.AddDefaulted_GetRef();
 		T.At = L->Stands[i].At;
@@ -205,7 +231,10 @@ void ABellyStage::Build()
 		FGate& Q = Gates.AddDefaulted_GetRef();
 		Q.Check = c;
 		Q.Mat = NewMat();
-		NewMesh(G, Q.Mat);
+		Q.Mesh = NewMesh(G, Q.Mat);
+		const FBellySpot Foot = BellySim::OnWay(*L, L->Checks[c]);
+		Q.At = Foot.C + FVector(0, 0, c ? 7.0 : 7.4);
+		Q.F = FVector(Foot.F.X, Foot.F.Y, 0.0).GetSafeNormal();
 	}
 	// ---- everything that is in the way
 	for (const FBellyPart& Q : L->Parts)
@@ -257,20 +286,8 @@ void ABellyStage::Build()
 			NewMesh(G, Ice, false)->SetWorldLocationAndRotation(FVector(At.X, At.Y, 0) * Cm, FRotator(0, R.FRandRange(0.f, 360.f), 0));
 		}
 	}
-	// ---- two rings below you while you fly: when they meet, it is time
-	const auto NewRing = [&](double R0, double R1, TObjectPtr<UMaterialInstanceDynamic>& M)
-	{
-		M = UMaterialInstanceDynamic::Create(TipAssets::Mat(TEXT("M_BellyGhost")), this);
-		M->SetVectorParameterValue("Solid", FLinearColor(1, 0, 0, 0));
-		Mats.Add(M);
-		FBellyGeo G;
-		G.Disc(R0, R1, EBellyLook::Lamp);
-		UProceduralMeshComponent* C = NewMesh(G, M, false);
-		C->SetVisibility(false);
-		return C;
-	};
-	Aim = NewRing(0.93, 1.0, AimMat);
-	Mark = NewRing(0.60, 0.68, MarkMat);
+	BuildNight();
+	BuildTrails();
 	Loaded = L->Number;
 	UE_LOG(LogTip, Display, TEXT("level %d, %s: built in %.2f s (track and country %.2f), %d trees, %d parts of the picture"), L->Number, *L->Name, FPlatformTime::Seconds() - Began, Half - Began, L->Trees.Num(), Made.Num());
 }

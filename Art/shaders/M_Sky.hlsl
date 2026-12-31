@@ -7,8 +7,11 @@
 //! param Show vector 0,0,0,0
 //! param Noise3 texture /Game/Tip/Tex/T_noise3 volume
 //! param Steps scalar 32
+//! param Turn scalar 0
+//! param Cover scalar 0.4
 //! global SunCol AmbSky Sea Weather
 #include "common.hlsl"
+#include "aurora.hlsl"
 // Show: aurora, overcast, falling stars, golden hour. Moon.a: how dark it is
 struct FSky
 {
@@ -40,25 +43,6 @@ struct FSky
 		float dust = Tap(d * 0.55).b * 0.6 + Tap(d * 1.6 + 0.3).b * 0.4;
 		return s * (0.7 + band * 1.8) + float3(0.030, 0.036, 0.070) * band * smoothstep(0.35, 0.8, dust);
 	}
-	float3 Aurora(float3 d, float jitter)
-	{
-		float3 sum = 0;
-		const int N1 = 26;
-		for (int i = 0; i < N1; ++i)
-		{
-			float k = (i + jitter) / N1, h = 1.0 + k * 1.1, t = Time * 0.0045;
-			float2 p = d.xy / (d.z + 0.10) * h;
-			float2 q = p * 0.034 + float2(t, t * 0.4);
-			q += (Tap(float3(q * 1.7, t * 0.6)).rb - 0.5) * 0.15;
-			float far = 1.0 + dot(d.xy, d.xy) / ((d.z + 0.10) * (d.z + 0.10)) * 0.035;
-			float w = abs(Tap(float3(q, 0.3 + t * 0.2)).b - 0.5);
-			float sheet = exp(-w * w * 1500.0 / far) / sqrt(far) * 1.3 * smoothstep(0.38, 0.62, Tap(float3(p * 0.012 - t * 0.3, 0.77)).b);
-			float rays = 0.30 + 0.70 * smoothstep(0.30, 0.75, Tap(float3(q * 9.0, t * 3.0)).b);
-			float3 c = lerp(lerp(float3(0.05, 1.0, 0.42), float3(0.08, 0.72, 0.95), smoothstep(0.1, 0.5, k)), float3(0.66, 0.16, 1.0), smoothstep(0.35, 1.0, k));
-			sum += c * sheet * rays * exp(-k * 2.5) * smoothstep(0.0, 0.06, k);
-		}
-		return sum / N1 * smoothstep(0.03, 0.22, d.z);
-	}
 	float3 Streak(float3 d, float T2, float every, float chance, FTip T)
 	{
 		float id = floor(T2), t = frac(T2) * every;
@@ -86,7 +70,10 @@ if (dark > 0.01 && d.z > -0.02)
 {
 	float clear = dark * (1.0 - over);
 	c += float3(0.0035, 0.0085, 0.024) * clear * (0.6 + 0.8 * exp(-up * 3.0));
-	c += K.Stars(d, T) * clear * smoothstep(0.0, 0.18, d.z);
+	// the stars turn about a point in the north, one round a day
+	float3 pole = normalize(float3(-0.35, 0.55, 0.76));
+	float3 ds = d * cos(Turn) + cross(pole, d) * sin(Turn) + pole * dot(pole, d) * (1.0 - cos(Turn));
+	c += K.Stars(ds, T) * clear * smoothstep(0.0, 0.18, d.z);
 	c += K.Streak(d, K.Time / 5.5, 5.5, 0.6, T) * clear * 1.6;
 	if (Show.z > 0.0) for (int i = 0; i < 5; ++i) c += K.Streak(d, K.Time / (1.1 + i * 0.17) + i * 37.3, 1.1 + i * 0.17, Show.z, T) * float3(1.35, 1.0, 0.72) * 2.4 * clear;
 	float m = dot(d, Moon.xyz);
@@ -104,7 +91,9 @@ if (dark > 0.01 && d.z > -0.02)
 }
 float2 side = 1.0 - 2.0 * float2(cell);
 float3 north = 0;
-if (Show.x > 0.01 && d.z > 0.03) north = K.Aurora(d, jitter) * Show.x * 1.9 * (1.0 - over * 0.8);
+FNorth North;
+North.N = Noise3; North.S = Noise3Sampler; North.Time = K.Time;
+if (Show.x > 0.01 && d.z > 0.0) north = North.Look(d, jitter, (int)(Steps * 0.75) + 6) * Show.x * (1.0 - over * 0.8);
 north += 0.5 * side.x * ddx_fine(north);
 north += 0.5 * side.y * ddy_fine(north);
 c += max(north, 0.0);
@@ -112,7 +101,11 @@ c += max(north, 0.0);
 // haze over the sea: bright and pale by day, a glowing band in the evening
 {
 	float low = exp(-up * 9.0) * (1.0 - over), side = pow(saturate(dot(normalize(d.xy + 1e-4), normalize(Sun.xy + 1e-4)) * 0.5 + 0.5), 3.0);
-	c += low * (AmbSky.rgb * 0.30 + SunCol.rgb * (0.05 + 0.20 * side * Show.w));
+	c += low * (AmbSky.rgb * 0.30 + SunCol.rgb * (0.05 + 0.34 * side * Show.w));
+	// opposite the sun the shadow of the earth comes up, and above it a pink belt
+	float belt = exp(-pow((up - 0.13) / 0.085, 2.0)) * (1.0 - side), shadow = exp(-up * 14.0) * (1.0 - side);
+	c += Show.w * (1.0 - over) * (belt * float3(0.115, 0.040, 0.075) + shadow * float3(0.010, 0.022, 0.060)) * (0.35 + Sun.a);
+	c += Show.w * (1.0 - over) * exp(-up * 3.2) * side * float3(0.16, 0.045, 0.012) * (0.35 + Sun.a);
 }
 float s = dot(d, Sun.xyz);
 if (Sun.a > 0.0) c += MaterialExpressionSkyAtmosphereLightDiskLuminance(Parameters, 0, cos(0.0125)) * 0.012 * (1.0 - over);
@@ -127,7 +120,7 @@ if (d.z > 0.004)
 	const float Low = 0.95, High = 2.35;
 	float bend = d.z + 0.030;                                       // the earth is round
 	float t0 = Low / bend, t1 = High / bend;
-	float cover = lerp(0.40, 0.98, over) + 0.05 * sin(K.Time * 0.004);
+	float cover = lerp(Cover, 0.98, over) + 0.05 * sin(K.Time * 0.004);
 	int n = (int)Steps;
 	float dt = (t1 - t0) / n, seen = 1.0;
 	float3 sum = 0;
@@ -179,13 +172,12 @@ if (d.z > 0.004)
 	float seen = saturate(cloud.a);
 	c = lerp(c, c * seen + max(cloud.rgb, 0.0), smoothstep(0.004, 0.05, d.z));
 	// thin feathers of ice crystals far above, combed by the wind
-	float2 q = d.xy / (d.z + 0.22);
-	float2 w = mul(float2x2(0.86, 0.5, -0.5, 0.86), q) * float2(1.0, 1.9) + K.Time * float2(0.004, 0.001);
-	w += 0.42 * sin(w.yx * float2(1.3, 0.9) + float2(0.4, 2.1)) + 0.17 * sin(w.yx * float2(3.1, 2.7) + 1.3);      // from sines: a warp out of the 8-bit noise would draw contour lines
-	float th = K.Tap(float3(w * 0.16, 0.4)).b * 0.46 + K.Tap(float3(w * float2(0.31, 0.62) + 0.3, 0.7)).b * 0.29 + K.Tap(float3(w * float2(0.46, 1.70), 0.1)).b * 0.16 + K.Tap(float3(w * float2(0.62, 3.60), 0.55)).b * 0.09;
-	float veil = smoothstep(0.50, 0.74, th) * smoothstep(0.44, 0.70, K.Tap(float3(q * 0.075 + 0.2, 0.9)).b) * smoothstep(0.10, 0.38, d.z) * (1.0 - over);
-	c += seen * veil * (SunCol.rgb * (0.55 + 0.8 * pow(toLight, 8.0)) + AmbSky.rgb * 0.5) * 0.30;
-}
+	float2 q = d.xy / (d.z + 0.34);
+	float2 w = mul(float2x2(0.86, 0.5, -0.5, 0.86), q) * 1.25 + K.Time * float2(0.004, 0.001);
+	w += 0.55 * sin(w.yx * float2(1.1, 0.8) + float2(0.4, 2.1)) + 0.21 * sin(w.yx * float2(2.9, 2.3) + 1.3) + 0.08 * sin(w.yx * float2(7.1, 6.3) + float2(3.3, 0.2));      // from sines: a warp out of the 8-bit noise would draw contour lines
+	float th = K.Tap(float3(w * 0.17, 0.4)).b * 0.40 + K.Tap(float3(w * float2(0.36, 0.50) + 0.3, 0.7)).b * 0.29 + K.Tap(float3(w * float2(0.80, 1.25), 0.1)).b * 0.19 + K.Tap(float3(w * float2(1.9, 3.1), 0.55)).b * 0.12;
+	float veil = smoothstep(0.50, 0.76, th) * smoothstep(0.46, 0.72, K.Tap(float3(q * 0.075 + 0.2, 0.9)).b) * smoothstep(0.06, 0.34, d.z) * (1.0 - over) * lerp(1.0, 0.18, dark);
+	c += seen * veil * (SunCol.rgb * (0.55 + 0.8 * pow(toLight, 8.0)) + AmbSky.rgb * 0.5) * 0.22;}
 // a storm swallows everything
 c = lerp(c, (AmbSky.rgb * 1.05 + SunCol.rgb * 0.10), over * over * 0.72);
 return max(c, 0.0);

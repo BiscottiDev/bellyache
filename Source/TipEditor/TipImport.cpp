@@ -38,7 +38,7 @@ namespace
 	FString OnlyName;
 	int32 NumDone = 0, NumSkipped = 0, NumFailed = 0;
 
-	bool Wanted(const FString& Name) { return OnlyName.IsEmpty() || Name.Contains(OnlyName); }
+	bool Wanted(const FString& Name) { return TipImport::Wanted(Name, OnlyName); }
 
 	bool UpToDate(const FString& Source, const FString& PackageName)
 	{
@@ -351,6 +351,32 @@ namespace
 		}
 	}
 
+	/** The other way round: every sound of the game as a file in Saved/wav, to be measured */
+	void ExportSounds()
+	{
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("wav"));
+		TArray<FString> Files;
+		IFileManager::Get().FindFiles(Files, *(FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Tip/Audio")) / TEXT("*.uasset")), true, false);
+		for (const FString& File : Files)
+		{
+			const FString Name = FPaths::GetBaseFilename(File);
+			if (!Wanted(Name)) continue;
+			const USoundWave* Wave = LoadObject<USoundWave>(nullptr, *(TEXT("/Game/Tip/Audio/") + Name + TEXT(".") + Name));
+			TArray<uint8> Pcm;
+			uint32 Hz = 0;
+			uint16 Channels = 0;
+			if (!Wave || !Wave->GetImportedSoundWaveData(Pcm, Hz, Channels)) { ++NumFailed; continue; }
+			TArray<uint8> W;
+			const uint32 Size = Pcm.Num();
+			const auto Text4 = [&W](const char* T) { W.Append((const uint8*)T, 4); };
+			const auto Num4 = [&W](uint32 V) { W.Append((const uint8*)&V, 4); };
+			const auto Num2 = [&W](uint16 V) { W.Append((const uint8*)&V, 2); };
+			Text4("RIFF"); Num4(36 + Size); Text4("WAVE"); Text4("fmt "); Num4(16); Num2(1); Num2(Channels); Num4(Hz); Num4(Hz * Channels * 2); Num2(Channels * 2); Num2(16); Text4("data"); Num4(Size);
+			W.Append(Pcm);
+			if (FFileHelper::SaveArrayToFile(W, *(Dir / Name + TEXT(".wav")))) ++NumDone; else ++NumFailed;
+		}
+	}
+
 	/** Typefaces as distance fields: they stay sharp while they grow, turn and glow */
 	void ImportFonts()
 	{
@@ -400,6 +426,14 @@ namespace
 	}
 }
 
+/** Which: parts of names, with + between them; empty: everything */
+bool TipImport::Wanted(const FString& Name, const FString& Which)
+{
+	TArray<FString> W;
+	Which.ParseIntoArray(W, TEXT("+"));
+	return !W.Num() || W.ContainsByPredicate([&](const FString& Q) { return Name.Contains(Q); });
+}
+
 FString TipImport::ArtDir() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art")); }
 
 bool TipImport::Save(UPackage* Pkg, UObject* Asset)
@@ -428,6 +462,7 @@ int32 UTipImportCommandlet::Main(const FString& Params)
 	if (Want(TEXT("mesh"))) ImportMeshes();
 	if (Want(TEXT("snd"))) ImportSounds();
 	if (Want(TEXT("map"))) MakeMap();
+	if (Only.Contains(TEXT("listen"))) ExportSounds();
 	FAssetCompilingManager::Get().FinishAllCompilation();
 	UE_LOG(LogTipImport, Display, TEXT("IMPORT done: %d new, %d unchanged, %d failed"), NumDone, NumSkipped, NumFailed);
 	return NumFailed ? 1 : 0;

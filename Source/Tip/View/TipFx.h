@@ -45,7 +45,7 @@ private:
 	bool bWas = false;
 };
 
-enum class ETipBit : uint8 { Puff, Drop, Glow, Star, Bubble, Fire, Flake, Smoke, Chip, Coin };
+enum class ETipBit : uint8 { Puff, Drop, Glow, Star, Bubble, Fire, Flake, Smoke, Chip, Coin, Paper };
 
 struct FTipBit
 {
@@ -104,6 +104,8 @@ public:
 	/** For this frame. Radius in metres. bInIce: also glows inside the ice */
 	void Light(const FVector& At, float Radius, const FLinearColor& C, bool bInIce = false);
 
+	/** A glow for this frame only. Size in centimetres. Kind 3: with rays */
+	void Dot(const FVector& At, float Size, const FLinearColor& C, float Kind = 2.f, float Seed = 0.f);
 	/** 0..1, fades by itself; the stage turns it into movement of the camera */
 	float Shake = 0.f;
 	void Rumble(float K) { Shake = FMath::Max(Shake, K); }
@@ -126,6 +128,7 @@ private:
 	TArray<FTipBit> Bits;
 	struct FLit { FVector At; float R; FLinearColor C; float Rank; };
 	TArray<FLit> Lit;
+	TArray<FTipSprite> Once;
 	FLinearColor Lits[6], Deeps[6], Hues[6];
 	double Now = 0.0, SwellNow = 1.0;
 	FVector EyeAt = FVector::ZeroVector;

@@ -48,6 +48,7 @@ public:
 	float Day = 1.f;
 	float SunHeight = 40.f;
 	float Glow = 0.f;                                 // golden hour
+	float North = 0.f;                                // how strong the northern lights are now
 
 private:
 	UPROPERTY(Transient) TObjectPtr<USkyAtmosphereComponent> Air;

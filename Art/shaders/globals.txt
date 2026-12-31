@@ -7,3 +7,4 @@ Berg       0,0,0,0               # where the field's corner stands in the world 
 Sea        0,0,0,0               # wave clock, swell, sea level offset, 1 when the camera is under water
 Weather    0,0,0,0               # snow on the ground, wetness, wind, heat
 Heart      0,0,0,0               # x: pulse of the thing in the ice, y: quake, z: glow of the deep, a: aurora
+Beat       0,2,0,0               # the beat of the music is: time x y + x; z: how much of it there is, a: the same for lights

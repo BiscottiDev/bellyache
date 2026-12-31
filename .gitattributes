@@ -4,6 +4,7 @@
 *.tipm binary
 *.run binary
 *.wav binary
+*.ogg binary
 *.ttf binary
 *.ico binary
 *.png binary

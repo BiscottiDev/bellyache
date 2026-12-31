@@ -28,6 +28,7 @@ FString BellyWords::Died(EBellyDeath How, int32 Deaths, double Share, int32 Same
 	case EBellyDeath::Squashed: return Pick({ TEXT("Flat is also a shape."), TEXT("You are now a rug."), TEXT("Ancient civilisations warned us about this.") });
 	case EBellyDeath::Eaten: return Pick({ TEXT("Rated five stars by a local orca."), TEXT("You were delicious."), TEXT("Nature is beautiful. Mostly from farther away."), TEXT("He says you taste of regret and beans.") });
 	case EBellyDeath::Snow: return Pick({ TEXT("Head first into the snow. The feet are waving."), TEXT("The track was the shiny part."), TEXT("You had one track."), TEXT("Congratulations, you are a snowman."), TEXT("The forest has asked you to knock next time."), TEXT("A brave new route. It has no route."), TEXT("Penguins cannot fly. Thank you for checking."), TEXT("Gravity: still undefeated."), TEXT("The snow says it was here first."), TEXT("That jump was sponsored by poor judgement.") });
+	case EBellyDeath::Wall: return Pick({ TEXT("That was the wall. It has been there all along."), TEXT("The landing was a little higher."), TEXT("Too short, by exactly one wall."), TEXT("The ice will keep an impression of you."), TEXT("A pancake with a scarf."), TEXT("You have found the front side of the track."), TEXT("More beans. Or fewer dreams."), TEXT("Splat is not a landing technique.") });
 	case EBellyDeath::Lost: return Pick({ TEXT("Nobody knows where you were going. Least of all you."), TEXT("Search party called off. They found you boring.") });
 	default: break;
 	}

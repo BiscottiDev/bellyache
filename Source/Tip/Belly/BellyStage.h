@@ -7,6 +7,7 @@
 
 #include "Belly/BellyDriver.h"
 #include "Belly/BellyGhost.h"
+#include "Belly/BellyMesh.h"
 #include "Belly/BellySim.h"
 #include "GameFramework/Actor.h"
 #include "BellyStage.generated.h"
@@ -22,8 +23,8 @@ class SBellyRoot;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class USpotLightComponent;
 class UTipModel;
-struct FBellyGeo;
 
 enum class EBellyMode : uint8
 {
@@ -43,6 +44,20 @@ struct FBellyKeys
 	bool bBack = false, bRestart = false, bSquawk = false, bEsc = false;
 };
 
+/** The way somebody came: what is left of it in the ice, and in the air */
+struct FBellyTrail
+{
+	struct FKnot { FVector P = FVector::ZeroVector, N = FVector::UpVector, D = FVector::ForwardVector; FLinearColor C = FLinearColor::White; float T = 0.f, Long = 0.f, Cut = 0.f, Side = 0.f, Light = 0.f; };
+	TArray<FKnot> All;                                                  // the oldest first
+	FVector Dir = FVector::ForwardVector;
+	/** Every frame. Cut: how deep, Side: which edge of the belly, Chain: good landings in a row */
+	void Step(const FVector& P, const FVector& N, const FVector& V, float Cut, float Side, int32 Chain, float Dt);
+};
+/** The colour of so many good landings in a row */
+FLinearColor BellyHue(int32 Chain);
+/** How much somebody lies on the edge of the belly, 0..1 */
+float BellyEdge(const FVector& V, float Slip);
+
 /** Somebody else on the ice: a rival who drives, a friend far away, or you, earlier */
 struct FBellyRacer
 {
@@ -55,9 +70,10 @@ struct FBellyRacer
 	FVector P = FVector::ZeroVector, V = FVector::ZeroVector, N = FVector::UpVector;
 	double Yaw = 0.0, Way = 0.0;
 	float Slip = 0.f, Steer = 0.f;
-	uint8 Flags = 0;                                                    // 1 ground, 2 beans, 4 dead
+	uint8 Flags = 0;                                                    // 1 ground, 2 beans, 4 dead, 32 on the edge of the belly
 	FQuat Frame = FQuat::Identity;
-	float DustT = 0.f, SmellT = 0.f, Talk = 0.f;
+	float DustT = 0.f, SmellT = 0.f, SparkT = 0.f, EdgeT = 0.f, Talk = 0.f, LeadWas = 0.f;
+	FBellyTrail Trail;
 	// ---- a rival
 	FBellyState S, Was;
 	FBellyDriver Driver;
@@ -121,6 +137,11 @@ public:
 	float LapFrom = 0.f, LapBest = 0.f, LapLast = 0.f;                  // seconds
 	TArray<float> LapTimes;
 	float WrongT = 0.f, ChainT = 9.f, GasT = 9.f, HitT = 9.f, FalseT = 9.f;
+	/** What plays, for whoever wants to know what that is */
+	const class UTipMusic* Music() const;
+	/** The beat of the music: 1 when it falls, and gone before the next. Without music there is none */
+	float Pulse() const;
+	bool bAgain = false;                   // this start is not the first one
 	FString Corner;                        // where we are
 	float CornerT = 9.f;
 	float Fall = 9.f;                      // seconds until the ice, while flying
@@ -156,15 +177,31 @@ public:
 	FVector Mine = FVector::ZeroVector;    // cm, where the own penguin is drawn
 	double SpeedNow() const { return S.bDead ? 0.0 : S.Speed(); }
 	const FBellyLine& TheLine() const { return Line; }
+	/** A corner of the lap, as the co-driver would read it out */
+	struct FBend
+	{
+		double From = 0.0;                 // metres along the lap where it begins
+		float ToApex = 0.f, Long = 0.f, Turn = 0.f, Radius = 0.f, Speed = 0.f;     // metres, radians to the right, m/s for those who know it
+		TArray<FVector2f> Shape;           // from above, one comes from below; -0.5..0.5
+		FString Name() const;
+	};
+	/** The next one, and how far it is to its beginning (below zero: one is in it). Skip: the one after so many */
+	const FBend* NextBend(float& Away, int32 Skip = 0) const;
+	/** Above 1: faster than somebody who knows the way would be here */
+	float TooFast() const;
 	const FBellyGhost* Earlier() const { return OwnRun.Samples.Num() ? &OwnRun : nullptr; }
 
 	/** Tests: somebody who knows the way has the keys */
 	bool bPilot = false;
 	int32 PilotKind = 0;                   // for tests: BellyBot::Person
+	double TestHour = -1.0;                // for tests: it is that late, wherever one is
+	FVector2D TestLook = FVector2D::ZeroVector;
 	FBellyDriver Pilot;
 	FBellyFingers Fingers;
 	FBellyKeys Keys;
 	bool bPad = false;                     // the last keys were those of a gamepad
+	uint32 PadWas = 0;                     // what was pressed on it a moment ago
+	float FeelT = 0.f;
 	TSharedPtr<SBellyRoot> Ui;
 	FVector EyeAt = FVector::ZeroVector;
 	FRotator EyeRot = FRotator::ZeroRotator;
@@ -172,7 +209,7 @@ public:
 
 private:
 	struct FThing { TObjectPtr<UProceduralMeshComponent> Mesh; TObjectPtr<UTipModel> Model; FVector Shift = FVector::ZeroVector; FQuat Turn = FQuat::Identity; float Scale = 1.f, Wobble = 0.f; int32 Zone = -1; bool bUp = false, bPut = false; };
-	struct FGate { TObjectPtr<UMaterialInstanceDynamic> Mat; int32 Check = 0; float Green = 0.f; };
+	struct FGate { TObjectPtr<UMaterialInstanceDynamic> Mat; TObjectPtr<UProceduralMeshComponent> Mesh; int32 Check = 0; float Green = 0.f; FVector At = FVector::ZeroVector, F = FVector::ForwardVector; };
 	struct FTribune { TObjectPtr<UMaterialInstanceDynamic> Mat; FVector At; float Cheer = 0.f; };
 	struct FFan { TObjectPtr<ATipPenguin> Body; int32 Of = -1; float Next = 0.f; };
 
@@ -195,6 +232,8 @@ private:
 	void Lineup();
 	FBellyRacer& Enter(const FString& Name, int32 Colour, const FString& Hat, bool bGhost);
 	void ReadKeys(float Dt);
+	void Feel(float Dt);
+	void Rumble(float Strong, float Weak, float Seconds);
 	void Slide(float Dt);
 	void Hear(const TArray<FBellyNote>& Notes);
 	void HearOther(FBellyRacer& R, const TArray<FBellyNote>& Notes);
@@ -210,8 +249,39 @@ private:
 	void ShowOthers(float Dt);
 	void ShowParts(float Dt);
 	void ShowFans(float Dt);
+	// ---- BellyStageNight.cpp
+	void BuildNight();
+	void ShowNight(float Dt);
+	void Rocket(const FVector& From, float High, float Long = 0.f);        // Long: seconds until it is up there, 0: as long as it takes
+	/** The point of the lap at this metre */
+	const FBellyRibbon::FPoint& PointAt(double Way) const;
+	/** Two cannons full of paper, one at each side of the lap */
+	void Cannons(double Way, int32 Many);
+	void Party(float Dt);
+	/** 0 broad day .. 1 as dark as it gets */
+	float Dark() const;
 	void Smell(const FVector& P, const FVector& V, double Yaw, float& T, float Dt, float K);
-	void Spray(const FVector& P, const FVector& V, const FVector& N, float Slip, bool bScrape, float& T, float Dt);
+	// ---- BellyStageTrail.cpp
+	void BuildTrails();
+	void BuildBends();                     // BellyStagePace.cpp
+	void ShowTrails(float Dt);
+	void ShowRings(const FVector& P, bool bFly, bool bNow);
+	/** How: 1 along the barrier, 2 through the bank of snow, 4 one's own: thinner, and to the side of where one looks */
+	void Spray(const FVector& P, const FVector& V, const FVector& N, float Slip, uint8 How, float& T, float Dt);
+	/** On the edge of the belly, for so many seconds: a fan of ice, and sparks that change their colour */
+	void Drifting(const FVector& P, const FVector& V, const FVector& N, float Slip, float Long, float& T, float Dt, float K = 1.f);
+	// ---- BellyStageTune.cpp
+	enum ELoop : int32 { LoopSlide = 1, LoopSea, LoopWind, LoopRush, LoopStorm, LoopScrape, LoopCrowd, LoopFart, LoopSnow, LoopGlide, LoopCarve, LoopJet, LoopNight, LoopOther = 20 };
+	struct FPost { double Way = 0.0; FVector At = FVector::ZeroVector; float Size = 5.f; };
+	TArray<FPost> Posts;                   // what stands next to the lap, in this order
+	TArray<FVector2D> Halls;               // from where to where one is inside of something
+	double PostWay = -1.0;
+	float PostT = 0.f, CarveHear = 0.f, DullHear = 0.f, ThinHear = 0.f, TuneOn = 0.f;
+	double TuneOff = 0.0, TunePer = 2.0;   // the beat of the music now is: time of the world x TunePer + TuneOff
+	bool bLastPart = false;                // the music has noticed that it is getting serious
+	void BuildPosts();
+	void Listen(float Dt, bool bUnder);
+	void Tune(float Dt);
 	void Camera(float Dt);
 	void Television(float Dt);
 	void Around(float Dt);
@@ -226,13 +296,38 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> Mats;
 	UPROPERTY(Transient) TArray<TObjectPtr<ATipPenguin>> Pool;
 	UPROPERTY(Transient) TArray<TObjectPtr<ATipPenguin>> FanPool;
-	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Aim;
-	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Mark;
-	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> AimMat;
-	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> MarkMat;
+	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Rings;     // below somebody who flies
+	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Trails;    // of everybody
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> RingMat;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> TrailMat;
+	FBellyTrail MyTrail;
+	TArray<FVector> TV, TN;
+	TArray<FVector2D> TU0, TU1, TU2;
+	TArray<FLinearColor> TC;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Ice;       // everything of the track
 
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> NightMat;  // lamps that are off by day
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HaloMat;
+	UPROPERTY(Transient) TArray<TObjectPtr<UProceduralMeshComponent>> OnlyNight;
+	UPROPERTY(Transient) TArray<TObjectPtr<USpotLightComponent>> Floods; // they move along with you, from mast to mast
+	UPROPERTY(Transient) TObjectPtr<USpotLightComponent> HeadLamp;
+	struct FWheel { TObjectPtr<UProceduralMeshComponent> Mesh; TArray<TObjectPtr<UProceduralMeshComponent>> Cabins; FVector At = FVector::ZeroVector; double Yaw = 0.0, R = 20.0; };
+	TArray<FWheel> Wheels;
+	struct FBalloon { TObjectPtr<UProceduralMeshComponent> Mesh; FVector At = FVector::ZeroVector; double Yaw = 0.0; float Size = 8.f, Burn = 0.f, Next = 3.f; };
+	TArray<FBalloon> Balloons;
+	struct FFlyer { TObjectPtr<UProceduralMeshComponent> Mesh; FVector At = FVector::ZeroVector; double R = 200.0, Phase = 0.0, Speed = 26.0; };
+	TArray<FFlyer> Flyers;                 // in circles over all this
+	TArray<FVector> Chimneys;
+	struct FShell { FVector P, V; float T = 0.f, G = 14.f; int32 Kind = 0; };
+	TArray<FShell> Shells;                 // on their way up
+	TArray<FBellyMast> Masts;
+	float RocketT = 4.f, SmokeT = 0.f;
+	float PartyT = -1.f, PartyK = 0.f;     // since when somebody is celebrated, and how much
+	int32 PartyPaper = 0, PartyFire = 0;
+
 	FBellyLine Line;
+	TArray<FBend> Bends;
+	double HourNow = -1.0;                 // of the day of 900 seconds, not yet wrapped
 	TArray<FThing> Things;                 // one for every part of the level, then beans and fish
 	TArray<FGate> Gates;                   // the first is the start
 	TArray<FTribune> Tribunes;
@@ -247,7 +342,7 @@ private:
 	double Left = 0.0, SeaClock = 0.0, LastBonk = -10.0;
 	int32 LastSpot = -100, NetRound = -1, CountSaid = 9, LastPlace = 0, LastPlaceNo = 0, NextWord = 0, NextCorner = 0;
 	uint8 NetTick = 0;
-	float PlaceT = 0.f, SquawkT = 0.f, DustT = 0.f, SmellT = 0.f, NetT = 0.f, SlideHear = 0.f, ScrapeHear = 0.f, CrowdHear = 0.f, RushHear = 0.f;
+	float PlaceT = 0.f, SquawkT = 0.f, DustT = 0.f, SmellT = 0.f, NetT = 0.f, SlideHear = 0.f, ScrapeHear = 0.f, SnowHear = 0.f, SparkT = 0.f, CrowdHear = 0.f, RushHear = 0.f;
 	// ---- the camera
 	float CamYaw = 0.f, CamPitch = -10.f, LookYaw = 0.f, LookPitch = 0.f, LookIdle = 9.f, CamBack = 400.f, CamRoll = 0.f, Shake = 0.f, Fov = 84.f, Kick = 0.f, Rush = 0.f, OrbitT = 0.f;
 	FVector Focus = FVector::ZeroVector;

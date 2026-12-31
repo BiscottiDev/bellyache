@@ -34,6 +34,9 @@ struct FTipBodyIn
 	float Cold = 0.f;
 	/** 0 dry .. 1 dripping, and snow on its head */
 	float Wet = 0.f, Snow = 0.f;
+	/** In a race, on the belly: where it steers (-1 left .. 1 right), how far the tail hangs out of the corner 0..1, and whether there are beans at work */
+	bool bRace = false, bBeans = false;
+	float Steer = 0.f, Edge = 0.f;
 	/** Something worth looking at, if any */
 	FVector Interest = FVector::ZeroVector;
 	bool bInterest = false;
@@ -122,7 +125,7 @@ private:
 	FTipSpring LeanP, LeanR, SquashK, Bob, KnockP, KnockR;
 	FTipSpring Soft[TipPose::BodyCount];
 	FTipSpring LookY, LookP, TailS, BellyX, BellyZ, HatZK, HatPK, HatRK, PackP, PackR;
-	float BlinkIn = 2.f, BlinkT = -1.f, GlanceIn = 1.f, GlanceY = 0.f, GlanceP = 0.f, FlashK = 0.f, Mouth = 0.f, SwimYaw = 0.f, SwimPitch = 0.f, SwimRoll = 0.f, Roll = 0.f, PropSpin = 0.f, Tilt = 0.f;
+	float BlinkIn = 2.f, BlinkT = -1.f, GlanceIn = 1.f, GlanceY = 0.f, GlanceP = 0.f, FlashK = 0.f, Mouth = 0.f, SwimYaw = 0.f, SwimPitch = 0.f, SwimRoll = 0.f, Roll = 0.f, PropSpin = 0.f, Tilt = 0.f, SteerK = 0.f, EdgeK = 0.f, FlyK = 0.f, BeansK = 0.f;
 	FVector Interest = FVector::ZeroVector;
 	bool bInterest = false;
 

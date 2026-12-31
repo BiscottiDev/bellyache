@@ -1,0 +1,31 @@
+; made by Art/race/music.ps1: name, dB that make all of them equally loud, beats per minute, title. Music by MintoDog, CC0
+title -3.8 140 Racing Game Title
+menu -3.6 165 Racing Game Menu
+sunny -3.3 120 Sunny City
+sunny_last -3.2 135 Sunny City
+street -1.2 165 Sky Blue Street
+street_last -1.2 180 Sky Blue Street
+raceway -2.0 160 Pure Raceway
+raceway_last -2.0 175 Pure Raceway
+highway -2.6 140 Cool Highway
+highway_last -1.7 155 Cool Highway
+roadway -2.9 160 Hot Roadway
+roadway_last -2.0 175 Hot Roadway
+neon -2.7 145 Neon Sign Circuit
+neon_last -2.8 160 Neon Sign Circuit
+stadium -3.2 165 Fever Stadium
+stadium_last -2.0 180 Fever Stadium
+blossom -3.7 140 Blossom Mountain
+blossom_last -2.3 155 Blossom Mountain
+jungle -3.2 140 Joyful Jungle
+jungle_last -3.5 155 Joyful Jungle
+darkness -2.2 165 Darkness Road
+darkness_last -3.4 180 Darkness Road
+grid -1.8 120 Start Grid
+final_lap -1.6 120 Final Lap
+best_first -2.1 132 Race Finish Best
+best -2.3 132 Race Finish Best
+good_first -2.8 130 Race Finish Good
+good -1.6 130 Race Finish Good
+bad_first -3.5 100 Race Finish Bad
+bad -2.8 100 Race Finish Bad

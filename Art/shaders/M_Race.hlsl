@@ -3,6 +3,7 @@
 //! in N VertexNormal
 //! in V View
 //! in C Colour
+//! in LA ColourAlpha
 //! in A UV 0
 //! in B UV 1
 //! in D UV 2
@@ -14,13 +15,14 @@
 //! param Accent vector 1.0,0.30,0.05,1
 //! param Live vector 1,0,0.35,99
 //! param Race vector 0,1,0,0
+//! param Lamps vector 1.0,0.76,0.46,0
 //! param IceN texture /Game/Tip/Tex/T_ice_n mask
 //! param IceM texture /Game/Tip/Tex/T_ice_m mask
-//! param SnowN texture /Game/Tip/Tex/T_snow_n mask
-//! param SnowM texture /Game/Tip/Tex/T_snow_m mask
+//! param Lake texture /Game/Tip/Tex/T_lake_m mask
+//! param Drift texture /Game/Tip/Tex/T_drift_m mask
 //! param Noise3 texture /Game/Tip/Tex/T_noise3 volume
 //! param Signs texture /Game/Tip/Tex/T_race colour
-//! global SunDir SunCol AmbSky AmbGround
+//! global SunDir SunCol AmbSky AmbGround Sea Beat
 //! out Base float3 BaseColor
 //! out Rough float Roughness
 //! out Metal float Metallic
@@ -28,9 +30,11 @@
 //! out Occ float Occlusion
 //! out Nrm float3 Normal
 #include "common.hlsl"
+#include "aurora.hlsl"
 // Everything a circuit is made of, one kind per triangle (C.r, see EBellyLook). C.g: light or height of the thing, C.b: near a barrier.
 // Live: x -, y how much of the accent colour, z how bright lamps are, w how many of the numbered lamps burn.
-// Race: x speed of the one who looks (m/s), y how strong the racing line is drawn, z how dark the day is
+// Race: x speed of the one who looks (m/s), y how strong the racing line is drawn, z how dark the day is, w how strong the northern lights are.
+// Lamps: the light of the masts beside the track, a: up to this distance (metres) real lights do it. C.a: how much of it arrives here
 struct FRace
 {
 	FTip T;
@@ -38,9 +42,23 @@ struct FRace
 	float Stripe(float x) { float w = max(fwidth(x), 1e-4); return saturate((0.25 - abs(frac(x) - 0.5)) / w + 0.5); }
 	/** 1 between two values */
 	float Band(float x, float a, float b) { float w = max(fwidth(x), 1e-4); return saturate((x - a) / w + 0.5) * saturate((b - x) / w + 0.5); }
-};
+	/** Crystals as large as a pixel, each with a mirror of its own. Their size goes in steps of two, so that they stay where they are */
+	float Glint(float3 P, float3 n, float3 v, float3 l, float px)
+	{
+		float lod = log2(max(px * 1.5, 0.014) / 0.014), size = 0.014 * exp2(floor(lod)), k = frac(lod), sum = 0.0;
+		for (int i = 0; i < 2; ++i)
+		{
+			float3 q = P / (size * (i ? 2.0 : 1.0)), id = floor(q);
+			float3 h = T.Hash3(id - 512.0 * floor(id / 512.0)), m = normalize(n + (h - 0.5) * 1.5);
+			sum += pow(saturate(dot(reflect(-l, m), v)), 70.0) * smoothstep(0.5, 0.1, length(frac(q) - 0.5)) * (i ? k : 1.0 - k);
+		}
+		return sum * saturate(1.6 - px * 9.0);
+	}};
 FRace R;
+R.T = T;
 float3 P = WSDemote(WP) * 0.01, n = normalize(N), v = normalize(V);
+float eye = length(ResolvedView.TranslatedWorldCameraOrigin - Parameters.WorldPosition_CamRelative) * 0.01;      // metres to whoever looks
+float2 wind = float2(0.872, 0.489), blown = float2(dot(P.xy, wind), dot(P.xy, float2(-wind.y, wind.x)));      // a place as the wind sees it
 int kind = (int)floor(C.r * 255.0 / 8.0 + 0.5);
 float px = max(length(ddx(P)), length(ddy(P)));                    // metres in a pixel
 float near = saturate(1.35 - px * 22.0), mid = saturate(1.3 - px * 5.0);
@@ -56,25 +74,49 @@ if (kind == 0)
 	float u = A.x, way = A.y, side = B.x - abs(u), off = u - B.y, lap = C.g;
 	float4 patches = Noise3.SampleLevel(Noise3Sampler, float3(P.xy * 0.021, 0.61), 0), small = Noise3.SampleLevel(Noise3Sampler, float3(P.xy * 0.13, 0.27), 0);
 	float4 lines_ = Noise3.SampleLevel(Noise3Sampler, float3(u * 0.145, way / 96.0, 0.33), 0), fine_ = Noise3.SampleLevel(Noise3Sampler, float3(u * 0.62, way / 48.0, 0.71), 0);
-	float3 im = IceM.Sample(IceMSampler, float2(u / 6.0, way / 12.0)).rgb;
 	float2 bump = IceN.Sample(IceNSampler, float2(u / 3.0, way / 8.0)).rg - 0.5;
 	float groove = exp(-off * off * 0.42) * lap;
-	float3 ice = lerp(Top.rgb, Deep.rgb, saturate(0.30 + (patches.r - 0.5) * 1.1 + groove * 0.30));
-	Base = ice * ice * float3(0.80, 0.86, 0.92);
+	// one looks into it: what lies deep passes more slowly than what lies on top. Cracks are walls that go down
+	float3 rd = refract(-v, n, 0.763);
+	float2 slide = rd.xy / max(-rd.z, 0.30), turned = float2(P.y, -P.x);
+	float skin = Lake.Sample(LakeSampler, P.xy / 7.3).r * 0.75 + Lake.Sample(LakeSampler, turned / 19.0 + 0.37).r, walls = 0.0;
+	for (int i = 1; i <= 5; ++i)
+	{
+		float2 q = P.xy + slide * (0.05 * i * (0.6 + 0.4 * i));
+		walls += (Lake.Sample(LakeSampler, q / 7.3).r * 0.6 + Lake.Sample(LakeSampler, float2(q.y, -q.x) / 19.0 + 0.37).r) * exp(-i * 0.36);
+	}
+	float2 deep1 = P.xy + slide * 0.42, deep2 = P.xy + slide * 1.2;
+	float air = Lake.Sample(LakeSampler, deep1 / 6.1 + 0.2).b, veins = Lake.Sample(LakeSampler, deep2 / 14.0).g;
+	float milky = smoothstep(0.38, 0.66, patches.r);                     // 0 black ice, 1 full of air
+	float3 dark = Deep.rgb * Deep.rgb * 0.60, light = Top.rgb * Top.rgb * 0.82;
+	float3 ice = lerp(dark, light, saturate(0.10 + milky * 0.30 + veins * (0.42 + 0.5 * milky) + walls * 0.26 - groove * 0.14));
+	ice = lerp(ice, light * 1.12, air * 0.55);
+	Base = ice;
 	// scratches of ten thousand bellies, all of them going the same way
 	float scratch = smoothstep(0.56, 0.74, lines_.r) * 0.55 + smoothstep(0.60, 0.80, fine_.r) * 0.45 * mid;
-	float frost = smoothstep(0.50, 0.74, patches.r * 0.75 + small.r * 0.25) * 0.42 * (1.0 - groove * 0.75);
+	float frost = smoothstep(0.52, 0.76, patches.r * 0.70 + small.r * 0.30) * 0.40 * (1.0 - groove * 0.8);
 	// loose snow collects at the edges, and never in a straight line
-	float edge = smoothstep(1.35 + small.r * 1.3, 0.10, side);
-	float white = saturate(frost + edge * 0.85 + scratch * (0.20 + groove * 0.16) + im.r * 0.30 * mid);
-	Base = lerp(Base, lerp(Top.rgb, 1.0, 0.62) * 0.84, white);
-	Rough = lerp(lerp(0.13, 0.055, groove), 0.60, saturate(white * 1.1));
-	Nrm = normalize(n + float3(bump * 0.16 * near + (small.rg - 0.5) * 0.07 * mid, 0.0));
-	glow = ice * ice * (AmbSky.rgb * 0.26 + SunCol.rgb * (wrap * 0.13 + through * 0.45)) * 0.8 * (1.0 - white * 0.7);
+	float edge = smoothstep(1.45 + small.r * 1.7, 0.05, side);
+	// powder on its way to somewhere else
+	float wisp = Noise3.SampleLevel(Noise3Sampler, float3(blown.x * 0.020 - Tm * 0.15, blown.y * 0.16 + small.g * 0.16, 0.45), 0).r * 0.6 + Noise3.SampleLevel(Noise3Sampler, float3(blown.x * 0.062 - Tm * 0.40, blown.y * 0.45 + small.r * 0.2, 0.83), 0).r * 0.4;
+	float powder = smoothstep(0.53, 0.74, wisp) * (0.30 + 0.35 * smoothstep(0.35, 0.65, patches.g));
+	float white = saturate(frost + edge * 0.92 + scratch * (0.16 + groove * 0.20) + skin * 0.62 + powder * 0.85);
+	Base = lerp(Base, lerp(Top.rgb, 1.0, 0.70) * 0.86, white);
+	Rough = lerp(lerp(0.12, 0.05, groove), 0.62, saturate(white * 1.1)); Spec = 0.62;
+	Nrm = normalize(n + float3(bump * 0.15 * near + (small.rg - 0.5) * 0.06 * mid, 0.0));
+	glow = ice * (AmbSky.rgb * lerp(0.26, 0.15, night) + SunCol.rgb * (wrap * 0.13 + through * 0.42)) * (1.0 - white * 0.75);
+	// the snow at the edge has its own soft light, and it glitters
+	glow += float3(0.60, 0.76, 1.0) * AmbSky.rgb * 0.16 * white + SunCol.rgb * R.Glint(P, n, v, SunDir.xyz, px) * (0.25 + white) * 2.0;
+	if (Race.w > 0.01)
+	{
+		// the sky is on fire, and the ice has seen it
+		FNorth North; North.N = Noise3; North.S = Noise3Sampler; North.Time = Sea.x;
+		float3 up = reflect(-v, normalize(n + float3((small.rg - 0.5) * 0.07 + bump * 0.05 * near, 0.0)));
+		glow += North.Look(up, InterleavedGradientNoise(Parameters.SvPosition.xy, ResolvedView.StateFrameIndexMod8), 8) * Race.w * (0.10 + 0.95 * f) * (1.0 - white * 0.8);
+	}
 	// ribs across the way: this is how one sees how fast it is
-	float rib = R.Band(frac(way / 8.0) * 8.0, 0.0, 0.16) * 0.30;
-	Base = lerp(Base, lerp(Top.rgb, 1.0, 0.8) * 0.85, rib * (1.0 - edge));
-	// ---- paint
+	float rib = R.Band(frac(way / 8.0) * 8.0, 0.0, 0.12) * 0.22;
+	Base = lerp(Base, lerp(Top.rgb, 1.0, 0.8) * 0.85, rib * (1.0 - edge));	// ---- paint
 	float3 red = float3(0.64, 0.035, 0.025), chalk = float3(0.84, 0.86, 0.88);
 	float line1 = R.Band(side, 0.30, 0.50) * lap;
 	float curb = smoothstep(0.25, 0.65, E.y * sign(u)) * lap * R.Band(side, -0.5, 1.10);
@@ -100,39 +142,46 @@ if (kind == 0)
 	// ---- the best way, and whether you are too fast for it
 	if (Race.y > 0.01 && lap > 0.5)
 	{
-		float w = frac(way / 4.0) * 4.0 + abs(off) * 0.85, a = R.Band(w, 0.9, 2.1) * R.Band(abs(off), -1.0, 0.62) * step(2.0, abs(s)) * Race.y;
+		// thin arrow heads of light, frozen into the ice. Not below the eyes, and not at the end of the world
+		float w = frac(way / 4.0) * 4.0 + abs(off) * 0.95, see = smoothstep(4.0, 11.0, eye) * smoothstep(260.0, 140.0, eye) * step(2.0, abs(s)) * Race.y;
+		float a = R.Band(w, 1.0, 1.62) * R.Band(abs(off), -1.0, 0.56), halo = smoothstep(1.05, 0.10, abs(off)) * smoothstep(1.5, 0.0, abs(w - 1.3));
 		float r = Race.x / max(D.x, 6.0);
-		float3 c = lerp(float3(0.03, 0.42, 0.95), float3(1.0, 0.62, 0.02), smoothstep(0.90, 0.99, r));
+		float3 c = lerp(float3(0.02, 0.55, 1.0), float3(1.0, 0.62, 0.02), smoothstep(0.90, 0.99, r));
 		c = lerp(c, float3(1.0, 0.03, 0.01), smoothstep(1.00, 1.10, r));
-		Base = lerp(Base, c * 0.75, a * 0.80); glow = lerp(glow, c * (0.20 + 0.25 * night), a * 0.8);
-	}
-	Occ = 1.0 - 0.55 * exp(-max(side, 0.0) * 1.5) * saturate(C.b * 1.3);
+		Base = lerp(Base, c * 0.6, a * see * 0.85); Rough = lerp(Rough, 0.3, a * see);
+		glow = lerp(glow, c * (0.55 + 0.35 * night), a * see * 0.85) + c * halo * see * 0.075;
+	}	Occ = 1.0 - 0.55 * exp(-max(side, 0.0) * 1.5) * saturate(C.b * 1.3);
 	glow += lerp(Top.rgb, 1.0, 0.5) * AmbSky.rgb * f * 0.10;
 }
 else if (kind == 1)
 {
 	// ---- snow, and rock where it is too steep for it
 	float4 big = Noise3.SampleLevel(Noise3Sampler, P * 0.0061, 0), some = Noise3.SampleLevel(Noise3Sampler, P * 0.037, 0);
-	float3 sm = SnowM.Sample(SnowMSampler, P.xy * 0.19).rgb, s1 = SnowN.Sample(SnowNSampler, P.xy * 0.19).rgb - 0.5, s2 = SnowN.Sample(SnowNSampler, P.yx * 0.031 + 0.3).rgb - 0.5;
+	float3 d1 = Drift.Sample(DriftSampler, blown / 13.0).rgb, d2 = Drift.Sample(DriftSampler, blown / 57.0 + 0.31).rgb;
+	float2 lean = (d1.rg - 0.5) * 0.85 + (d2.rg - 0.5) * 1.35;
+	lean = wind * lean.x + float2(-wind.y, wind.x) * lean.y;
 	float steep = n.z + (some.r - 0.5) * 0.34 + (big.r - 0.5) * 0.20;
-	float rock = smoothstep(0.72, 0.60, steep) * step(0.9, C.g);
-	float3 snow = float3(0.84, 0.89, 0.96) * (0.88 + 0.16 * sm.r) * (0.90 + 0.14 * some.g);
-	// hollows are blue
-	snow *= lerp(1.0, float3(0.74, 0.88, 1.03), saturate((0.55 - some.r) * 1.6 + (0.5 - big.g) * 0.5));
-	float layer = Noise3.SampleLevel(Noise3Sampler, float3(P.xy * 0.012, P.z * 0.11), 0).r;
-	float3 stone = lerp(float3(0.045, 0.052, 0.068), float3(0.17, 0.18, 0.20), saturate(layer * 1.5 - 0.2)) * (0.75 + 0.5 * some.g);
+	float rock = smoothstep(0.72, 0.60, steep) * step(0.9, C.g), high = d1.b * 0.45 + d2.b * 0.55;
+	Nrm = normalize(n + float3(lean, 0.0) * (1.0 - rock * 0.5) + (some.rgb - 0.5) * rock * 0.9);
+	// backs are white, hollows are blue
+	float3 snow = lerp(float3(0.50, 0.68, 0.92), float3(0.80, 0.85, 0.92), smoothstep(0.20, 0.66, high + (some.g - 0.5) * 0.35)) * (0.90 + 0.16 * some.g);
+	float layer = Noise3.SampleLevel(Noise3Sampler, float3(P.xy * 0.012, P.z * 0.11), 0).r, ledge = smoothstep(0.52, 0.66, layer + (some.b - 0.5) * 0.4) * smoothstep(0.30, 0.62, steep);
+	float3 stone = lerp(float3(0.050, 0.056, 0.074), float3(0.20, 0.205, 0.225), saturate(layer * 1.5 - 0.2)) * (0.72 + 0.56 * some.g);
+	rock *= 1.0 - ledge * 0.85;
 	Base = lerp(snow, stone, rock) * lerp(0.55, 1.0, C.g);
-	Rough = lerp(0.86, 0.72, rock); Spec = lerp(0.24, 0.35, rock);
-	Nrm = normalize(n + float3(s1.xy * 0.75 * mid + s2.xy * 0.9, 0.0) * (1.0 - rock * 0.5) + (some.rgb - 0.5) * rock * 0.9);
+	Rough = lerp(0.82, 0.70, rock); Spec = lerp(0.24, 0.35, rock);
 	// where the sea licks at it
 	float shore = smoothstep(2.4, 0.5, P.z + (some.r - 0.5) * 1.8) * step(0.9, C.g);
 	Base = lerp(Base, lerp(Top.rgb, Deep.rgb, 0.55) * 0.55, shore); Rough = lerp(Rough, 0.16, shore);
-	glow = float3(0.60, 0.74, 0.96) * AmbSky.rgb * 0.30 * (1.0 - rock * 0.9) * (1.0 - shore * 0.6) * C.g;
-	Occ = lerp(0.55, 1.0, C.g);
-	float spark = step(0.988, R.T.Hash1(floor(P * 48.0))) * near * (1.0 - rock);
-	glow += spark * SunCol.rgb * pow(saturate(dot(reflect(-v, n), SunDir.xyz) * 0.5 + 0.5), 6.0) * 1.4;
-}
-else if (kind == 2)
+	// light goes into snow and comes out again somewhere else, a little bluer
+	float toSun = dot(Nrm, SunDir.xyz), soft = saturate((toSun + 0.45) / 1.45) - saturate(toSun);
+	glow = (float3(0.52, 0.72, 1.0) * AmbSky.rgb * (0.12 + 0.14 * high) + SunCol.rgb * float3(0.62, 0.80, 1.0) * soft * 0.40) * (1.0 - rock * 0.9) * (1.0 - shore * 0.6) * C.g;
+	Occ = lerp(0.55, 1.0, C.g) * lerp(1.0, 0.78, smoothstep(0.45, 0.10, high));
+	glow += SunCol.rgb * R.Glint(P, Nrm, v, SunDir.xyz, px) * (1.0 - rock) * (1.0 - shore) * 3.2;
+	// powder runs over the backs, close to the ground
+	float wisp = Noise3.SampleLevel(Noise3Sampler, float3(blown.x * 0.018 - Tm * 0.13, blown.y * 0.12, 0.45), 0).r;
+	glow += smoothstep(0.56, 0.74, wisp) * (AmbSky.rgb * 0.10 + SunCol.rgb * 0.07) * (1.0 - rock) * C.g;
+}else if (kind == 2)
 {
 	// ---- where the ice breaks off
 	float2 uv = abs(n.x) > abs(n.y) ? P.yz : P.xz;
@@ -174,6 +223,13 @@ else if (kind == 6)
 	if (E.x > 0.5) on = Live.y > 0.5 ? float3(0.05, 1.0, 0.22) : paint;
 	Base = lerp(0.03, on * 0.4, lit); Rough = 0.35;
 	glow = on * lit * (0.6 + 4.0 * Live.z);
+}
+else if (kind == 13)
+{
+	// ---- bulbs of a fair: the light runs through them. E.x: when it is their turn
+	float run = frac(E.x / 12.0 - Tm * 0.55), on = 0.30 + 0.70 * smoothstep(0.55, 0.95, run) + 0.35 * step(0.985, R.T.Hash1(floor(float3(E.x, Tm * 9.0, P.z))));
+	Base = paint * 0.5; Rough = 0.3;
+	glow = paint * on * (0.35 + 5.5 * night) * (1.0 + Beat.w * (0.9 * exp(-4.5 * frac(Tm * Beat.y + Beat.x)) - 0.25));
 }
 else if (kind == 7)
 {
@@ -224,4 +280,6 @@ else
 	Base = lerp(Base, float3(0.82, 0.87, 0.95), dust); Rough = lerp(Rough, 0.85, dust);
 	glow = Base * (AmbSky.rgb * 0.05 + night * 0.03);
 }
+// the masts beside the track. Where they are near, real lights take over
+glow += Base * Lamps.rgb * LA * (Lamps.a > 0.0 ? smoothstep(Lamps.a * 0.72, Lamps.a, eye) : 1.0);
 return max(glow, 0.0);

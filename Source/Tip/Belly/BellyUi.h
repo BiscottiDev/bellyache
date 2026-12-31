@@ -44,6 +44,8 @@ private:
 	FVector2f Local(const FGeometry& Geo, const FVector2D& Screen) const { return FVector2f(Geo.AbsoluteToLocal(Screen)) / FMath::Max(LastScale, 0.01f); }
 	bool Menu() const;
 	void Pad();
+	/** What the pad would press first on a page that has just opened */
+	void First(uint32 Id) { if (bFreshPage) { Touch.Focus = Id; bFreshPage = false; } }
 	void Back();
 	void Paint(FTipCanvas& U);
 	void Sheet(FTipCanvas& U, const FTipRect& R);
@@ -69,6 +71,7 @@ private:
 	void Dial(FTipCanvas& U, float X, float Y);
 	void Rhythm(FTipCanvas& U, float X, float Y);
 	void Lights(FTipCanvas& U);
+	void Pace(FTipCanvas& U, float X, float Y);
 	void Circuit(FTipCanvas& U, const FTipRect& R, int32 Level, float Thick, bool bLive);
 	const FBellyMap& MapOf(int32 Level);
 
@@ -76,10 +79,18 @@ private:
 	FTipTouch Touch;
 	float Clock = 0.f, Dt = 0.016f, LastScale = 1.f, CaretT = 0.f;
 	TOptional<bool> MouseWas;
+	FVector2f WayWas = FVector2f::ZeroVector;      // where the stick was pushed, and how long until it counts again
+	float WayT = 0.f;
+	int32 PadsWere = 0, PageWas = -1;
+	bool bFreshPage = false;
+	float OkAt = -9.f;                     // when somebody pressed last
+	TMap<int32, uint32> FocusOf;           // where the pad was on a page that comes back
 	uint32 Field = 0;
 	FString* FieldText = nullptr;
 	int32 FieldMax = 0;
 	int32 Chosen = 1;
+	struct FNoted { FString Name; TArray<FVector2f> Shape; float Speed = 0.f, Away = 0.f; };
+	FNoted Noted;                          // the corner the co-driver speaks about, also while the words fade
 	float HintTop = 0.f;                   // the upper edge of the hint that is on the screen: whoever speaks stays above it
 	TMap<int32, FBellyMap> Maps;
 	FString Joining, NameNow;

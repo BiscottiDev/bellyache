@@ -100,7 +100,6 @@ void ATipSky::Step(const FTipSkyIn& In, float Dt)
 	double Height = Up > 0.0 ? 46.0 * FMath::Pow(Up, 0.85) : 30.0 * Up;
 	if (In.Mood == 1) Height = 4.6 + 2.6 * Up;
 	if (In.Mood == 2) Height = -14.0;
-	Height = FMath::Lerp(Height, FMath::Min(Height, -13.0), (double)Tip::Smooth(In.Aurora, 0.f, 1.f));
 	Height = FMath::Lerp(Height, FMath::Min(Height, -8.0), (double)Tip::Smooth(In.Meteors, 0.f, 1.f));
 	SunHeight = (float)Height;
 	const double Around = 128.0 + FMath::RadiansToDegrees(A) * 0.62;
@@ -109,13 +108,21 @@ void ATipSky::Step(const FTipSkyIn& In, float Dt)
 	Day = Tip::Smooth(SunHeight, -7.f, 7.f);
 	Glow = Tip::Smooth(SunHeight, -6.f, 3.f) * (1.f - Tip::Smooth(SunHeight, 9.f, 24.f));
 	const float Over = FMath::Max(In.Storm, In.Mood == 4 ? 0.35f : 0.f);
+	// northern lights are always there. One only has to wait until it is dark, and even then they come and go
+	North = In.Aurora * Tip::Smooth(SunHeight, -3.f, -11.f) * (1.f - 0.8f * Over) * (0.86f + 0.14f * (float)FMath::Sin(Clock * 0.23) + 0.08f * (float)FMath::Sin(Clock * 0.61 + 1.0));
 
 	// ---- the sun: the air colours it by itself, we only dim it behind clouds
-	const float SunLux = 7.2f * Mo.Sun * Tip::Smooth(SunHeight, -3.f, 1.5f) * (1.f - 0.93f * Over) * (1.f + 0.25f * In.Heat);
+	const float SunLux = 7.2f * Mo.Sun * (1.f + 1.5f * Glow) * Tip::Smooth(SunHeight, -3.f, 1.5f) * (1.f - 0.93f * Over) * (1.f + 0.25f * In.Heat);
 	Sun->SetWorldRotation((-SunDir).Rotation());
 	Sun->SetIntensity(SunLux);
 	Sun->SetLightColor(Mo.SunTint);
 	Sun->SetVisibility(SunHeight > -9.f);
+	const bool bShafts = UTipSettings::Get()->Level() > 0 && SunLux > 0.3f && Over < 0.5f;
+	if (Sun->bEnableLightShaftBloom != (bShafts ? 1u : 0u)) Sun->SetEnableLightShaftBloom(bShafts);
+	// rays, but not over everything: somebody has to see the next corner
+	Sun->SetBloomScale(0.045f + 0.035f * Glow);
+	Sun->SetBloomThreshold(0.35f + 0.45f * Glow);
+	Sun->SetBloomTint(FMath::Lerp(FLinearColor(1.f, 0.95f, 0.85f), FLinearColor(1.f, 0.66f, 0.36f), Glow).ToFColor(true));
 	const float MoonLux = 0.62f * (1.f - Tip::Smooth(SunHeight, -8.f, -2.f)) * (1.f - 0.85f * Over);
 	Moon->SetWorldRotation((-MoonDir).Rotation());
 	Moon->SetIntensity(MoonLux);
@@ -132,7 +139,9 @@ void ATipSky::Step(const FTipSkyIn& In, float Dt)
 	{
 		Air->SetRayleighScattering(Mo.Rayleigh);
 		Air->SetRayleighScatteringScale(0.0331f);
-		Air->SetOtherAbsorptionScale(0.001881f * (1.f + 2.6f * Glow));          // takes the green out of the evening
+		Air->SetOtherAbsorptionScale(0.001881f * (1.f + 1.1f * Glow));          // takes the green out of the evening
+		// bluer above than nature has it: what is white below needs something to stand against
+		Air->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor(1.f, 1.f, 1.f), FLinearColor(1.20f, 1.42f, 1.85f), Day * (1.f - 0.75f * Glow) * (1.f - Over)));
 		Air->SetMieScatteringScale(0.004f * Mo.Mie * (1.f + 2.f * In.Heat));
 		Air->SetMieAnisotropy(0.78f);
 	}
@@ -152,7 +161,7 @@ void ATipSky::Step(const FTipSkyIn& In, float Dt)
 	LightColour = SunSeen + MoonSeen;
 	const FLinearColor DayUp(0.24f, 0.42f, 0.72f), DuskUp(0.20f, 0.20f, 0.34f), NightUp(0.014f, 0.026f, 0.055f), Grey(0.44f, 0.50f, 0.58f);
 	AmbientUp = FMath::Lerp(NightUp, FMath::Lerp(DayUp, DuskUp, Glow), Day);
-	AmbientUp = FMath::Lerp(AmbientUp, Grey * (0.08f + 0.92f * Day), Over * 0.9f) + FLinearColor(0.004f, 0.050f, 0.034f) * In.Aurora;
+	AmbientUp = FMath::Lerp(AmbientUp, Grey * (0.08f + 0.92f * Day), Over * 0.9f) + FLinearColor(0.006f, 0.040f, 0.028f) * North;
 	AmbientDown = AmbientUp * FLinearColor(0.42f, 0.50f, 0.55f);
 
 	// under water the picture gets its own veil (M_Under)
@@ -178,7 +187,9 @@ void ATipSky::Step(const FTipSkyIn& In, float Dt)
 		DomeMat->SetScalarParameterValue("Steps", Steps[UTipSettings::Get()->Level()]);
 		DomeMat->SetVectorParameterValue("Moon", FLinearColor((float)MoonDir.X, (float)MoonDir.Y, (float)MoonDir.Z, 1.f - Day));
 		DomeMat->SetVectorParameterValue("Sun", FLinearColor((float)SunDir.X, (float)SunDir.Y, (float)SunDir.Z, Day));
-		DomeMat->SetVectorParameterValue("Show", FLinearColor(In.Aurora + (In.Mood == 2 ? 0.55f : 0.f), Over, In.Meteors, Glow));
+		DomeMat->SetVectorParameterValue("Show", FLinearColor(North, Over, FMath::Max(In.Meteors, 0.10f * North), Glow));
+		DomeMat->SetScalarParameterValue("Turn", (float)A);
+		DomeMat->SetScalarParameterValue("Cover", FMath::Lerp(0.40f, 0.40f - 0.17f * FMath::Min(1.f, In.Aurora), 1.f - Day));
 	}
 	bFirst = false;
 }
@@ -194,13 +205,13 @@ void ATipSky::Lens(FMinimalViewInfo& Out) const
 	S.AutoExposureApplyPhysicalCameraExposure = false;
 	S.bOverride_AutoExposureBias = true;
 	const float Dark = 1.f - Day;
-	S.AutoExposureBias = -0.55f + 2.1f * Dark + 0.55f * Glow * Day + 0.75f * Now.Storm * Day + 0.6f * Now.Cave * (1.f - 0.5f * Dark) + 0.75f * Tip::Smooth(Now.Depth, 0.f, 500.f);
+	S.AutoExposureBias = -0.52f + 2.11f * Dark + 0.55f * Glow * Day + 0.75f * Now.Storm * Day + 0.6f * Now.Cave * (1.f - 0.5f * Dark) + 0.75f * Tip::Smooth(Now.Depth, 0.f, 500.f);
 	S.bOverride_BloomIntensity = true;
 	S.BloomIntensity = 0.45f;
 	S.bOverride_BloomThreshold = true;
 	S.BloomThreshold = -1.f;
 	S.bOverride_VignetteIntensity = true;
-	S.VignetteIntensity = 0.28f;
+	S.VignetteIntensity = 0.20f;
 	S.bOverride_AmbientOcclusionIntensity = true;
 	S.AmbientOcclusionIntensity = 0.75f;
 	// without this the engine darkens what shines by itself as well: ice in a cave would turn black
@@ -213,7 +224,11 @@ void ATipSky::Lens(FMinimalViewInfo& Out) const
 	S.bOverride_FilmToe = true;
 	S.FilmToe = 0.52f;
 	S.bOverride_ColorSaturation = true;
-	S.ColorSaturation = FVector4(1.04, 1.04, 1.04, 1.0);
+	S.ColorSaturation = FVector4(1.12, 1.12, 1.12, 1.0);
+	S.bOverride_ColorGainShadows = true;
+	S.ColorGainShadows = FMath::Lerp(FVector4(0.90, 1.00, 1.16, 1.0), FVector4(0.94, 1.02, 1.12, 1.0), (double)Dark);
+	S.bOverride_ColorGainHighlights = true;
+	S.ColorGainHighlights = FVector4(1.0 + 0.05 * Glow, 1.0, 1.0 - 0.06 * Glow, 1.0);
 	S.bOverride_ColorContrast = true;
-	S.ColorContrast = FVector4(1.02, 1.02, 1.02, 1.0);
+	S.ColorContrast = FVector4(1.05, 1.05, 1.05, 1.0);
 }

@@ -1,4 +1,4 @@
-﻿# Paints everything that is written beside a circuit into one picture: Art\textures\T_race.png, and says in Content\Data\signs.txt what is where.
+# Paints everything that is written beside a circuit into one picture: Art\textures\T_race.png, and says in Content\Data\signs.txt what is where.
 # The names of corners and short cuts are read from Source\Tip\Belly\BellyLevels.cpp. Afterwards: import with -run=TipImport -only=tex -name=T_race
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
@@ -104,6 +104,22 @@ public static class Painter
 			using (Brush b = new SolidBrush(Hex(ink))) using (Pen p = new Pen(Hex(extra), (float)rim)) Text(g, text, font, (FontStyle)style, In(r, side, deco == 2 || deco == 5 ? 15 : 10), b, (float)lean, rim > 0 ? p : null);
 		});
 	}
+	static int Sheet = 0;
+	/** An old sheet, a broad brush, and nobody who can spell. Letters sit a little crooked */
+	public static void Banner(string text, int back, int ink, double seed)
+	{
+		Cell("fan:" + Sheet++, 1, 1, (g, r) =>
+		{
+			Fill(g, back, 0, 0, r.Width, r.Height);
+			Random d = new Random((int)seed);
+			// folds in the cloth
+			for (int i = 0; i < 9; ++i) { float x = (float)(d.NextDouble() * r.Width); using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(x - 1, 0, 34, r.Height), Color.FromArgb(38, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 0f)) g.FillRectangle(b, x, 0, 32, r.Height); }
+			string[] fonts = { "Segoe Print", "Comic Sans MS", "Ink Free" };
+			using (Brush b = new SolidBrush(Hex(ink))) Text(g, text, fonts[Sheet % 2], FontStyle.Bold, In(r, 14, 9), b, (float)(d.NextDouble() * 0.12 - 0.06), null);
+			// paint runs
+			using (Pen p = new Pen(Hex(ink), 2.2f)) for (int i = 0; i < 7; ++i) { float x = 26 + (float)(d.NextDouble() * (r.Width - 52)), y = 34 + (float)(d.NextDouble() * 10); Color c = Bmp.GetPixel((int)Math.Min(Bmp.Width - 1, g.Transform.OffsetX + x), (int)Math.Min(Bmp.Height - 1, g.Transform.OffsetY + y)); if (Math.Abs(c.R - ((ink >> 16) & 255)) < 40 && Math.Abs(c.G - ((ink >> 8) & 255)) < 40) g.DrawLine(p, x, y, x, y + 8 + (float)(d.NextDouble() * 14)); }
+		});
+	}
 	public static void Rest()
 	{
 		foreach (int dir in new int[] { 1, -1 })
@@ -181,6 +197,10 @@ $ads = @(
 	@('UNCLE FLO''S ICE CUBES - NOW COLDER', 'Trebuchet MS', 1, 0xdff4ff, 0x0b5f92, 0x0b5f92, 5, 0, 0), @('PROFESSIONAL FALLING SINCE TUESDAY', 'Bahnschrift SemiBold Condensed', 0, 0x202a36, 0xffc21a, 0xffc21a, 2, 0, 0), @('FLIPPERTON WATCHES', 'Georgia', 1, 0x0b3b2e, 0xe9d9a6, 0xe9d9a6, 2, 0, 0)
 )
 foreach ($a in $ads) { [Painter]::Ad($a[0], $a[1], $a[2], $a[3], $a[4], $a[5], $a[6], $a[7], $a[8]) }
+$sheets = @('GO BRENDA GO', 'WE CAME FOR THE SNACKS', 'HONK IF YOU ARE COLD', 'MY SON IS THE SLOW ONE', 'FASTER, GARY. PLEASE.', 'BEANS 4 EVER', 'IS THIS THE QUEUE?', 'MARRY ME, CAPTAIN FLOPS', 'I CAN SEE MY HOUSE', 'TURN! TURN! TURN!',
+	'BELLY FIRST, THINK LATER', 'TODAY IS LAUNDRY DAY', 'HI MUM, STILL COLD', 'NICE HAT, LOSER', 'UNCLE FLO OWES ME A FISH', 'WADDLE HARDER', 'THIS SIDE UP', 'SEND BLANKETS')
+$inks = @(@(0xf4f1e6, 0xc01820), @(0xe9eef4, 0x123a86), @(0xfff0b8, 0x20242c), @(0xf6f6f4, 0x0f6a34), @(0xffd9e4, 0x8a1050), @(0x2a5caa, 0xffffff), @(0xc92a22, 0xfff3d0))
+for ($i = 0; $i -lt $sheets.Count; $i++) { $k = $inks[($i * 3 + 1) % $inks.Count]; [Painter]::Banner($sheets[$i], $k[0], $k[1], $i * 77 + 5) }
 $seen = @{}
 foreach ($m in [regex]::Matches($src, 'T\.Place\(\d+, TEXT\("((?:[^"\\]|\\.)*)"\)')) { $n = & $plain $m.Groups[1].Value; if (-not $seen[$n]) { $seen[$n] = 1; [Painter]::Corner($n) } }
 foreach ($m in [regex]::Matches($src, 'T\.Cut\(TEXT\("((?:[^"\\]|\\.)*)"\)')) { [Painter]::Cut((& $plain $m.Groups[1].Value)) }

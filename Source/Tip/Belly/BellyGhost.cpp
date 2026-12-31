@@ -33,9 +33,10 @@ double FBellyGhost::TimeAt(double Way) const
 
 void FBellyGhost::Write(FArchive& A)
 {
-	uint32 Magic = 0x594C4C42, Version = 3;
+	// 4: rounder corners and more laps. Whoever ran before that ran somewhere else
+	uint32 Magic = 0x594C4C42, Version = 4;
 	A << Magic << Version;
-	if (Magic != 0x594C4C42 || Version != 3) { A.SetError(); return; }
+	if (Magic != 0x594C4C42 || Version != 4) { A.SetError(); return; }
 	A << Name << Level << Colour << Deaths << Hat << Time << Fish;
 	int32 N = Samples.Num();
 	A << N;
@@ -92,8 +93,8 @@ FBellySkill BellyRivals::Skill(int32 i, int32 Hard)
 	// slowest and fastest of each mood. Measured against fingers on a keyboard (BellyBot): on the first evening somebody beats the
 	// slower half of the first mood, after some practice all of it and the slower half of the second
 	struct FRange { float Pace, Shaky, Hops, Beans; };
-	static const FRange Low[Moods] = { { 0.60f, 0.130f, 0.02f, 0.00f }, { 0.76f, 0.095f, 0.26f, 0.15f }, { 0.89f, 0.052f, 0.78f, 0.50f } };
-	static const FRange Top[Moods] = { { 0.79f, 0.085f, 0.34f, 0.25f }, { 0.93f, 0.045f, 0.82f, 0.65f }, { 1.00f, 0.012f, 1.00f, 1.00f } };
+	static const FRange Low[Moods] = { { 0.55f, 0.135f, 0.00f, 0.00f }, { 0.73f, 0.098f, 0.22f, 0.12f }, { 0.88f, 0.054f, 0.74f, 0.50f } };
+	static const FRange Top[Moods] = { { 0.77f, 0.090f, 0.28f, 0.20f }, { 0.91f, 0.050f, 0.72f, 0.55f }, { 1.00f, 0.012f, 1.00f, 1.00f } };
 	const FRange &A = Low[FMath::Clamp(Hard, 0, Moods - 1)], &B = Top[FMath::Clamp(Hard, 0, Moods - 1)];
 	FBellySkill S;
 	S.Name = W.Name;

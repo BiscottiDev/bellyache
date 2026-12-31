@@ -1,0 +1,24 @@
+The music of Bellyache
+======================
+
+All of it is by MintoDog, https://opengameart.org/users/mintodog , who has put it into the public domain:
+CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Nobody has to be named for it. MintoDog is named here because the music is good.
+
+The files are used as they came. The game only sets how loud they are (Content\Data\music.txt).
+
+Title                    Racing Game Title      https://opengameart.org/content/racing-game-title
+Menus                    Racing Game Menu       https://opengameart.org/content/racing-game-menu
+ 1 Daytuna               Sunny City             https://opengameart.org/content/sunny-city
+ 2 Brrrands Hatch        Sky Blue Street        https://opengameart.org/content/sky-blue-street
+ 3 Slipperstone          Pure Raceway           https://opengameart.org/content/pure-raceway
+ 4 Laguna Freezeca       Cool Highway           https://opengameart.org/content/cool-highway-remake
+ 5 Flockenheim           Hot Roadway            https://opengameart.org/content/hot-roadway-remake
+ 6 Le Manchot            Neon Sign Circuit      https://opengameart.org/content/neon-sign-circuit-remake
+ 7 Monacold              Fever Stadium          https://opengameart.org/content/fever-stadium
+ 8 Suzukold              Blossom Mountain       https://opengameart.org/content/blossom-mountainremake
+ 9 Spa-Frozenchamps      Joyful Jungle          https://opengameart.org/content/joyful-jungle
+10 The Nuerbergring      Darkness Road          https://opengameart.org/content/darkness-roadremake
+Grid, last lap, finish   Racing Game Finish     https://opengameart.org/content/racing-game-finish-jingle
+
+Looked up in December 2026.

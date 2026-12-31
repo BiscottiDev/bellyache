@@ -1,10 +1,13 @@
 // Who comes and goes, the flow of a game, keys, the race itself, and friends far away.
 #include "Belly/BellyStage.h"
 
+#include "Belly/BellyPad.h"
+
 #include <atomic>
 
 #include "Anim/TipPenguin.h"
 #include "Async/Async.h"
+#include "Audio/TipMusic.h"
 #include "Audio/TipSound.h"
 #include "Belly/BellyBot.h"
 #include "Belly/BellyGame.h"
@@ -12,6 +15,7 @@
 #include "Belly/BellySave.h"
 #include "Belly/BellyUi.h"
 #include "Belly/BellyWords.h"
+#include "Core/Items.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -75,8 +79,9 @@ void ABellyStage::Begin()
 	}
 	Turn(Boss->Online() ? EBellyPage::Lobby : EBellyPage::Title);
 	if (!BellyNet::Trouble.IsEmpty() && !Boss->Online()) Turn(EBellyPage::Net);
-	Tone("swell_title", 1.f);
 }
+
+const UTipMusic* ABellyStage::Music() const { return Sound ? Sound->Tunes() : nullptr; }
 
 void ABellyStage::EndPlay(const EEndPlayReason::Type Why)
 {
@@ -155,6 +160,7 @@ void ABellyStage::Go(EBellyMode To)
 	Left = 0.0;
 	DeadT = FlatT = 0.f;
 	Countdown = To == EBellyMode::Ready ? LampsLong + IntroLong : 0.f;
+	bAgain = bLastPart = false;
 	Pressed = -1.f;
 	CountSaid = 0;
 	NewRun = FBellyGhost();
@@ -180,6 +186,12 @@ void ABellyStage::Go(EBellyMode To)
 	LastPlace = Place();
 	PlaceT = 0.f;
 	if (To == EBellyMode::Ready) Say(L->Motto, 5.5f);
+	if (Sound && Sound->Tunes())
+	{
+		TArray<FName> Soon = { "title", "menu" };
+		if (To == EBellyMode::Ready) Soon.Append({ *L->Tune, *(L->Tune + TEXT("_last")), "grid", "final_lap", "best_first", "best", "good_first", "good", "bad_first", "bad" });
+		Sound->Tunes()->Fetch(Soon);
+	}
 }
 
 FBellyRacer& ABellyStage::Enter(const FString& Name, int32 Colour, const FString& Hat, bool bGhost)
@@ -276,6 +288,7 @@ void ABellyStage::Restart()
 	++UBellySave::Get()->Of(L->Number).Tries;
 	Go(EBellyMode::Ready);
 	Lines.Reset();
+	bAgain = true;
 	Countdown = LampsLong + 0.35f;
 	Turn(EBellyPage::Play);
 }
@@ -440,11 +453,14 @@ void ABellyStage::Won()
 	Pilot.Mood = 0.72f;
 	Pilot.Begin(*L, Seed, true);
 	const bool bGood = WonPlace == 1 || (WonPlace == 0 && WonMedal <= 1);
-	Tone(bGood ? "swell_big_rise" : "banner");
-	Tone("happy");
+	Tone("cheer", bGood ? 1.f : 0.6f);
+	Tone("happy", 0.8f);
 	if (WonPlace > 0) Shout(WonPlace == 1 ? FString(TEXT("YOU WON")) : BellyWords::Place(WonPlace).ToUpper(), WonPlace == 1 ? TipInk::Gold : TipInk::White, 1.5f);
 	else Shout(bRecord && WonBefore > 0.f ? TEXT("NEW RECORD") : TEXT("FINISH"), TipInk::Gold, 1.3f);
 	Fx->Stars(S.P * Cm + S.V * 45.0 + FVector(0, 0, 260), 46, FLinearColor(1.f, 0.7f, 0.15f), 6.f, 0.3f, 2.f);
+	PartyT = 0.f;
+	PartyK = bGood ? 1.f : (WonPlace > 0 && WonPlace <= 3) || WonMedal <= 2 ? 0.7f : 0.35f;
+	PartyPaper = PartyFire = 0;
 }
 
 /** The board at the end. Whoever is still out there gets the time they will probably need */
@@ -487,39 +503,73 @@ void ABellyStage::Settle()
 
 void ABellyStage::ReadKeys(float Dt)
 {
+	using EPad = FBellyPadState;
 	FBellyKeys K;
 	APlayerController* C = Boss;
+	const UTipSettings* T = UTipSettings::Get();
 	const bool bTyping = Ui && Ui->Typing();
 	const auto Down = [&](std::initializer_list<FKey> All) { if (!bTyping) for (const FKey& Q : All) if (C->IsInputKeyDown(Q)) return true; return false; };
 	const auto Hit = [&](std::initializer_list<FKey> All) { if (!bTyping) for (const FKey& Q : All) if (C->WasInputKeyJustPressed(Q)) return true; return false; };
-	K.bEsc = Hit({ EKeys::Escape, EKeys::Gamepad_Special_Right });
+	// the pad comes straight from the hand: the engine is not asked
+	const FBellyPadState P = BellyPad::Now();
+	const uint32 New = P.Keys & ~PadWas;
+	PadWas = P.Keys;
+	FTipCanvas::bShapes = T->Symbols == 1 || (T->Symbols == 0 && BellyPad::Sony());
+	K.bEsc = Hit({ EKeys::Escape }) || (New & EPad::Menu);
+	if (P.Busy()) bPad = true;
 	if (Page == EBellyPage::Play)
 	{
-		K.Steer = (Down({ EKeys::D, EKeys::Right, EKeys::Gamepad_DPad_Right }) ? 1.f : 0.f) - (Down({ EKeys::A, EKeys::Left, EKeys::Gamepad_DPad_Left }) ? 1.f : 0.f);
-		const float Stick = C->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), Far = FMath::Clamp((FMath::Abs(Stick) - 0.12f) / 0.80f, 0.f, 1.f);
+		K.Steer = (Down({ EKeys::D, EKeys::Right }) || P.Is(EPad::Right) ? 1.f : 0.f) - (Down({ EKeys::A, EKeys::Left }) || P.Is(EPad::Left) ? 1.f : 0.f);
 		// the first half of the stick is for the fine work
-		if (Far > 0.f) K.Steer = FMath::Sign(Stick) * FMath::Pow(Far, 1.35f);
-		K.Paddle = Down({ EKeys::W, EKeys::Up }) ? 1.f : C->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
-		K.Brake = Down({ EKeys::S, EKeys::Down }) ? 1.f : C->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
-		K.bJump = Down({ EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom });
-		K.bFart = Down({ EKeys::LeftShift, EKeys::RightShift, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_RightShoulder });
-		K.bBehind = Down({ EKeys::C, EKeys::MiddleMouseButton, EKeys::Gamepad_RightThumbstick });
-		K.bBack = Hit({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
-		K.bRestart = Hit({ EKeys::BackSpace, EKeys::Gamepad_Special_Left });
-		K.bSquawk = Hit({ EKeys::Q, EKeys::RightMouseButton, EKeys::Gamepad_FaceButton_Right });
-		if (Far > 0.2f || C->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) > 0.3f || Down({ EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left })) bPad = true;
-		else if (Down({ EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::SpaceBar, EKeys::Up, EKeys::Left, EKeys::Right, EKeys::Down, EKeys::LeftShift })) bPad = false;
-		const UTipSettings* T = UTipSettings::Get();
+		if (K.Steer == 0.f && P.Lx != 0.f) K.Steer = FMath::Sign(P.Lx) * FMath::Pow(FMath::Min(1.f, FMath::Abs(P.Lx) * 1.04f), 1.2f);
+		K.Paddle = Down({ EKeys::W, EKeys::Up }) ? 1.f : P.R2;
+		K.Brake = Down({ EKeys::S, EKeys::Down }) ? 1.f : P.L2;
+		K.bJump = Down({ EKeys::SpaceBar }) || P.Is(EPad::A | EPad::BackR);
+		K.bFart = Down({ EKeys::LeftShift, EKeys::RightShift, EKeys::LeftMouseButton }) || P.Is(EPad::X | EPad::R1 | EPad::BackL);
+		K.bBehind = Down({ EKeys::C, EKeys::MiddleMouseButton }) || P.Is(EPad::R3 | EPad::L1);
+		K.bBack = Hit({ EKeys::R }) || (New & EPad::Y);
+		K.bRestart = Hit({ EKeys::BackSpace }) || (New & EPad::View);
+		K.bSquawk = Hit({ EKeys::Q, EKeys::RightMouseButton }) || (New & EPad::B);
+		if (!P.Busy() && Down({ EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::SpaceBar, EKeys::Up, EKeys::Left, EKeys::Right, EKeys::Down, EKeys::LeftShift })) bPad = false;
 		float Dx = 0.f, Dy = 0.f;
 		C->GetInputMouseDelta(Dx, Dy);
 		K.Look = FVector2D(Dx, Dy) * 2.2 * T->MouseSpeed;
-		const FVector2D Right(C->GetInputAnalogKeyState(EKeys::Gamepad_RightX), C->GetInputAnalogKeyState(EKeys::Gamepad_RightY));
-		if (Right.Size() > 0.2) K.Look += Right * 190.0 * Dt * T->PadSpeed;
+		const FVector2D Right(P.Rx, P.Ry);
+		if (Right.Size() > 0.12) K.Look += Right * 190.0 * Dt * T->PadSpeed;
 		if (T->bInvert) K.Look.Y = -K.Look.Y;
 	}
 	Keys = K;
+	Feel(Dt);
 }
 
+/** What the hands feel, and the light of the pad */
+void ABellyStage::Rumble(float Strong, float Weak, float Seconds)
+{
+	if (const float K = UTipSettings::Get()->Rumble; K > 0.f && !bPilot) BellyPad::Shake(Strong * K, Weak * K, Seconds);
+}
+
+void ABellyStage::Feel(float Dt)
+{
+	const bool bRace = Page == EBellyPage::Play && Mode == EBellyMode::Run && !S.bDead, bOn = UTipSettings::Get()->Rumble > 0.f;
+	FeelT += Dt;
+	if (bRace && FeelT > 0.05f)
+	{
+		FeelT = 0.f;
+		const float Fast = FMath::Clamp((float)S.Speed() / 60.f, 0.f, 1.f);
+		if (S.bFart) Rumble(0.34f, 0.22f, 0.09f);
+		if (S.bScrape) Rumble(0.30f, 0.45f, 0.09f);
+		else if (S.bSnow) Rumble(0.10f, 0.26f * Fast, 0.09f);
+		else if (S.bDrift) Rumble(0.16f, 0.20f * Fast, 0.09f);
+		else if (S.bGround && FMath::Abs(S.Slip) > 0.16) Rumble(0.f, 0.16f * Fast, 0.09f);
+	}
+	BellyPad::Triggers(bRace && bOn ? EBellyTrigger::Stiff : EBellyTrigger::Free, bRace && bOn ? S.bFart ? EBellyTrigger::Buzz : EBellyTrigger::Soft : EBellyTrigger::Free);
+	// the colour of the penguin; brighter with every good landing, green with beans
+	const FLinearColor Own = TipInk::Hex(tip::COLORS[(size_t)(UTipSettings::Get()->Colour & 7)]);
+	FLinearColor L1 = Own * 0.35f;
+	if (S.bDead && Mode == EBellyMode::Run) L1 = FLinearColor(0.7f, 0.02f, 0.f);
+	else if (bRace) L1 = S.bFart ? FLinearColor(0.25f, 1.f, 0.05f) * (0.6f + 0.4f * FMath::Sin((float)S.Clock * 40.f)) : FMath::Lerp(Own * 0.4f, FLinearColor(1.f, 0.62f, 0.06f), FMath::Clamp(S.Chain / 14.f, 0.f, 1.f));
+	BellyPad::Light(L1);
+}
 // ------------------------------------------------------------------------------------------------ the race
 
 void ABellyStage::Slide(float Dt)
@@ -605,6 +655,7 @@ void ABellyStage::HearOther(FBellyRacer& R, const TArray<FBellyNote>& Notes)
 		case EBellyEvent::Rail: Sound->Play("slap", At, 0.7f, 0.85f); Fx->Chips(At, 5, 3.f, 0.05f, 0); R.Body->Knock(-R.S.V * 30.0); break;
 		case EBellyEvent::Bonk: Sound->Play("land_hard", At, 0.8f); R.Body->Squawk(); Sound->Play("squawk", At, 0.7f); break;
 		case EBellyEvent::Fart: Sound->Play("fart_start", At, 0.8f, FMath::FRandRange(0.85f, 1.2f)); break;
+		case EBellyEvent::Swish: Sound->Play("swish", At, 0.5f, 0.95f + 0.2f * N.Index * 0.01f); break;
 		case EBellyEvent::Dead: Sound->Play("squawk", At, 0.9f); if (R.S.Death == EBellyDeath::Sea) Fx->Splash(At, 0.8f); else Fx->Steam(At, 12, 0.7f, 2.f); break;
 		default: break;
 		}
@@ -630,7 +681,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 		const float Hard1 = FMath::Clamp(N.Power / 14.f, 0.f, 1.f);
 		switch (N.What)
 		{
-		case EBellyEvent::Hop: Sound->Near("jump", 0.7f, 1.05f + 0.02f * FMath::Min(N.Power, 12.f)); Me->Hop(); break;
+		case EBellyEvent::Hop: Sound->Near("jump", 0.7f, 1.05f + 0.02f * FMath::Min(N.Power, 12.f)); Me->Hop(); Rumble(0.f, 0.22f, 0.07f); break;
 		case EBellyEvent::Good:
 		case EBellyEvent::Perfect:
 		{
@@ -643,6 +694,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			Sound->Near(bBest ? "perfect" : "coin", bBest ? 0.85f : 0.4f, Pitch);
 			Sound->Near("push", FMath::Min(1.f, (bBest ? 0.45f : 0.25f) + C * 0.06f), 0.88f + FMath::Min(C, 14) * 0.03f);
 			Me->Land(900.f);
+			Rumble((bBest ? 0.30f : 0.12f) + 0.03f * FMath::Min(C, 14), bBest ? 0.75f : 0.4f, bBest ? 0.17f : 0.11f);
 			const float K = FMath::Min(1.f, C / 10.f);
 			Fx->Stars(Under, (bBest ? 9 : 4) + (int32)(K * 12), bBest ? FLinearColor(1.f, 0.72f, 0.16f) : FLinearColor(0.5f, 0.85f, 1.f), 3.5f + 3.f * K, 0.24f + 0.14f * K);
 			Kick = FMath::Max(Kick, (bBest ? 0.45f : 0.2f) + 0.55f * K);
@@ -655,16 +707,18 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			else if (bBest && C == 1 && S.Run < 1.0) Shout(TEXT("PERFECT START"), TipInk::Gold, 1.1f);
 			break;
 		}
-		case EBellyEvent::Early: ChainT = 0.f; BeatOff = -N.Power; Beat = { FString::Printf(TEXT("%d ms EARLY"), FMath::RoundToInt32(N.Power * 1000.f)), 0.f, 0.85f, TipInk::Bad }; Sound->Near("nope", 0.45f); break;
+		case EBellyEvent::Early: ChainT = 0.f; BeatOff = -N.Power; Rumble(0.25f, 0.f, 0.10f); Beat = { FString::Printf(TEXT("%d ms EARLY"), FMath::RoundToInt32(N.Power * 1000.f)), 0.f, 0.85f, TipInk::Bad }; Sound->Near("nope", 0.45f); break;
 		case EBellyEvent::Late: ChainT = 0.f; BeatOff = N.Power; Beat = { FString::Printf(TEXT("%d ms LATE"), FMath::RoundToInt32((N.Power - BellySim::WindowLate) * 1000.f)), 0.f, 0.85f, TipInk::Orange }; Sound->Near("nope", 0.35f, 0.85f); break;
 		case EBellyEvent::Land:
 			Sound->Near(Hard1 > 0.6f ? "land_hard" : "land_soft", 0.35f + Hard1 * 0.6f);
+			if (N.Power > 3.f) Rumble(0.15f + Hard1 * 0.7f, Hard1 * 0.3f, 0.10f + Hard1 * 0.10f);
 			if (N.Power > 3.f) { Me->Land(N.Power * 60.f); Fx->Steam(Under, 2 + (int32)(Hard1 * 6), 0.35f, 0.5f); Shake = FMath::Max(Shake, Hard1 * 0.38f); }
 			break;
 		case EBellyEvent::Rail:
 			HitT = 0.f;
 			Sound->Near(Hard1 > 0.4f ? "land_hard" : "slap", 0.45f + Hard1 * 0.6f, 0.9f);
 			Me->Knock(-S.V * Cm * 0.3);
+			Rumble(0.35f + Hard1 * 0.65f, 0.5f, 0.16f + 0.16f * Hard1);
 			Fx->Chips(At, 4 + (int32)(Hard1 * 14), 4.f, 0.06f, 0);
 			Fx->Sparks(At, 6 + (int32)(Hard1 * 16), FLinearColor(1.f, 0.72f, 0.35f), 6.f, 0.06f, 0.5f);
 			Shake = FMath::Max(Shake, 0.2f + Hard1 * 0.6f);
@@ -677,6 +731,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			Sound->Near(bSeal ? "seal" : "land_hard", 1.f);
 			Sound->Near("slap", 0.8f);
 			Me->Knock(S.V * Cm * 0.4);
+			Rumble(1.f, 1.f, 0.32f);
 			Me->Squawk();
 			Sound->Near("squawk", 0.8f);
 			Fx->Stars(At, 9, FLinearColor(1.f, 0.9f, 0.4f), 3.5f, 0.28f);
@@ -691,6 +746,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			Sound->Near("slap", 0.4f + Hard1 * 0.6f, 1.1f);
 			if (FMath::FRand() < 0.6f) { Sound->Play("squawk", At, 0.8f, FMath::FRandRange(0.85f, 1.25f)); if (Others.IsValidIndex(N.Index)) Others[N.Index].Body->Squawk(); }
 			Me->Knock(-S.V * Cm * 0.2);
+			Rumble(0.3f + Hard1 * 0.6f, 0.5f, 0.16f);
 			Fx->Stars(At, 4, FLinearColor(1.f, 0.9f, 0.5f), 3.f, 0.2f, 0.7f);
 			Shake = FMath::Max(Shake, 0.15f + Hard1 * 0.4f);
 			break;
@@ -698,6 +754,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			Sound->Near("fart_start", 1.f, FMath::FRandRange(0.92f, 1.08f));
 			Sound->Near("whoosh", 0.8f);
 			Me->Flop();
+			Rumble(0.8f, 0.6f, 0.28f);
 			Shake = FMath::Max(Shake, 0.45f);
 			Kick = 1.f;
 			GasT = 0.f;
@@ -705,7 +762,21 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 		case EBellyEvent::FartEnd: Sound->Near("fart_end", 0.8f, FMath::FRandRange(0.9f, 1.15f)); break;
 		case EBellyEvent::Dry: Sound->Near("tool_empty", 0.8f); GasT = 0.f; Beat = { TEXT("OUT OF BEANS"), 0.f, 0.8f, TipInk::Dim }; break;
 		case EBellyEvent::Beans: Sound->Near("eat", 0.9f); Sound->Near("coin", 0.6f, 0.8f); Fx->Stars(At, 10, FLinearColor(0.6f, 1.f, 0.2f), 3.5f, 0.26f); GasT = 0.f; Beat = { TEXT("BEANS!"), 0.f, 1.05f, TipInk::Good }; break;
-		case EBellyEvent::Boost: Sound->Near("jet_start", 0.8f, 1.25f); Sound->Near("whoosh", 0.9f); Kick = FMath::Max(Kick, 0.8f); Shake = FMath::Max(Shake, 0.25f); break;
+		case EBellyEvent::Swish:
+		{
+			// off the edge of the belly, and out of the corner
+			const float K = FMath::Clamp(N.Index * 0.01f, 0.f, 1.f);
+			const FLinearColor C = K > 0.95f ? FLinearColor(1.f, 0.36f, 0.80f) : K > 0.5f ? FLinearColor(1.f, 0.72f, 0.16f) : FLinearColor(0.45f, 0.85f, 1.f);
+			Sound->Near("swish", 0.55f + 0.45f * K, 0.90f + 0.24f * K);
+			Rumble(0.15f + 0.40f * K, 0.45f + 0.45f * K, 0.13f + 0.13f * K);
+			Kick = FMath::Max(Kick, 0.22f + 0.58f * K);
+			Shake = FMath::Max(Shake, 0.08f + 0.14f * K);
+			Fx->Stars(Under, 4 + (int32)(K * 12), C, 3.2f + 3.f * K, 0.20f + 0.14f * K);
+			Fx->Sparks(Under, 8 + (int32)(K * 22), C, 5.f + 5.f * K, 0.07f, 0.5f);
+			Beat = { K > 0.95f ? TEXT("FULL SWISH") : K > 0.5f ? TEXT("SWISH!") : TEXT("SWISH"), 0.f, 0.85f + 0.35f * K, K > 0.95f ? TipInk::Violet : K > 0.5f ? TipInk::Gold : TipInk::Ice };
+			break;
+		}
+		case EBellyEvent::Boost: Rumble(0.6f, 0.7f, 0.30f); Sound->Near("jet_start", 0.8f, 1.25f); Sound->Near("whoosh", 0.9f); Kick = FMath::Max(Kick, 0.8f); Shake = FMath::Max(Shake, 0.25f); break;
 		case EBellyEvent::Checkpoint:
 			if (N.Power < 0.5f || S.Way < 20.0) break;
 			Split();
@@ -722,7 +793,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			Split();
 			Sound->Near("ship_bell", 0.8f, 1.2f);
 			const int32 Next = (int32)N.Power + 1;
-			if (Next == L->Laps) { Shout(TEXT("LAST LAP"), TipInk::Gold, 1.1f); Say(BellyWords::LastLap(), 3.5f); }
+			if (Next == L->Laps) { Shout(TEXT("LAST LAP"), TipInk::Gold, 1.1f); Say(BellyWords::LastLap(), 3.5f); Sound->Near("cheer", 0.55f); }
 			else Shout(FString::Printf(TEXT("LAP %d"), Next), TipInk::White, 1.f);
 			break;
 		}
@@ -743,6 +814,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 		{
 			DeadT = FlatT = 0.f;
 			if (Mode != EBellyMode::Run) break;
+			Rumble(1.f, 0.8f, 0.45f);
 			++Save->Deaths;
 			++Save->Of(L->Number).Deaths;
 			const int32 Here = (int32)S.Way;
@@ -751,6 +823,7 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			if (S.Death == EBellyDeath::Sea) { Fx->Splash(At, 1.f); Sound->Near("splash_big", 1.f); }
 			else if (S.Death == EBellyDeath::Eaten) { Sound->Near("eat", 1.f, 0.7f); Sound->Near("splash_big", 0.9f); Fx->Stars(At, 12, FLinearColor::White); Shake = 0.8f; }
 			else if (S.Death == EBellyDeath::Snow) { Sound->Near("splat", 1.f); Sound->Near("land_hard", 0.8f, 0.8f); Fx->Steam(At, 16, 0.9f, 2.6f); Fx->Chips(At, 14, 5.f, 0.06f, 0); Shake = 0.9f; }
+			else if (S.Death == EBellyDeath::Wall) { Sound->Near("splat", 1.f, 0.85f); Sound->Near("land_hard", 1.f, 0.7f); Fx->Chips(At, 22, 6.f, 0.09f, 0); Fx->Steam(At, 10, 0.7f, 2.f); Fx->Stars(At, 10, FLinearColor(1.f, 0.85f, 0.3f)); Shout(TEXT("SPLAT"), TipInk::Ice, 1.05f); Shake = 1.f; }
 			else Sound->Near("chirp_sigh", 1.f, 0.9f);
 			Sound->Near("squawk", 0.8f, 0.85f + 0.3f * FMath::FRand());
 			Beat.T = 9.f;
@@ -796,7 +869,7 @@ void ABellyStage::Online(float Dt)
 		M.V = S.V * Cm;
 		M.N = S.N;
 		M.Yaw = (uint8)(FMath::RoundToInt32(S.Yaw / UE_DOUBLE_TWO_PI * 256.0) & 255);
-		M.Flags = (S.bGround ? 1 : 0) | (S.bFart ? 2 : 0) | (S.bDead ? 4 : 0) | (SquawkT > 0.f ? 8 : 0) | (Mode == EBellyMode::Show ? 0 : 16);
+		M.Flags = (S.bGround ? 1 : 0) | (S.bFart ? 2 : 0) | (S.bDead ? 4 : 0) | (SquawkT > 0.f ? 8 : 0) | (Mode == EBellyMode::Show ? 0 : 16) | (S.bDrift ? 32 : 0);
 		M.Way = FBellyMoveNet::Pack(S.Best);
 		M.Tick = ++NetTick;
 		Boss->ServerMove(M);
@@ -834,7 +907,10 @@ void ABellyStage::Online(float Dt)
 		const FVector Goal = FVector(M.P) / Cm + R->V * FMath::Min(R->Silence + 0.05f, 0.4f);
 		R->P += R->V * Dt;
 		R->P += (Goal - R->P) * Follow(9.f, Dt);
+		const double YawWas = R->Yaw;
 		R->Yaw += FMath::FindDeltaAngleRadians(R->Yaw, M.Yaw / 256.0 * UE_DOUBLE_TWO_PI) * Follow(12.f, Dt);
+		// nobody tells which key they press, but one can see it
+		if (Dt > 1e-4f) R->Steer += (FMath::Clamp((float)(FMath::FindDeltaAngleRadians(YawWas, R->Yaw) / Dt) / 1.3f, -1.f, 1.f) - R->Steer) * Follow(7.f, Dt);
 		R->Slip = R->V.Size2D() > 3.0 ? (float)FMath::FindDeltaAngleRadians(R->Yaw, FMath::Atan2(R->V.Y, R->V.X)) : 0.f;
 	}
 	for (int32 i = Others.Num() - 1; i >= 0; --i) if (Others[i].PlayerId >= 0 && !Here.Contains(Others[i].PlayerId)) { Others[i].Body->SetActorHiddenInGame(true); Others.RemoveAt(i); }
@@ -848,6 +924,7 @@ void ABellyStage::Frame(float Dt)
 	if (!bLoaded) bLoaded = LevelsReady() && TipAssets::Ready();
 	if (bLoaded && !L) Open(FMath::RandRange(1, BellyLevels::Count), EBellyMode::Show);
 	PageT += Dt;
+	Tune(Dt);
 	if (!L || BuildIn > 0)
 	{
 		// two pictures of a curtain first: what follows takes a while
@@ -857,6 +934,11 @@ void ABellyStage::Frame(float Dt)
 		return;
 	}
 	Cover = FMath::Max(0.f, Cover - Dt * 1.8f);
+	{
+		// the first evening on this computer: how good may the picture be? Behind the title there is a whole race, that tells enough
+		static const bool bAsk = !UTipScript::Active() || FParse::Param(FCommandLine::Get(), TEXT("tipmeasure"));
+		UTipSettings::Get()->Measure(bAsk && Page == EBellyPage::Title && Mode == EBellyMode::Show && Cover <= 0.f ? Dt : -1.f, 1.f);
+	}
 	ReadKeys(Dt);
 	for (float* T : { &Pop.T, &Beat.T, &SplitT, &CornerT, &ChainT, &GasT, &HitT, &FalseT }) *T += Dt;
 	SquawkT = FMath::Max(0.f, SquawkT - Dt);
@@ -908,6 +990,7 @@ void ABellyStage::Frame(float Dt)
 			Shout(TEXT("GO!"), TipInk::Good, 1.4f);
 			Sound->Near("go", 1.f);
 			Sound->Near("slide_start", 0.9f);
+			Cannons(9.0, 34);
 			Me->Flop();
 		}
 		break;

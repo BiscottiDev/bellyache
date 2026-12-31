@@ -783,10 +783,40 @@ float FTipCanvas::Key(const FString& Name, float Cx, float Cy, float Pixels, boo
 		const FLinearColor L = c == 'A' ? TipInk::Good : c == 'B' ? TipInk::Bad : c == 'X' ? TipInk::Blue : TipInk::Gold;
 		if (!bMeasure)
 		{
-			Disc(FVector2f(Cx, Cy), H * 0.5f, TipInk::Hex(0x0A1A28, 0.9f), TipInk::Fade(L, 0.85f), 1.4f);
+			const FVector2f P(Cx, Cy);
+			if (bShapes)
+			{
+				// cross, circle, square, triangle, in the colours they have always had
+				const FLinearColor S = c == 'A' ? TipInk::Hex(0x86B6FF) : c == 'B' ? TipInk::Hex(0xFF7A73) : c == 'X' ? TipInk::Hex(0xF29BD2) : TipInk::Hex(0x63DDB2);
+				Disc(P, H * 0.5f, TipInk::Hex(0x0A1420, 0.94f), TipInk::Hex(0xDCEAF3, 0.55f), 1.3f);
+				const float K = H * 0.215f, W = FMath::Max(1.6f, H * 0.078f);
+				if (c == 'A') { Line(P + FVector2f(-K, -K), P + FVector2f(K, K), S, W); Line(P + FVector2f(K, -K), P + FVector2f(-K, K), S, W); }
+				else if (c == 'B') Ring(P, K * 1.18f, S, W);
+				else if (c == 'X') Frame(FTipRect::Mid(Cx, Cy, K * 2.1f, K * 2.1f), S, W * 0.4f, W);
+				else { const FVector2f T[4] = { P + FVector2f(0.f, -K * 1.35f), P + FVector2f(K * 1.22f, K * 0.78f), P + FVector2f(-K * 1.22f, K * 0.78f), P + FVector2f(0.f, -K * 1.35f) }; for (int32 i = 0; i < 3; ++i) Line(T[i], T[i + 1], S, W); }
+				return H;
+			}
+			Disc(P, H * 0.5f, TipInk::Hex(0x0A1A28, 0.9f), TipInk::Fade(L, 0.85f), 1.4f);
 			Text(FString(1, &c), Cx, Cy, ETipFont::TextBold, Pixels * 0.95f, L, 1);
 		}
 		return H;
+	}
+	if (Name.StartsWith(TEXT("pad")) && Name.Len() > 4)
+	{
+		// shoulders, triggers, sticks and the two small ones in the middle: dark, like the pad
+		struct FWord { const TCHAR* Name; const TCHAR* Xbox; const TCHAR* Sony; };
+		static const FWord Words[] = { { TEXT("padLT"), TEXT("LT"), TEXT("L2") }, { TEXT("padRT"), TEXT("RT"), TEXT("R2") }, { TEXT("padLB"), TEXT("LB"), TEXT("L1") }, { TEXT("padRB"), TEXT("RB"), TEXT("R1") }, { TEXT("padLS"), TEXT("LS"), TEXT("L") }, { TEXT("padRS"), TEXT("RS"), TEXT("R3") }, { TEXT("padMenu"), TEXT("MENU"), TEXT("OPTIONS") }, { TEXT("padView"), TEXT("VIEW"), TEXT("CREATE") } };
+		const TCHAR* Say = *Name + 3;
+		for (const FWord& W : Words) if (Name == W.Name) Say = bShapes ? W.Sony : W.Xbox;
+		const bool bStick = Name == TEXT("padLS") || Name == TEXT("padRS");
+		const float W = bStick ? H * 1.06f : FMath::Max(H * 1.2f, Width(Say, ETipFont::TextBold, Pixels * 0.82f) + Pixels * 0.95f);
+		if (!bMeasure)
+		{
+			const FTipRect R = FTipRect::Mid(Cx, Cy, W, bStick ? H * 1.06f : H * 0.94f);
+			Box(R, TipInk::Hex(0x0A1420, 0.94f), bStick ? H * 0.53f : Pixels * 0.42f, TipInk::Hex(0xDCEAF3, bStick ? 0.8f : 0.55f), bStick ? 2.f : 1.3f);
+			Text(Say, Cx, Cy, ETipFont::TextBold, Pixels * 0.82f, TipInk::Frost, 1);
+		}
+		return W;
 	}
 	const float W = FMath::Max(H, Width(Name, ETipFont::TextBold, Pixels * 0.88f) + Pixels * 0.95f);
 	if (!bMeasure)

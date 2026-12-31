@@ -16,6 +16,7 @@ namespace TipImport
 {
 	bool Save(UPackage* Pkg, UObject* Asset);
 	FString ArtDir();
+	bool Wanted(const FString& Name, const FString& Which);
 	/** Compiles every Art/shaders/M_*.hlsl. Returns how many, negative if one failed. */
 	int32 MakeMaterials(bool bForce, const FString& Only);
 }

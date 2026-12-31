@@ -12,10 +12,21 @@ FBellySkill BellyBot::Person(int32 Kind)
 	FBellySkill K;
 	if (Kind == 1) { K.Pace = 0.90f; K.Shaky = 0.035f; K.Hops = 0.9f; K.Nerve = 0.4f; K.Beans = 0.7f; }
 	if (Kind == 2) { K.Pace = 0.78f; K.Shaky = 0.09f; K.Hops = 0.4f; K.Nerve = 0.f; K.Beans = 0.4f; }
+	if (Kind == 2) K.Edge = 0.f;
+	if (Kind == 4) K.Edge = 1.6f;                       // goes round every corner on the edge, because it can
+	if (Kind == 3) { K.Shaky = 0.030f; K.Nerve = 0.3f; K.Beans = 0.8f; K.Edge = 0.f; K.bWild = true; }
+	if (Kind == 4) { K.Pace = 1.12f; K.Shaky = 0.030f; K.Nerve = 0.3f; K.Beans = 0.8f; }
+	if (Kind == 5) { K.Shaky = 0.030f; K.Nerve = 0.3f; K.Beans = 0.8f; K.bWild = true; }
 	return K;
 }
 
-FBellyTry BellyBot::Race(const FBellyLevel& L, const FBellyLine& Line, const FBellySkill& Skill, int32 Seed, int32 OnlyCut, bool bFish, bool bKeys, double Most)
+namespace
+{
+	/** -trace=2:250:420 tells step by step how somebody gets from one metre of a lap to another */
+	struct FTrace { int32 Level = 0; double From = 0.0, To = 0.0; bool bDeaths = false; } GTrace;
+}
+
+FBellyTry BellyBot::Race(const FBellyLevel& L, const FBellyLine& Line, const FBellySkill& Skill, int32 Seed, int32 OnlyCut, bool bFish, bool bKeys, double Most, FBellyGhost* Record, EBellyHands Hands)
 {
 	FBellyState S;
 	BellySim::Begin(L, S, Seed % 8);
@@ -26,14 +37,39 @@ FBellyTry BellyBot::Race(const FBellyLevel& L, const FBellyLine& Line, const FBe
 	D.bFish = bFish;
 	D.Begin(L, Seed);
 	FBellyFingers Fingers;
+	Fingers.Kind = Hands;
+	TArray<FString> Tail;
 	while (S.Run < Most && !S.bDone)
 	{
+		if (GTrace.bDeaths && OnlyCut > 0)
+		{
+			if (S.bDead && S.DeadT == 0.f) { for (const FString& T : Tail) UE_LOG(LogTip, Display, TEXT("BOT death %d cut %d seed %d: %s"), L.Number, OnlyCut, Seed, *T); UE_LOG(LogTip, Display, TEXT("BOT death %d cut %d seed %d: reason %d at %.2f s, way %.0f, via %d, height %.1f, land %.1f"), L.Number, OnlyCut, Seed, (int32)S.Death, S.Run, S.Way, S.Via, S.P.Z, L.Land.At(S.P.X, S.P.Y)); }
+			if (!S.bDead && FMath::RoundToInt32(S.Run / BellySim::Step) % 18 == 0)
+			{
+				FBellySpot F, R1;
+				BellySim::Find(L, S.P, &F, &R1);
+				Tail.Add(FString::Printf(TEXT("%.2f s way %.0f ribbon %d %s, %.1f of %.1f beside, %.1f up, %.0f km/h, falls %.0f m/s, steer %.2f brake"), S.Run, S.Way, R1.Ribbon, S.bGround ? TEXT("ice") : TEXT("air"), R1.U, R1.Half, R1.H, S.V.Size() * 3.6, -S.V.Z, S.Steer));
+				if (Tail.Num() > 22) Tail.RemoveAt(0);
+			}
+			if (S.bDead) Tail.Reset();
+		}
 		if (S.bDead && S.DeadT > 1.f) { BellySim::Respawn(L, S); D.Begin(L, Seed + S.Deaths * 100, true); }
 		FBellyInput In;
 		if (!S.bDead) In = D.Drive(L, Line, S);
 		if (bKeys) Fingers.Press(In);
+		if (Record) Record->Record(S);
+		const int32 Hits = S.Hits;
 		BellySim::Tick(L, S, In);
+		if (GTrace.Level == L.Number && S.Way > GTrace.From && S.Way < GTrace.To && (FMath::RoundToInt32(S.Run / BellySim::Step) % 6 == 0 || S.Hits != Hits))
+		{
+			const FBellySpot O = BellySim::OnWay(L, S.Way);
+			const FBellyLine::FAt& A = Line.On[0][FMath::Clamp((int32)(S.Way / L.Lap * Line.On[0].Num()), 0, Line.On[0].Num() - 1)];
+			const double V = S.V.Size(), Path = FMath::Atan2(S.V.Y, S.V.X), Road = FMath::Atan2(O.F.Y, O.F.X), U = FVector::DotProduct(S.P - O.C, O.R);
+			UE_LOG(LogTip, Display, TEXT("BOT trace %6.2f s  %5.0f m  beside %5.1f of %4.1f (line %5.1f)  %3.0f km/h  way %5.0f deg off the road, beak %4.0f off the way  key %5.2f steer %5.2f brake %.1f  %s %4.1f m up  bend asks %5.1f m/s2 %s"), S.Run, S.Way, U, O.Half, A.Side, V * 3.6,
+				FMath::RadiansToDegrees(FMath::FindDeltaAngleRadians(Road, Path)), FMath::RadiansToDegrees(-S.Slip), In.Steer, S.Steer, In.Brake, S.bGround ? TEXT("ice") : TEXT("air"), FVector::DotProduct(S.P - O.C, O.N), A.Curve * V * V, S.Hits != Hits ? TEXT("BARRIER") : TEXT(""));
+		}
 	}
+	if (Record) { Record->Level = L.Number; Record->Time = (float)S.Run; Record->Deaths = S.Deaths; }
 	FBellyTry O;
 	O.bDone = S.bDone;
 	O.Time = S.Run;
@@ -73,9 +109,8 @@ namespace
 				const double V = S.V.Size(), Look = FMath::Clamp(3.5 + V * 0.36, 6.0, 34.0), Path = FMath::Atan2(S.V.Y, S.V.X);
 				const FVector Aim = BellySim::OnWay(L, FMath::Min(S.Way + Look, FMath::Max(Under.Way, S.Way + 5.0)), Under.U).C - S.P;
 				const double A = FMath::FindDeltaAngleRadians(Path, FMath::Atan2(Aim.Y, Aim.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(Aim.Size2D(), 3.0);
-				const double Grip = BellySim::Mu * FMath::Max(S.Load, 3.0), Most = FMath::Min(2.7, 1.36 * Grip / FMath::Max(V, 4.0)), Lean = -BellySim::SlipFull * FMath::Clamp(Rate * V / Grip, -1.25, 1.25);
 				FBellyInput In;
-				In.Steer = (float)FMath::Clamp((Rate + 7.0 * FMath::FindDeltaAngleRadians(S.Yaw, Path - Lean) - 2.0 * S.Slip) / FMath::Max(Most, 0.1), -1.0, 1.0);
+				In.Steer = (float)BellySim::KeyFor(S, Path, Rate);
 				In.Paddle = V < Speed ? 1.f : 0.f;
 				if (!bAsked && S.bGround && To.Size2D() <= Press) { bAsked = true; In.bJump = true; }
 				BellySim::Tick(L, S, In);
@@ -86,8 +121,120 @@ namespace
 	}
 }
 
+namespace
+{
+	/** Looks at races that people really drove (the ghosts of the game), or somebody who drives like them, and says where they met the
+	 *  barriers, and what the corners asked for */
+	void ReadRuns(const FString& Folder, bool bAll, int32 Seed = 0, EBellyHands Hands = EBellyHands::Holds, int32 Kind = 3)
+	{
+		int32 Corners = 0, Hit = 0, AllTouches = 0;
+		double AllTime = 0.0, AllLost = 0.0;
+		TArray<double> Asked;
+		TArray<FBellyLine> Lines;
+		TArray<FBellyGhost> Ghosts;
+		Lines.SetNum(BellyLevels::Count);
+		Ghosts.SetNum(BellyLevels::Count);
+		ParallelFor(BellyLevels::Count, [&](int32 i)
+		{
+			const FBellyLevel& L = BellyLevels::Get(i + 1);
+			Lines[i].Make(L);
+			if (Seed) BellyBot::Race(L, Lines[i], BellyBot::Person(Kind), Seed, -1, false, true, 900.0, &Ghosts[i], Hands);
+			else Ghosts[i].Load(Folder / FString::Printf(TEXT("%02d.run"), i + 1));
+		});
+		for (int32 n = 1; n <= BellyLevels::Count; ++n)
+		{
+			const FBellyGhost& G = Ghosts[n - 1];
+			if (G.Samples.Num() < 40) continue;
+			const FBellyLevel& L = BellyLevels::Get(n);
+			const FBellyLine& Line = Lines[n - 1];
+			const TArray<FBellyLine::FAt>& A = Line.On[0];
+			const double StepLap = L.Lap / A.Num();
+			struct FHere { double Way, U, Half, Speed; bool bRail, bAir; };
+			TArray<FHere> H;
+			int32 Touches = 0, Air = 0;
+			double Lost = 0.0, Sum = 0.0;
+			for (const FBellyGhost::FSample& S : G.Samples)
+			{
+				FBellySpot Road;
+				BellySim::Find(L, FVector(S.P), nullptr, &Road);
+				const double V = S.V.Size();
+				H.Add({ Road ? Road.Way : -1.0, Road ? Road.U : 0.0, Road ? Road.Half : 99.0, V, Road && FMath::Abs(Road.U) > Road.Half - FBellyState::Radius - 0.10, !(S.Flags & 1) });
+				Air += !(S.Flags & 1);
+				Sum += V;
+			}
+			for (int32 i = 1; i < H.Num(); ++i) if (H[i].bRail && !H[i - 1].bRail) { ++Touches; double Low = H[i].Speed; for (int32 k = i; k < H.Num() && k < i + 8; ++k) Low = FMath::Min(Low, H[k].Speed); Lost += FMath::Max(0.0, H[i - 1].Speed - Low); }
+			// ---- corner by corner: where the best line bends more than once round 260 m
+			struct FCorner { int32 From = 0, To = 0; double Most = 0.0; };
+			TArray<FCorner> C;
+			for (int32 i = 0; i < A.Num(); ++i)
+			{
+				const double K = A[i].Curve;
+				if (FMath::Abs(K) < 1.0 / 220.0) continue;
+				if (!C.Num() || i - C.Last().To > 6 || C.Last().Most * K < 0.0) C.Add({ i, i, K });
+				C.Last().To = i;
+				if (FMath::Abs(K) > FMath::Abs(C.Last().Most)) C.Last().Most = K;
+			}
+			C.RemoveAll([&](const FCorner& Q) { return (Q.To - Q.From) * StepLap < 10.0; });
+			int32 Mine = 0, Bad = 0;
+			TArray<double> Need;
+			FString Text;
+			for (const FCorner& Q : C)
+			{
+				double In = 0.0, Low = 1e9, Out = 0.0;
+				bool bAny = false, bRail = false;
+				for (int32 i = 1; i < H.Num(); ++i)
+				{
+					if (H[i].Way < Q.From * StepLap - 4.0 || H[i].Way > Q.To * StepLap + 12.0) { if (bAny && L.Laps > 1) { bAny = false; } continue; }
+					if (!bAny) { ++Mine; In = H[i - 1].Speed; Low = 1e9; bRail = false; bAny = true; Need.Add(In * In * FMath::Abs(Q.Most) / 60.0); }
+					Low = FMath::Min(Low, H[i].Speed);
+					Out = H[i].Speed;
+					if (H[i].bRail && !bRail) { bRail = true; ++Bad; }
+				}
+				if (bAll) Text += FString::Printf(TEXT("\n   %5.0f m, radius %4.0f m: in %3.0f km/h, slowest %3.0f, out %3.0f, best line %3.0f %s"), Q.From * StepLap, 1.0 / FMath::Abs(Q.Most), In * 3.6, Low * 3.6, Out * 3.6, A[(Q.From + Q.To) / 2].Speed * 3.6, bRail ? TEXT(" BARRIER") : TEXT(""));
+			}
+			Need.Sort();
+			Corners += Mine;
+			Hit += Bad;
+			AllTouches += Touches;
+			AllLost += Lost;
+			AllTime += G.Time;
+			Asked.Append(Need);
+			if (!Seed || bAll) UE_LOG(LogTip, Display, TEXT("BOT run %2d  %.1f s (bronze %.0f), %d deaths, mean %.0f km/h, %.0f%% in the air; %d barriers, %.0f km/h lost there; %d of %d corners end in one; they ask for a grip of x%.1f (half of them), x%.1f (80%%), x%.1f (most)%s"),
+				n, G.Time, L.Medal[3], G.Deaths, Sum / G.Samples.Num() * 3.6, 100.0 * Air / G.Samples.Num(), Touches, Lost * 3.6, Bad, Mine, Need.Num() ? Need[Need.Num() / 2] : 0.0, Need.Num() ? Need[Need.Num() * 4 / 5] : 0.0, Need.Num() ? Need.Last() : 0.0, *Text);
+		}
+		Asked.Sort();
+		if (Asked.Num()) UE_LOG(LogTip, Display, TEXT("BOT runs together: %.0f s, %d barriers, %.0f km/h lost at each, %d of %d corners end in one; asked for: x%.2f (25%%), x%.2f (50%%), x%.2f (75%%), x%.2f (90%%)"), AllTime, AllTouches, AllLost * 3.6 / FMath::Max(1, AllTouches), Hit, Corners, Asked[Asked.Num() / 4], Asked[Asked.Num() / 2], Asked[Asked.Num() * 3 / 4], Asked[Asked.Num() * 9 / 10]);
+	}
+}
+
 int32 UBellyBotCommandlet::Main(const FString& Params)
 {
+	// ---- trying numbers without building:  -set=Mu:2.4,Wing:38
+	if (FString Set; FParse::Value(*Params, TEXT("set="), Set, false))
+	{
+		TArray<FString> All;
+		Set.ParseIntoArray(All, TEXT(","));
+		struct FNumber { const TCHAR* Name; double* To; };
+		const FNumber Numbers[] = { { TEXT("Mu"), &BellySim::Mu }, { TEXT("SlipFull"), &BellySim::SlipFull }, { TEXT("Wing"), &BellySim::Wing }, { TEXT("TurnMost"), &BellySim::TurnMost }, { TEXT("TurnIn"), &BellySim::TurnIn }, { TEXT("Back"), &BellySim::Back }, { TEXT("WingFull"), &BellySim::WingFull }, { TEXT("Free"), &BellySim::Free }, { TEXT("Scrub"), &BellySim::Scrub }, { TEXT("GripMost"), &BellySim::GripMost }, { TEXT("Racing"), &BellySim::Racing }, { TEXT("Lead"), &BellySim::Lead }, { TEXT("LeadShare"), &BellySim::LeadShare }, { TEXT("Bank"), &BellySim::Bank }, { TEXT("BankPush"), &BellySim::BankPush }, { TEXT("DriftHold"), &BellySim::DriftHold }, { TEXT("DriftScrub"), &BellySim::DriftScrub }, { TEXT("SwishLeast"), &BellySim::SwishLeast }, { TEXT("SwishMost"), &BellySim::SwishMost }, { TEXT("Tightest"), &BellyLevels::Tightest }, { TEXT("Roomy"), &BellyLevels::Roomy } };
+		for (const FString& One : All) for (const FNumber& N : Numbers) if (FString A, B; One.Split(TEXT(":"), &A, &B) && A == N.Name) { *N.To = FCString::Atod(*B); UE_LOG(LogTip, Display, TEXT("BOT %s is %.3f"), N.Name, *N.To); }
+	}
+	GTrace.bDeaths = FParse::Param(*Params, TEXT("deaths"));
+	if (FString Where; FParse::Value(*Params, TEXT("trace="), Where))
+	{
+		TArray<FString> W;
+		Where.ParseIntoArray(W, TEXT(":"));
+		if (W.Num() == 3) GTrace = { FCString::Atoi(*W[0]), FCString::Atod(*W[1]), FCString::Atod(*W[2]) };
+		int32 Hands = 2, Kind = 3;
+		FParse::Value(*Params, TEXT("hands="), Hands);
+		FParse::Value(*Params, TEXT("person="), Kind);
+		const FBellyLevel& L = BellyLevels::Get(GTrace.Level);
+		FBellyLine Line;
+		Line.Make(L);
+		BellyBot::Race(L, Line, BellyBot::Person(Kind), 1, -1, false, true, 900.0, nullptr, (EBellyHands)Hands);
+		return 0;
+	}
+	if (FString Folder; FParse::Value(*Params, TEXT("runs="), Folder)) { BellyLevels::Warm(); ReadRuns(Folder, FParse::Param(*Params, TEXT("all"))); return 0; }
+	if (FParse::Param(*Params, TEXT("wild"))) { BellyLevels::Warm(); int32 Hands = 0, Kind = 3; FParse::Value(*Params, TEXT("hands="), Hands); FParse::Value(*Params, TEXT("person="), Kind); for (int32 i = 1; i <= 3; ++i) ReadRuns(FString(), FParse::Param(*Params, TEXT("all")), i, (EBellyHands)Hands, Kind); return 0; }
 	int32 Only = 0, Seeds = 6;
 	FParse::Value(*Params, TEXT("level="), Only);
 	FParse::Value(*Params, TEXT("seeds="), Seeds);

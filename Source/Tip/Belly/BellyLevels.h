@@ -7,7 +7,9 @@
 namespace BellyLevels
 {
 	constexpr int32 Count = 10;
-	/** 1..10 */
+	/** At this speed nothing real can be driven: no corner of the middle line is tighter than a circle of Tightest metres, and in
+	 *  corners the ice is wider by the share Roomy */
+	inline double Tightest = 28.0, Roomy = 0.28;	/** 1..10 */
 	const FBellyLevel& Get(int32 Number);
 	/** Makes all of them, on all the cores there are */
 	void Warm();
@@ -43,11 +45,32 @@ public:
 	/** Another width, or another lean, from here to there */
 	void Wide(float From, float To, float Half) { Wides.Add({ From, To, Half }); }
 	void Lean(float From, float To, float Degrees) { Leans.Add({ From, To, Degrees }); }
+	double Tightest = BellyLevels::Tightest, Roomy = BellyLevels::Roomy;
 	void Lay();
 
 	/** A narrow way from one place of the lap to a later one. Kicks count from where it leaves the lap */
 	int32 Cut(const TCHAR* Name, float From, float To, float Half, std::initializer_list<FBellyKick> Kicks, float Arch = 0.f);
 
+	/** Something large and Tall, at least Far from the lap, where one sees most of it on the way round. Between: metres of the lap it may stand beside. Mound: how high it stands above the rest */
+	bool Mark(const TCHAR* Kind, float From, float To, float Far, float Size, float Tall, float Mound = 0.f);
+	/** Houses around a place beside the lap */
+	void Village(float Way, float Side, float Far, float Wide, int32 Many);
+	/** They came with the wind */
+	void Balloons(int32 Many);
+	/** Planes that go round and round above the circuit */
+	void Flyers(int32 Many);
+	/** One of the things of BellyMesh::Scenery: Out metres from the edge of the ice, on the ground there. Turn: degrees from looking at the track */
+	void Thing(const TCHAR* Kind, float Way, float Side, float Out, float Size, float Turn = 0.f);
+	/** Many of them in a row, close to the barrier. Side 0: left and right in turns */
+	void Row(const TCHAR* Kind, float From, float To, float Every, float Side, float Out, float Size);
+	/** Houses, one beside the other, on ground as high as the track */
+	void Street(float From, float To, float Side, float Out);
+	/** Over the lap: torii, flags, ribs of ice */
+	void Over(const TCHAR* Kind, float From, float To, float Every);
+	/** Ships on the water, near a place of the lap */
+	void Yachts(float Way, float Far, int32 Many);
+	/** Steps in the snow outside of the corners, full of penguins */
+	void Terraces(int32 Many);
 	struct FCountry { float Hills = 26.f, Rough = 1.f, Forest = 0.5f, Margin = 330.f; int32 Seed = 1; float Sea = 9.f; };
 	/** Water next to the lap: Side metres from its middle, so wide */
 	void Lake(float Way, float Side, float Wide) { Lakes.Add({ Way, Side, Wide }); }
@@ -88,4 +111,6 @@ private:
 	TArray<double> Lips;                   // the first ramp of each, from where it leaves the lap
 
 	void Aim(FBellyRibbon& B) const;
+	/** Raises the country to Z around a place, and trees with it. Never over the track */
+	void Raise(const FVector& At, double Z, double Flat1);
 };

@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
 	"Category": "Games",
-	"Description": "A rage game about a penguin that never stands up.",
+	"Description": "A racing game about penguins that never stand up.",
 	"DisableEnginePluginsByDefault": true,
 	"Modules": [
 		{ "Name": "Tip", "Type": "Runtime", "LoadingPhase": "Default" },
@@ -14,7 +14,6 @@
 		{ "Name": "ACLPlugin", "Enabled": true },
 		{ "Name": "TextureFormatOodle", "Enabled": true },
 		{ "Name": "WindowsDeviceProfileSelector", "Enabled": true },
-		{ "Name": "XInputDevice", "Enabled": true, "SupportedTargetPlatforms": [ "Win64" ] },
 		{ "Name": "OnlineSubsystem", "Enabled": true },
 		{ "Name": "OnlineSubsystemUtils", "Enabled": true },
 		{ "Name": "OnlineSubsystemSteam", "Enabled": true, "SupportedTargetPlatforms": [ "Win64" ] },
