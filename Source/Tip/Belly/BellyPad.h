@@ -1,6 +1,7 @@
 // Gamepads, read by the game itself. Unreal alone only knows those that speak like an Xbox pad, and looks for them once. Here pads from
 // Sony are understood as they come out of the cable or the air (DualSense, DualSense Edge, DualShock 4), next to everything that is or
-// pretends to be an Xbox pad (DSX, Steam, DS4Windows). Whatever is there may be used, together or in turn, and may come and go.
+// pretends to be an Xbox pad (DSX, Steam, DS4Windows). An Xbox pad is also asked at its driver,
+// because Steam keeps XInput silent for a game that runs under the number 480. Whatever is there may be used, together or in turn, and may come and go.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -50,4 +51,6 @@ namespace BellyPad
 	void Pretend(TConstArrayView<uint8> Report, uint16 Product, bool bAir);
 	/** For tests: also while another window is in front */
 	void Everywhere(bool bOn);
+	/** For tests, while they listen everywhere: what comes from XInput and what from the driver */
+	FString Ways();
 }

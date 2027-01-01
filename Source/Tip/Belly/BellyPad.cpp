@@ -178,6 +178,7 @@ namespace
 		uint32 TapsGame = 0, TapsEngine = 0;       // pressed since somebody last asked, also if it is over already
 		FString Name;
 		int32 Count = 0;
+		FString Ways;                              // for tests: what came in on which way
 		bool bSony = false, bLocked = false, bPretend = false;
 		FBellyPadState Fake;
 		// wishes
@@ -270,6 +271,68 @@ namespace
 		TArray<uint8> OutBytes;
 	};
 
+	/** What a pad says that speaks like one for the Xbox */
+	FBellyPadState Words(const XINPUT_GAMEPAD& P)
+	{
+		FBellyPadState S;
+		static constexpr struct { WORD Is; uint32 Key; } Names[] = { { XINPUT_GAMEPAD_A, EPad::A }, { XINPUT_GAMEPAD_B, EPad::B }, { XINPUT_GAMEPAD_X, EPad::X }, { XINPUT_GAMEPAD_Y, EPad::Y }, { XINPUT_GAMEPAD_LEFT_SHOULDER, EPad::L1 }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, EPad::R1 }, { XINPUT_GAMEPAD_START, EPad::Menu }, { XINPUT_GAMEPAD_BACK, EPad::View },
+			{ XINPUT_GAMEPAD_LEFT_THUMB, EPad::L3 }, { XINPUT_GAMEPAD_RIGHT_THUMB, EPad::R3 }, { XINPUT_GAMEPAD_DPAD_UP, EPad::Up }, { XINPUT_GAMEPAD_DPAD_DOWN, EPad::Down }, { XINPUT_GAMEPAD_DPAD_LEFT, EPad::Left }, { XINPUT_GAMEPAD_DPAD_RIGHT, EPad::Right } };
+		for (const auto& N : Names) if (P.wButtons & N.Is) S.Keys |= N.Key;
+		const auto Axis = [](SHORT X1, SHORT Y1, float& Ox, float& Oy) { const FVector2f V(X1 / 32767.f, Y1 / 32767.f); const float Far = V.Size(), K = FMath::Clamp((Far - 0.12f) / 0.84f, 0.f, 1.f); Ox = Far > 0.001f ? V.X / Far * K : 0.f; Oy = Far > 0.001f ? V.Y / Far * K : 0.f; };
+		Axis(P.sThumbLX, P.sThumbLY, S.Lx, S.Ly);
+		Axis(P.sThumbRX, P.sThumbRY, S.Rx, S.Ry);
+		S.L2 = P.bLeftTrigger / 255.f;
+		S.R2 = P.bRightTrigger / 255.f;
+		return S;
+	}
+
+	/** A pad like one for the Xbox, asked where Windows itself asks: at its driver. While Steam runs it stands in front of XInput and only
+	 *  hands on what the layout of the game allows. Ours is that of Valve's Spacewar (number 480), and that allows nothing at all */
+	struct FXbox
+	{
+		FString Path;
+		HANDLE File = INVALID_HANDLE_VALUE;
+		int32 Places = 1;                          // the receiver of the old cordless ones has four
+		bool bMayWrite = false, bThere = false, bGone = false;
+		FBellyPadState Now;
+		uint32 Shaken = 0;
+		double Heard = 0.0;
+
+		~FXbox() { if (File != INVALID_HANDLE_VALUE) CloseHandle(File); }
+
+		void Listen(double Time)
+		{
+			FBellyPadState All;
+			bool bAnswer = false, bAny = false;
+			for (int32 i = 0; i < Places; ++i)
+			{
+				uint8 Ask[3] = { 0x01, 0x01, (uint8)i }, R[29] = {};
+				DWORD Got = 0;
+				if (!DeviceIoControl(File, 0x8000E00C, Ask, sizeof(Ask), R, sizeof(R), &Got, nullptr) || Got < 23) continue;
+				bAnswer = true;
+				if (R[2] == 0) continue;
+				bAny = true;
+				XINPUT_GAMEPAD P;
+				static_assert(sizeof(P) == 12);
+				FMemory::Memcpy(&P, R + 11, sizeof(P));
+				All.Add(Words(P));
+			}
+			if (bAnswer) Heard = Time;
+			else if (Time - Heard > 0.5) bGone = true;
+			bThere = bAny;
+			Now = All;
+		}
+
+		void Tell(float Strong, float Weak)
+		{
+			const uint8 S = (uint8)(Strong * 255.f), W = (uint8)(Weak * 255.f);
+			const uint32 Is = (uint32)S << 8 | W;
+			if (!bMayWrite || Is == Shaken) return;
+			Shaken = Is;
+			for (int32 i = 0; i < Places; ++i) { uint8 Say[5] = { (uint8)i, 0, S, W, 2 }; DWORD Got = 0; DeviceIoControl(File, 0x8000A010, Say, sizeof(Say), nullptr, 0, &Got, nullptr); }
+		}
+	};
+
 	using FXGet = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
 	using FXSet = DWORD(WINAPI*)(DWORD, XINPUT_VIBRATION*);
 
@@ -278,6 +341,7 @@ namespace
 	{
 	public:
 		TArray<TUniquePtr<FSony>> Fresh;           // with G.Lock
+		TArray<TUniquePtr<FXbox>> FreshX;          // the same
 		TSet<FString> Known;                       // with G.Lock: those that are open
 		std::atomic<bool> bSlot[4] = {};
 		FXGet Get = nullptr;
@@ -290,6 +354,7 @@ namespace
 			{
 				if (Get) for (int32 i = 0; i < 4; ++i) if (!bSlot[i]) { XINPUT_STATE X = {}; if (Get((DWORD)i, &X) == ERROR_SUCCESS) { bSlot[i] = true; UE_LOG(LogTip, Display, TEXT("Pad: one like an Xbox pad in place %d"), i + 1); } }
 				Look();
+				LookX();
 				Bell->Wait(1500);
 			}
 			return 0;
@@ -327,6 +392,47 @@ namespace
 			SetupDiDestroyDeviceInfoList(All);
 			FScopeLock _(&G.Lock);
 			G.bLocked = bLocked;
+		}
+
+		/** Everything that XInput would find as well */
+		void LookX()
+		{
+			static constexpr GUID Kind = { 0xEC87F1E3, 0xC13B, 0x4100, { 0xB5, 0xF7, 0x8B, 0x84, 0xD5, 0x42, 0x60, 0xCB } };
+			const HDEVINFO All = SetupDiGetClassDevsW(&Kind, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+			if (All == INVALID_HANDLE_VALUE) return;
+			TArray<uint8> Room;
+			for (DWORD i = 0; !bQuit; ++i)
+			{
+				SP_DEVICE_INTERFACE_DATA D = {};
+				D.cbSize = sizeof(D);
+				if (!SetupDiEnumDeviceInterfaces(All, nullptr, &Kind, i, &D)) break;
+				DWORD Need = 0;
+				SetupDiGetDeviceInterfaceDetailW(All, &D, nullptr, 0, &Need, nullptr);
+				if (Need < sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA_W)) continue;
+				Room.SetNumZeroed((int32)Need);
+				auto* Detail = (SP_DEVICE_INTERFACE_DETAIL_DATA_W*)Room.GetData();
+				Detail->cbSize = sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA_W);
+				if (!SetupDiGetDeviceInterfaceDetailW(All, &D, Detail, Need, nullptr, nullptr)) continue;
+				const FString Path = FString(Detail->DevicePath).ToLower();
+				{ FScopeLock _(&G.Lock); if (Known.Contains(Path)) continue; }
+				TUniquePtr<FXbox> S = MakeUnique<FXbox>();
+				S->Path = Path;
+				S->bMayWrite = true;
+				S->File = CreateFileW(*Path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+				if (S->File == INVALID_HANDLE_VALUE) { S->bMayWrite = false; S->File = CreateFileW(*Path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr); }
+				if (S->File == INVALID_HANDLE_VALUE) continue;
+				uint8 About[12] = {};
+				DWORD Got = 0;
+				// the very first driver spoke differently. Whoever still has it is heard through XInput only
+				if (!DeviceIoControl(S->File, 0x80006000, nullptr, 0, About, sizeof(About), &Got, nullptr) || Got < 3 || (About[0] | About[1] << 8) < 0x0101) continue;
+				S->Places = FMath::Clamp<int32>(About[2], 1, 4);
+				S->Heard = FPlatformTime::Seconds();
+				UE_LOG(LogTip, Display, TEXT("Pad: one like an Xbox pad, asked at its driver"));
+				FScopeLock _(&G.Lock);
+				Known.Add(Path);
+				FreshX.Add(MoveTemp(S));
+			}
+			SetupDiDestroyDeviceInfoList(All);
 		}
 
 		bool Try(const FString& Path)
@@ -421,7 +527,7 @@ namespace
 		{
 			while (!bQuit)
 			{
-				{ FScopeLock _(&G.Lock); for (TUniquePtr<FSony>& S : Finder.Fresh) Open.Add(MoveTemp(S)); Finder.Fresh.Reset(); }
+				{ FScopeLock _(&G.Lock); for (TUniquePtr<FSony>& S : Finder.Fresh) Open.Add(MoveTemp(S)); Finder.Fresh.Reset(); for (TUniquePtr<FXbox>& S : Finder.FreshX) OpenX.Add(MoveTemp(S)); Finder.FreshX.Reset(); }
 				HANDLE Wait[16];
 				DWORD n = 0;
 				for (const TUniquePtr<FSony>& S : Open) { S->Ask(); if (S->bAsked && n < 16) Wait[n++] = S->In.hEvent; }
@@ -444,20 +550,25 @@ namespace
 			// calm, dark and soft again
 			for (const TUniquePtr<FSony>& S : Open) if (!Virtual()) S->Tell(0.f, 0.f, FColor(0, 0, 64), EBellyTrigger::Free, EBellyTrigger::Free);
 			if (Set) for (int32 i = 0; i < 4; ++i) if (Finder.bSlot[i] && Shaken[i] != 0) { XINPUT_VIBRATION V = {}; Set((DWORD)i, &V); }
+			for (const TUniquePtr<FXbox>& S : OpenX) S->Tell(0.f, 0.f);
 			FPlatformProcess::Sleep(0.02f);
 			Open.Reset();
+			OpenX.Reset();
 			return 0;
 		}
 
 	private:
 		TArray<TUniquePtr<FSony>> Open;
+		TArray<TUniquePtr<FXbox>> OpenX;
 		FXGet Get = nullptr;
 		FXSet Set = nullptr;
 		FBellyPadState Slots[4];
 		uint32 Shaken[4] = {};
-		double Polled = 0.0, Mixed = 0.0, Told = 0.0, SonyUsed = -1.0, OtherUsed = -1.0;
+		double Polled = 0.0, Mixed = 0.0, Told = 0.0, SonyUsed = -1.0, OtherUsed = -1.0, SlotUsed = -1.0, OwnFrom = -1.0;
+		bool bOwn = true;                          // XInput says nothing: believe the driver
 
-		bool Virtual() const { for (const std::atomic<bool>& b : Finder.bSlot) if (b) return true; return false; }
+		bool Slot() const { for (const std::atomic<bool>& b : Finder.bSlot) if (b) return true; return false; }
+		bool Virtual() const { if (Slot()) return true; for (const TUniquePtr<FXbox>& S : OpenX) if (S->bThere) return true; return false; }
 
 		bool Poll()
 		{
@@ -468,20 +579,21 @@ namespace
 				XINPUT_STATE X = {};
 				FBellyPadState S;
 				if (Get((DWORD)i, &X) != ERROR_SUCCESS) { Finder.bSlot[i] = false; UE_LOG(LogTip, Display, TEXT("Pad: the one in place %d is gone"), i + 1); }
-				else
-				{
-					const XINPUT_GAMEPAD& P = X.Gamepad;
-					static constexpr struct { WORD Is; uint32 Key; } Names[] = { { XINPUT_GAMEPAD_A, EPad::A }, { XINPUT_GAMEPAD_B, EPad::B }, { XINPUT_GAMEPAD_X, EPad::X }, { XINPUT_GAMEPAD_Y, EPad::Y }, { XINPUT_GAMEPAD_LEFT_SHOULDER, EPad::L1 }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, EPad::R1 }, { XINPUT_GAMEPAD_START, EPad::Menu }, { XINPUT_GAMEPAD_BACK, EPad::View },
-						{ XINPUT_GAMEPAD_LEFT_THUMB, EPad::L3 }, { XINPUT_GAMEPAD_RIGHT_THUMB, EPad::R3 }, { XINPUT_GAMEPAD_DPAD_UP, EPad::Up }, { XINPUT_GAMEPAD_DPAD_DOWN, EPad::Down }, { XINPUT_GAMEPAD_DPAD_LEFT, EPad::Left }, { XINPUT_GAMEPAD_DPAD_RIGHT, EPad::Right } };
-					for (const auto& N : Names) if (P.wButtons & N.Is) S.Keys |= N.Key;
-					const auto Axis = [](SHORT X1, SHORT Y1, float& Ox, float& Oy) { const FVector2f V(X1 / 32767.f, Y1 / 32767.f); const float Far = V.Size(), K = FMath::Clamp((Far - 0.12f) / 0.84f, 0.f, 1.f); Ox = Far > 0.001f ? V.X / Far * K : 0.f; Oy = Far > 0.001f ? V.Y / Far * K : 0.f; };
-					Axis(P.sThumbLX, P.sThumbLY, S.Lx, S.Ly);
-					Axis(P.sThumbRX, P.sThumbRY, S.Rx, S.Ry);
-					S.L2 = P.bLeftTrigger / 255.f;
-					S.R2 = P.bRightTrigger / 255.f;
-				}
+				else S = Words(X.Gamepad);
 				bNews |= FMemory::Memcmp(&S, &Slots[i], sizeof(S)) != 0;
 				Slots[i] = S;
+			}
+			const double Time = FPlatformTime::Seconds();
+			for (int32 i = OpenX.Num() - 1; i >= 0; --i)
+			{
+				FXbox& S = *OpenX[i];
+				const FBellyPadState Before = S.Now;
+				S.Listen(Time);
+				bNews |= FMemory::Memcmp(&S.Now, &Before, sizeof(Before)) != 0;
+				if (!S.bGone) continue;
+				{ FScopeLock _(&G.Lock); Finder.Known.Remove(S.Path); }
+				OpenX.RemoveAt(i);
+				bNews = true;
 			}
 			return bNews;
 		}
@@ -492,9 +604,23 @@ namespace
 			int32 Count = 0;
 			for (const TUniquePtr<FSony>& S : Open) { M.Add(S->Now); ++Count; if (S->Now.Busy()) SonyUsed = Now; }
 			for (int32 i = 0; i < 4; ++i) if (Finder.bSlot[i]) { M.Add(Slots[i]); ++Count; if (Slots[i].Busy() && Now - SonyUsed > 0.15) OtherUsed = Now; }
+			// the same pads once more, asked at their driver. Normally XInput says the same. If it stays silent while somebody presses
+			// something, it is the one that is wrong. If it speaks, it is right: a layout somebody made in Steam may say something else
+			FBellyPadState Own, Slots1;
+			int32 CountX = 0, CountS = 0;
+			for (int32 i = 0; i < 4; ++i) if (Finder.bSlot[i]) { Slots1.Add(Slots[i]); ++CountS; }
+			for (const TUniquePtr<FXbox>& S : OpenX) if (S->bThere) { Own.Add(S->Now); ++CountX; }
+			if (Slots1.Busy()) { SlotUsed = Now; bOwn = false; }
+			if (!CountS) bOwn = true;
+			if (!Own.Busy()) OwnFrom = -1.0;
+			else if (OwnFrom < 0.0) OwnFrom = Now;
+			else if (Now - OwnFrom > 0.08 && Now - SlotUsed > 0.08) bOwn = true;
+			if (bOwn) { M.Add(Own); if (Own.Busy() && Now - SonyUsed > 0.15) OtherUsed = Now; }
+			Count += FMath::Max(0, CountX - CountS);
 			Mix(M);
 			FScopeLock _(&G.Lock);
 			G.Count = Count;
+			if (G.bEverywhere) G.Ways = FString::Printf(TEXT("XInput %d pads, keys %04x, stick %.2f; driver %d pads, keys %04x, stick %.2f; believes the %s"), CountS, Slots1.Keys, Slots1.Lx, CountX, Own.Keys, Own.Lx, bOwn ? TEXT("driver") : TEXT("XInput"));
 			// one that is there but does not talk to us talks to somebody who pretends to be an Xbox pad. If ours is silent while the other
 			// one is used, the other one is a pad of its own
 			G.bSony = G.bLocked || (Open.Num() && (SonyUsed >= OtherUsed || !Virtual()));
@@ -522,7 +648,8 @@ namespace
 			const bool bVirtual = Virtual();
 			// if somebody stands between the pad and us, it is his to talk to
 			if (!bVirtual) for (const TUniquePtr<FSony>& S : Open) S->Tell(Strong, Weak, Light, L, R);
-			else if (Set) for (int32 i = 0; i < 4; ++i) if (Finder.bSlot[i])
+			if (bVirtual && !Slot()) for (const TUniquePtr<FXbox>& S : OpenX) S->Tell(Strong, Weak);
+			if (Set) for (int32 i = 0; i < 4; ++i) if (Finder.bSlot[i])
 			{
 				XINPUT_VIBRATION V;
 				V.wLeftMotorSpeed = (WORD)(Strong * 65535.f);
@@ -634,6 +761,7 @@ int32 BellyPad::Count() { FScopeLock _(&G.Lock); return G.Count + (G.bPretend ? 
 bool BellyPad::Sony() { FScopeLock _(&G.Lock); return G.bSony || G.bPretend; }
 bool BellyPad::Locked() { FScopeLock _(&G.Lock); return G.bLocked && G.Count == 0; }
 FString BellyPad::Name() { FScopeLock _(&G.Lock); return G.Name; }
+FString BellyPad::Ways() { FScopeLock _(&G.Lock); return G.Ways; }
 void BellyPad::Everywhere(bool bOn) { G.bEverywhere = bOn; }
 
 void BellyPad::Shake(float Strong, float Weak, float Seconds)

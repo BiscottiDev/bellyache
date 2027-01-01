@@ -113,13 +113,13 @@ void ABellyStage::Test(float Dt)
 			Note(FString::Printf(TEXT("TEST book: version %d, level %d best %.2f, medal %d, lap %.2f, won %d, %d times, %d points, %d deaths, cups %d %d %d"), Book->Version, P.Level, B.Best, B.Medal, B.Lap, B.Won, B.Top.Num(), Book->Points(), Book->Deaths, Book->Cups[0], Book->Cups[1], Book->Cups[2]));
 		}
 		if (P.Kind == TEXT("speed")) { for (const TCHAR* Name : { TEXT("r.VSync"), TEXT("t.MaxFPS") }) if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(0, ECVF_SetByConsole); }
-		else if (P.Kind == TEXT("mix")) { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(60, ECVF_SetByConsole); }
+		else if (P.Kind == TEXT("mix") || P.Kind == TEXT("pad")) { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(60, ECVF_SetByConsole); }
 		else if (!Net()) Hurry(P.Kind == TEXT("play") || P.Kind == TEXT("clock") ? 1.0 / 40.0 : 1.0 / 60.0);
-		bPilot = P.Kind != TEXT("menus") && P.Kind != TEXT("show") && P.Kind != TEXT("steam") && P.Kind != TEXT("keys");
+		bPilot = P.Kind != TEXT("menus") && P.Kind != TEXT("show") && P.Kind != TEXT("steam") && P.Kind != TEXT("keys") && P.Kind != TEXT("pad");
 		int32 Rival = 1;
 		FParse::Value(FCommandLine::Get(), TEXT("bellyrivals="), Rival);
 		FParse::Value(FCommandLine::Get(), TEXT("bellypilot="), PilotKind);
-		Book->Rival = P.Kind == TEXT("clock") || P.Kind == TEXT("keys") ? 3 : Rival;
+		Book->Rival = P.Kind == TEXT("clock") || P.Kind == TEXT("pad") || P.Kind == TEXT("keys") ? 3 : Rival;
 		if (P.Kind == TEXT("menus"))
 		{
 			// a book that has something in it
@@ -143,7 +143,7 @@ void ABellyStage::Test(float Dt)
 			for (int32 i = 0; i < 18; ++i) P.Steps.Add({ 4.f + i * 3.7f, [&P, i] { TakeShot(FString::Printf(TEXT("L%02d_show_%02d"), P.Level, i)); } });
 			P.Steps.Add({ 4.f + 18 * 3.7f, [] { Leave(); } });
 		}
-		else if (P.Kind == TEXT("play") || P.Kind == TEXT("death") || P.Kind == TEXT("tour") || P.Kind == TEXT("speed") || P.Kind == TEXT("clock") || P.Kind == TEXT("keys") || P.Kind == TEXT("mix"))
+		else if (P.Kind == TEXT("play") || P.Kind == TEXT("death") || P.Kind == TEXT("tour") || P.Kind == TEXT("speed") || P.Kind == TEXT("clock") || P.Kind == TEXT("keys") || P.Kind == TEXT("mix") || P.Kind == TEXT("pad"))
 			P.Steps.Add({ P.Kind == TEXT("mix") ? 3.f : 0.3f, [this, &P] { Open(P.Level, EBellyMode::Ready); Turn(EBellyPage::Play); } });
 		else if (P.Kind == TEXT("grand")) P.Steps.Add({ 0.3f, [this] { StartGrand(FParse::Param(FCommandLine::Get(), TEXT("bellyfar"))); } });
 		else if (P.Kind == TEXT("host")) P.Steps.Add({ 1.f, [this] { if (!Boss->Online()) Boss->Host(BellySteam::Loop()); } });
@@ -357,6 +357,29 @@ void ABellyStage::Test(float Dt)
 		else if (P.LastShot > 0.0 && S.bDead && S.DeadT > 0.55f) { TakeShot(Name + FString::Printf(TEXT("death_%d"), P.At)); Note(FString::Printf(TEXT("TEST death %d: %d, %d in all, the book says %d"), P.At, (int32)S.Death, S.Deaths, UBellySave::Get()->Deaths)); P.LastShot = 0.0; }
 		else if (P.At == Many && P.Since > 3.f && Page == EBellyPage::Play) { Turn(EBellyPage::Pause); P.Since = 0.f; ++P.At; }
 		else if (P.At == Many + 1 && P.Since > 0.6f) { TakeShot(Name + TEXT("pause")); P.bEnd = true; P.T = 0.f; }
+	}
+
+	// ---- a real pad, or one that Windows takes for real (Tools\xpad.cpp), in somebody's hands: what of it reaches the game?
+	if (P.Kind == TEXT("pad") && Page != EBellyPage::Title)
+	{
+		static const TCHAR* What[] = { TEXT("steer right"), TEXT("steer a little left"), TEXT("paddle"), TEXT("brake"), TEXT("both triggers"), TEXT("hop"), TEXT("beans"), TEXT("menus: cross down"), TEXT("menus: A") };
+		static int32 Seen[UE_ARRAY_COUNT(What)] = {}, Quiet = 0;
+		static double From = 0.0, Said = 0.0;
+		const double Now = FPlatformTime::Seconds();
+		if (From == 0.0) { From = Now; if (!FParse::Param(FCommandLine::Get(), TEXT("bellyfront"))) BellyPad::Everywhere(true); }
+		if (Mode == EBellyMode::Ready) Countdown = FMath::Min(Countdown, 0.2f);
+		const bool Is[] = { Keys.Steer > 0.5f, Keys.Steer < -0.05f && Keys.Steer > -0.6f, Keys.Paddle > 0.7f, Keys.Brake > 0.7f, Keys.Paddle > 0.7f && Keys.Brake > 0.7f, Keys.bJump, Keys.bFart, Boss->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down), Boss->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom) };
+		for (int32 i = 0; i < UE_ARRAY_COUNT(What); ++i) Seen[i] += Is[i];
+		Quiet += Keys.Steer == 0.f && Keys.Paddle == 0.f && Keys.Brake == 0.f && !Keys.bJump && !Keys.bFart;
+		if (Now - Said > 1.0) { Said = Now; BellyPad::Shake(0.8f, 0.4f, 0.3f); Note(FString::Printf(TEXT("TEST pad: %.0f s, %d pads (%s), steer %.2f paddle %.2f brake %.2f. %s"), Now - From, BellyPad::Count(), *BellyPad::Name(), Keys.Steer, Keys.Paddle, Keys.Brake, *BellyPad::Ways())); }
+		if (Now - From > 16.0 && !P.bEnd)
+		{
+			int32 Fine = 0;
+			for (int32 i = 0; i < UE_ARRAY_COUNT(What); ++i) { Fine += Seen[i] > 0; Note(FString::Printf(TEXT("TEST pad: %s: %s"), What[i], Seen[i] ? TEXT("works") : TEXT("DOES NOTHING"))); }
+			Note(FString::Printf(TEXT("TEST pad: %d of %d work, lets go: %s, %.0f m"), Fine, (int32)UE_ARRAY_COUNT(What), Quiet ? TEXT("yes") : TEXT("NO"), S.Way));
+			P.bEnd = true;
+			P.T = 0.f;
+		}
 	}
 
 	// ---- a hand on the real keys, which no pilot ever touches

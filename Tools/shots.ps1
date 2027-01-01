@@ -7,6 +7,7 @@
 #   Tools\shots.ps1 show -Level 11        the race behind the menus, as it is filmed there
 #   Tools\shots.ps1 death -Level 2 | clock -Level 1 | grand | net     [-Slot x: with a save file of its own]
 #   Tools\shots.ps1 keys                  presses every key and button there is
+#   Tools\shots.ps1 pad -Steam           16 seconds with a pad in somebody's hands, or with the pretended one (Tools\xpad.cpp): what reaches the game
 #   Tools\shots.ps1 mix -Level 1,7        start, last lap and finish in real time; what could be heard goes into Saved\Shots\mix_<level>.wav, the loudspeakers stay silent
 #   Tools\shots.ps1 steam     opens a private race on Steam and leaves it (Steam must run; it shows you in "Spacewar" meanwhile)
 #   Tools\shots.ps1 steamnet  two programs race through Steam's driver on this machine.   menus -Steam: the pages as they look with friends

@@ -30,7 +30,8 @@ cable or without, and may be plugged in while you play. No other program is need
 and pushes back at its triggers; on an Edge the paddles at the back are *hop* and *beans*. Should nothing happen: the
 first page says at the bottom right which pad the game has found, or that another program keeps it for itself. So far only a
 DualSense Edge on a cable has been seen by the game for real. The other pads, Bluetooth, rumble and triggers are tested with
-imitated signals.
+imitated signals. Xbox pads are read at their driver if Steam keeps them silent (it gives Bellyache the controller layout of Valve's
+*Spacewar*, whose number the game borrows); that is tested with an imitated Xbox 360 pad while Steam runs.
 
 ### The hop
 
