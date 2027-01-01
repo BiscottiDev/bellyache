@@ -21,7 +21,7 @@ function Start-One([string]$What, [int]$N, [string]$More) {
 	$log = "$root\Saved\test_${What}_$N.log"
 	$said = "$out\test_${What}_$N.txt"
 	if (Test-Path $said) { Remove-Item $said }
-	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash $(if ($What -eq 'mix') { '-bellytape' } else { '-nosound' }) -unattended -NoLogTimes -bellyrivals=$Rivals -bellypilot=$Pilot -abslog=`"$log`" $More"
+	$a = "-bellytest=$What -bellylevel=$N -bellyout=`"$out`" -windowed -resx=$w -resy=$h -nosplash $(if ($What -in 'mix', 'steam', 'host', 'join') { '-bellytape' } else { '-nosound' }) -unattended -NoLogTimes -bellyrivals=$Rivals -bellypilot=$Pilot -abslog=`"$log`" $More"
 	$a += if ($Steam -or $Kind -like 'steam*') { ' -bellyfriends' } else { ' -nosteam' }
 	if ($Kind -eq 'steamnet') { $a += ' -bellyloop' }
 	if ($Slot) { $a += " -bellyslot=$Slot" }

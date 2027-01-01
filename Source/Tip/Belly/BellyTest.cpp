@@ -31,6 +31,8 @@
 #include "UnrealClient.h"
 #include "Game/TipSettings.h"
 #include "RHI.h"
+#include "UObject/ReferenceChainSearch.h"
+#include "UObject/UObjectIterator.h"
 
 namespace
 {
@@ -148,6 +150,15 @@ void ABellyStage::Test(float Dt)
 		else if (P.Kind == TEXT("join")) P.Steps.Add({ 6.f, [this] { if (!Boss->Online()) Boss->Join(TEXT("127.0.0.1")); } });
 	}
 	if (Cover > 0.f && !Net()) return;
+	// ---- a finished game stops dead when something holds on to the map before. Here it is counted, and the log says who it is
+	if (static TWeakObjectPtr<UWorld> Last; Last.Get() != GetWorld())
+	{
+		const bool bFirst = Last.IsExplicitlyNull();
+		Last = GetWorld();
+		int32 Old = 0;
+		if (!bFirst) for (TObjectIterator<UWorld> It; It; ++It) if (*It != GetWorld()) { ++Old; UE_LOG(LogTip, Display, TEXT("an old map: %s, kind %d"), *It->GetPathName(), (int32)It->WorldType); FReferenceChainSearch Who(*It, EReferenceChainSearchMode::Shortest | EReferenceChainSearchMode::PrintResults); }
+		if (!bFirst) Note(FString::Printf(TEXT("TEST maps: %d old ones still there%s"), Old, Old ? TEXT("   LEAK") : TEXT("")));
+	}
 	// ---- opens a real race on Steam, looks at it and leaves again. The lobby of a test is private
 	if (P.Kind == TEXT("steam"))
 	{

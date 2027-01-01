@@ -118,12 +118,21 @@ void ATipSound::BeginPlay()
 	Limit->SetSettings(D);
 	UAudioMixerBlueprintLibrary::AddMasterSubmixEffect(this, Limit);
 	// what comes back from the walls, where there are any
+	static TWeakObjectPtr<USoundSubmix> One;
+	static uint32 Where = MAX_uint32;
 	if (Dev)
 	{
-		Echo = NewObject<USoundSubmix>(this, NAME_None, RF_Transient);
+		// In a finished game the mixer puts whatever is registered into the root and never takes it out again. If that belonged to
+		// this map, the map could never go, and the game would stop dead on the way to the next one. So: one for all maps, and of none
+		Echo = Where == Dev->DeviceID ? One.Get() : nullptr;
+	}
+	if (Dev && !Echo)
+	{
+		Echo = NewObject<USoundSubmix>(GetTransientPackage(), NAME_None, RF_Transient);
 		Echo->ParentSubmix = &Dev->GetMainSubmixObject();
 		Dev->RegisterSoundSubmix(Echo, true);
-		Room = NewObject<USubmixEffectReverbPreset>(this, NAME_None, RF_Transient);
+		Room = NewObject<USubmixEffectReverbPreset>(GetTransientPackage(), NAME_None, RF_Transient);
+		Room->AddToRoot();
 		FSubmixEffectReverbSettings R;
 		R.ReflectionsDelay = 0.012f;
 		R.ReflectionsGain = 0.55f;
@@ -137,8 +146,10 @@ void ATipSound::BeginPlay()
 		R.DryLevel = 0.f;
 		Room->SetSettings(R);
 		UAudioMixerBlueprintLibrary::AddSubmixEffect(this, Echo, Room);
-		Dev->SetSubmixOutputVolume(Echo, 0.f);
+		One = Echo;
+		Where = Dev->DeviceID;
 	}
+	if (Echo) Dev->SetSubmixOutputVolume(Echo, 0.f);
 	Tune = NewObject<UTipMusic>(this, NAME_None, RF_Transient);
 	Tune->SetupAttachment(RootComponent);
 	Tune->RegisterComponent();
@@ -166,7 +177,7 @@ void ATipSound::EndPlay(const EEndPlayReason::Type Why)
 	if (FAudioDevice* Dev = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr)
 	{
 		if (Recorder) Dev->UnregisterSubmixBufferListener(Recorder.ToSharedRef(), Dev->GetMainSubmixObject());
-		if (Echo) Dev->UnregisterSoundSubmix(Echo, true);
+		if (Echo) Dev->SetSubmixOutputVolume(Echo, 0.f);
 	}
 	Recorder.Reset();
 	Echo = nullptr;
