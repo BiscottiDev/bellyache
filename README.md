@@ -2,7 +2,7 @@
 
 *A racing game about penguins that never stand up.*
 
-Eight penguins, ten circuits of ice, 300 km/h, no legs and a lot of beans. Unreal Engine 5.9, Windows.
+Eight penguins, fifteen circuits of ice, 300 km/h, no legs and a lot of beans. Unreal Engine 5.9, Windows.
 
 It grew out of the belly slide of [Tip of the Iceberg](https://github.com/lithekevin/tip-of-the-iceberg) by lithekevin and
 uses that game's penguins, sea, sky, sounds and interface painter. See "Whose is it" below before you reuse anything.
@@ -51,6 +51,8 @@ The rings on the ice close where and when you will land. The bar at the bottom o
   and landings in time help.
 - **Barriers** cost you some speed and a part of your row. Nobody dies of one.
 - **Short cuts** have orange signs. They need speed, nerves, and a landing. Below most of them there is only air.
+- **Loops, corkscrews and roads on a wall** hold whoever is fast. Whoever is slow comes off the ceiling. Stay near the middle; the
+  arrows on the ice show the way.
 - Close behind somebody there is less wind.
 
 ## The circuits
@@ -73,12 +75,28 @@ On circuits 6 and 10 the sun goes down while you race. Then the floodlights come
 Their shapes and hills are those of real circuits, made smaller. The first three are open. Each of the others opens when you
 finish the one before it, or when you have died in that one 25 times.
 
+### Five bad ideas
+
+For those who have finished the Nürbergring, or died there 25 times. All five open at once, and in all of them it gets dark.
+
+| | | | |
+|---|---|---|---|
+| 11 | **Interglacios** | 2 laps of 3.3 km | Inside an iceberg, between mammoths. A loop, a wall, a corkscrew, and no barriers where the budget melted |
+| 12 | **Mount Panoramagma** | 2 laps of 3.9 km | Ice on a volcano. Up to the crater, down through the Deep Fryer, and a jump of 110 metres over lava |
+| 13 | **Road Atlantis** | 2 laps of 3.8 km | The bottom of the sea. A squid, two loops in a row, and a short cut through a whale |
+| 14 | **Moonza** | 2 laps of 4.5 km | The Moon. Less than half the gravity, a loop more than sixty metres high, and a helmet for everybody |
+| 15 | **The Auroradrome** | 2 laps of 4.6 km | The sky, in the middle of the aurora. Three loops, two corkscrews, no walls, no floor |
+
+The first four have the shapes of real circuits once more, but not their hills. The last one is invented, and so is the idea that
+anybody gets round it.
+
 ## Beat somebody
 
 - **Seven rivals** on the ice with you: Sir Slidealot, Brenda, Beans McGraw, Captain Flops, Tina Tuna, Uncle Flo and Sleepy Gary.
   They obey the same physics as you and press the same keys. Take them on a *Sunday trip*, on *race day* or in a *blood feud*.
 - **The clock**: medals from bronze to platinum, your best lap, and your own ghost.
-- **The Grand Slide**: all ten circuits in a row, points for every place, one cup. It opens together with circuit 10.
+- **The Grand Slide**: the first ten circuits in a row, points for every place, one cup. It opens together with circuit 10.
+- **The Bad Idea Tour**: the other five in a row, with a cup of its own. It opens together with them.
 - **Three fish** on every circuit. Medals, fish and wins are points, points are hats.
 - **Races for up to 8** in real time, with Steam friends or by address. Points add up from race to race. Everybody needs the
   same version.
@@ -100,6 +118,9 @@ Steam and has none of its own. Do not appear as offline in Steam, or your friend
 Over the internet the host has to forward UDP port **24788**.
 
 ## From an older version
+
+**From 2.1:** everything stays: times, medals, hats, settings. On Monacold and Suzukold some ramps of the short cuts have moved a
+little. Both sides of a race need the same version.
 
 **From 2.0:** penguins turn much better now, and there are more laps. So the old times are gone: there is nothing left to compare them
 with. Medals, fish, wins, cups, hats and everything that was open stay. Both sides of a race need the same version.
@@ -123,8 +144,10 @@ Needs Unreal Engine 5.9 and Visual Studio 2022 (or its Build Tools) with the C++
 | `Tools\shots.ps1 tour -Level 10` | looks at a circuit from twelve places |
 | `Tools\shots.ps1 mix -Level 4` | writes down what one hears, from the title to the finish (`Saved\Shots\mix_04.wav`) |
 | `Tools\shots.ps1 steam` | opens a private race on Steam and leaves it again; Steam has to run |
-| `Art\rings\make.ps1` | makes the circuits (`Content\Data\rings`) from the shapes of the real ones |
-| `Art\race\*.ps1` | make the signs, the sounds, the trees and the crowd, and fetch the music |
+| `Tools\shots.ps1 show -Level 14` | films the race behind the menus |
+| `Tools\shots.ps1 net` | two copies of the game race against each other on this computer |
+| `Art\rings\make.ps1` | makes the circuits (`Content\Data\rings`) from the shapes of the real ones; `sky.ps1` draws the last one |
+| `Art\race\*.ps1` | make the signs, the sounds, the Earth, the trees and the crowd, and fetch the music |
 
 What is on a circuit is written as text in `Source\Tip\Belly\BellyLevels.cpp`: hills, short cuts, pads, seals, fish, words. The laws
 of nature are in `BellySim.cpp` and `BellySim.h`. After any change to either, run `Tools\bot.ps1`: it says whether everybody still
@@ -141,8 +164,13 @@ finished.
 - For the same reason this repository has no licence either: nothing here gives you permission to reuse that work. Ask its author.
 - The shapes of the circuits come from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. The
   files in `Art\rings\raw` and `Content\Data\rings` are available under the
-  [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The heights come from NASA's SRTM.
+  [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The heights of the first ten come from NASA's SRTM,
+  those of the others are made up, and so is the whole shape of number 15.
 - The circuits are parodies. This game has nothing to do with the real ones, or with anybody who races there.
 - **Music** by [MintoDog](https://opengameart.org/users/mintodog) from OpenGameArt, in the public domain (CC0). Every piece and
   its page: `Docs\licenses\music.txt`.
+- **The Earth** above circuit 14: land by NASA Goddard Space Flight Center (Reto Stöckli), city lights by NASA, both in the public
+  domain; clouds by [Solar System Scope](https://www.solarsystemscope.com/textures/),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), made smaller, only their brightness is used. Details:
+  `Docs\licenses\pictures.txt`.
 - Fonts: SIL Open Font License. Icons: Tabler, MIT. The texts are in `Docs\licenses`.

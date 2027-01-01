@@ -50,6 +50,8 @@ public:
 	ATipPenguin();
 
 	void Dress(const FLinearColor& Plumage, const FLinearColor& Scarf, const FString& Hat);
+	/** A goldfish bowl around the head, for places without air */
+	void Bowl(bool bOn);
 	/** Tank on the back: how full, colour of what is in it */
 	void SetTank(bool bWears, float Fill, const FLinearColor& Colour);
 	/** What it holds in its right flipper: a mesh, or nothing */
@@ -105,6 +107,8 @@ public:
 	UPROPERTY(Transient) TObjectPtr<UTipSkin> Body;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Hat;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HatPart;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> BowlGlass;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> BowlRing;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Pack;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY(Transient) TObjectPtr<UTipModel> Tool;

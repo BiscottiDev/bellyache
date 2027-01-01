@@ -37,7 +37,8 @@ namespace BellyRivals
 	struct FWho { const TCHAR* Name; const TCHAR* Hat; int32 Colour; float Talent, Nerve, Beans; const TCHAR* Win; const TCHAR* Lose; };
 	const FWho& Who(int32 i);
 	/** Hard: 0 a Sunday trip, 1 a race, 2 no friends any more */
-	FBellySkill Skill(int32 i, int32 Hard);
+	/** bPro: on the circuits for people who have beaten all of them */
+	FBellySkill Skill(int32 i, int32 Hard, bool bPro);
 	const TCHAR* MoodName(int32 Hard);
 	const TCHAR* MoodLine(int32 Hard);
 }

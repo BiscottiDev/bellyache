@@ -140,6 +140,8 @@ public static class Ring
 $all = [ordered]@{
 	daytona = @(0.50, 3400, $false, 60, 40, 60); brands = @(0.58, 200, $false, 24, 27, 40); silverstone = @(0.50, 150, $false, 24, 28, 60); laguna = @(0.62, 1480, $false, 20, 27, 30); hockenheim = @(0.60, -250, $false, 18, 26, 60)
 	lemans = @(0.46, -300, $false, 22, 27, 90); monaco = @(0.80, 330, $false, 14, 21, 40); suzuka = @(0.62, 350, $false, 20, 27, 60); spa = @(0.60, -260, $false, 20, 27, 50); nordschleife = @(0.50, 19230, $false, 19, 25, 60)
+	# for people who have finished all of those
+	interlagos = @(0.74, 0, $false, 17, 26, 60); bathurst = @(0.62, 150, $false, 17, 26, 60); roadatlanta = @(0.86, 3046, $false, 18, 27, 60); monza = @(0.72, 349, $false, 19, 30, 60)
 }
 foreach ($k in $all.Keys)
 {

@@ -2,6 +2,7 @@
 //
 //   menus   every page once                      tour    looks at a level from twelve places
 //   play    a whole race, driven by a pilot      speed   how long a picture takes, in real time
+//   show    the race behind the menus, on a circuit of one's choice
 //   death   dies in every way there is           grand   the Grand Slide, only the end of every race
 //   clock   alone against the clock, twice       host, join, steam   with others
 //   keys    presses every key and button there is, and looks what comes of it
@@ -13,6 +14,7 @@
 #include "Belly/BellyPad.h"
 #include "Belly/BellySave.h"
 #include "Belly/BellyStage.h"
+#include "Belly/BellyUi.h"
 #include "Belly/BellySteam.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
@@ -111,7 +113,7 @@ void ABellyStage::Test(float Dt)
 		if (P.Kind == TEXT("speed")) { for (const TCHAR* Name : { TEXT("r.VSync"), TEXT("t.MaxFPS") }) if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(0, ECVF_SetByConsole); }
 		else if (P.Kind == TEXT("mix")) { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(60, ECVF_SetByConsole); }
 		else if (!Net()) Hurry(P.Kind == TEXT("play") || P.Kind == TEXT("clock") ? 1.0 / 40.0 : 1.0 / 60.0);
-		bPilot = P.Kind != TEXT("menus") && P.Kind != TEXT("steam") && P.Kind != TEXT("keys");
+		bPilot = P.Kind != TEXT("menus") && P.Kind != TEXT("show") && P.Kind != TEXT("steam") && P.Kind != TEXT("keys");
 		int32 Rival = 1;
 		FParse::Value(FCommandLine::Get(), TEXT("bellyrivals="), Rival);
 		FParse::Value(FCommandLine::Get(), TEXT("bellypilot="), PilotKind);
@@ -119,20 +121,29 @@ void ABellyStage::Test(float Dt)
 		if (P.Kind == TEXT("menus"))
 		{
 			// a book that has something in it
-			for (int32 i = 1; i <= 6; ++i) { FBellyLevelSave& B = Book->Of(i); B.bDone = true; B.Medal = (i * 3) % 4; B.Best = BellyLevels::Get(i).Medal[B.Medal] - i * 0.73f; B.Fish = i & 7; B.Deaths = i * i * 3; B.Won = i % 4; B.Lap = B.Best / BellyLevels::Get(i).Laps - 0.6f; B.Top = { B.Best, B.Best + 1.3f, B.Best + 4.f }; Book->Deaths += B.Deaths; }
+			const bool bFar = FParse::Param(FCommandLine::Get(), TEXT("bellyfar"));
+			for (int32 i = 1; i <= (bFar ? 13 : 6); ++i) { FBellyLevelSave& B = Book->Of(i); B.bDone = true; B.Medal = (i * 3) % 4; B.Best = BellyLevels::Get(i).Medal[B.Medal] - i * 0.73f; B.Fish = i & 7; B.Deaths = i * i * 3; B.Won = i % 4; B.Lap = B.Best / BellyLevels::Get(i).Laps - 0.6f; B.Top = { B.Best, B.Best + 1.3f, B.Best + 4.f }; Book->Deaths += B.Deaths; }
 			float T = 2.f;
 			const auto See = [&](EBellyPage To, const TCHAR* Name) { P.Steps.Add({ T, [this, To] { Turn(To); } }); P.Steps.Add({ T + 1.6f, [Name] { TakeShot(Name); } }); T += 2.f; };
 			P.Steps.Add({ 1.8f, [] { TakeShot(TEXT("title")); } });
-			See(EBellyPage::Levels, TEXT("levels"));
+			P.Steps.Add({ T, [this, bFar] { if (Ui) Ui->Choose(bFar ? 13 : 7); } });
+			See(EBellyPage::Levels, bFar ? TEXT("levels_far") : TEXT("levels"));
 			See(EBellyPage::Hats, TEXT("hats"));
 			See(EBellyPage::Settings, TEXT("settings"));
 			See(EBellyPage::Net, TEXT("net"));
 			See(EBellyPage::Help, TEXT("help"));
 			P.Steps.Add({ T + 0.5f, [] { Leave(); } });
 		}
+		else if (P.Kind == TEXT("show"))
+		{
+			// what the camera behind the menus sees of a race: most of a lap
+			P.Steps.Add({ 0.3f, [this, &P] { Open(P.Level, EBellyMode::Show); } });
+			for (int32 i = 0; i < 18; ++i) P.Steps.Add({ 4.f + i * 3.7f, [&P, i] { TakeShot(FString::Printf(TEXT("L%02d_show_%02d"), P.Level, i)); } });
+			P.Steps.Add({ 4.f + 18 * 3.7f, [] { Leave(); } });
+		}
 		else if (P.Kind == TEXT("play") || P.Kind == TEXT("death") || P.Kind == TEXT("tour") || P.Kind == TEXT("speed") || P.Kind == TEXT("clock") || P.Kind == TEXT("keys") || P.Kind == TEXT("mix"))
 			P.Steps.Add({ P.Kind == TEXT("mix") ? 3.f : 0.3f, [this, &P] { Open(P.Level, EBellyMode::Ready); Turn(EBellyPage::Play); } });
-		else if (P.Kind == TEXT("grand")) P.Steps.Add({ 0.3f, [this] { StartGrand(); } });
+		else if (P.Kind == TEXT("grand")) P.Steps.Add({ 0.3f, [this] { StartGrand(FParse::Param(FCommandLine::Get(), TEXT("bellyfar"))); } });
 		else if (P.Kind == TEXT("host")) P.Steps.Add({ 1.f, [this] { if (!Boss->Online()) Boss->Host(BellySteam::Loop()); } });
 		else if (P.Kind == TEXT("join")) P.Steps.Add({ 6.f, [this] { if (!Boss->Online()) Boss->Join(TEXT("127.0.0.1")); } });
 	}
@@ -299,7 +310,7 @@ void ABellyStage::Test(float Dt)
 	// ---- every way to die
 	if (P.Kind == TEXT("death") && Page != EBellyPage::Title)
 	{
-		static const EBellyDeath Ways[] = { EBellyDeath::Snow, EBellyDeath::Sea, EBellyDeath::Wall, EBellyDeath::Eaten, EBellyDeath::Squashed, EBellyDeath::Lost };
+		static const EBellyDeath Ways[] = { EBellyDeath::Snow, EBellyDeath::Sea, EBellyDeath::Wall, EBellyDeath::Eaten, EBellyDeath::Squashed, EBellyDeath::Lost, EBellyDeath::Fell, EBellyDeath::Loop, EBellyDeath::Lava };
 		constexpr int32 Many = UE_ARRAY_COUNT(Ways);
 		if (Mode != EBellyMode::Run) P.Since = 0.f;
 		else if (P.At < Many && P.Since > 2.6f && !S.bDead)
@@ -413,7 +424,8 @@ void ABellyStage::Test(float Dt)
 	if (P.Kind == TEXT("clock"))
 	{
 		if (Mode == EBellyMode::Ready) Countdown = FMath::Min(Countdown, 0.5f);
-		if (Mode == EBellyMode::Run && P.Races == 1 && S.Run > 12.0 && P.Shots == 0) { P.Shots = 1; TakeShot(Name + TEXT("clock_ghost")); Note(FString::Printf(TEXT("TEST clock: %d others, ghost %d, split gap %d"), Others.Num(), Others.Num() ? (int32)Others[0].bGhost : -1, bSplitGap)); }
+		if (Mode == EBellyMode::Run && P.Races == 1 && P.Shots == 0 && (S.Run > 11.0 || (S.bTurned && S.N.Z < -0.5))) { P.Shots = 1; if (S.bTurned) TakeShot(Name + TEXT("clock_over")); }
+			if (Mode == EBellyMode::Run && P.Races == 1 && S.Run > 12.0 && P.Shots == 1) { P.Shots = 2; TakeShot(Name + TEXT("clock_ghost")); Note(FString::Printf(TEXT("TEST clock: %d others, ghost %d, split gap %d"), Others.Num(), Others.Num() ? (int32)Others[0].bGhost : -1, bSplitGap)); }
 		if (Page == EBellyPage::Result && PageT > 1.6f)
 		{
 			Note(FString::Printf(TEXT("TEST clock: %.2f s, before %.2f, record %d, lap record %d, %d laps, last split %+.2f"), WonTime, WonBefore, bRecord, bLapRecord, LapTimes.Num(), SplitGap));
@@ -436,11 +448,11 @@ void ABellyStage::Test(float Dt)
 		}
 		if (Page == EBellyPage::Result && PageT > 1.2f)
 		{
-			if (P.Shots == 1) { P.Shots = 2; P.Since = 0.f; Note(FString::Printf(TEXT("TEST grand %d: %s, number %d of %d, %d points, number %d in all"), GrandAt, *L->Name, WonPlace, Ranks.Num(), GrandPoints[0], GrandPlace())); if (GrandAt == 1 || GrandAt == BellyLevels::Count) TakeShot(FString::Printf(TEXT("grand_%02d"), GrandAt)); }
+			if (P.Shots == 1) { P.Shots = 2; P.Since = 0.f; Note(FString::Printf(TEXT("TEST grand %d: %s, number %d of %d, %d points, number %d in all"), GrandAt, *L->Name, WonPlace, Ranks.Num(), GrandPoints[0], GrandPlace())); if (GrandAt == 1 || GrandAt == GrandMost) TakeShot(FString::Printf(TEXT("grand_%02d"), GrandAt)); }
 			else if (P.Since > 0.4f)
 			{
-				if (GrandAt < BellyLevels::Count) NextGrand();
-				else { const UBellySave* Book = UBellySave::Get(); Note(FString::Printf(TEXT("TEST grand: over, cups %d %d %d"), Book->Cups[0], Book->Cups[1], Book->Cups[2])); P.bEnd = true; P.T = 0.f; }
+				if (GrandAt < GrandMost) NextGrand();
+				else { const UBellySave* Book = UBellySave::Get(); Note(FString::Printf(TEXT("TEST grand: over, cups %d %d %d, of the far ones %d %d %d"), Book->Cups[0], Book->Cups[1], Book->Cups[2], Book->Cups[3], Book->Cups[4], Book->Cups[5])); P.bEnd = true; P.T = 0.f; }
 			}
 		}
 		if (Mode == EBellyMode::Run && S.Run > 90.0) { Note(FString::Printf(TEXT("TEST grand: never arrived in level %d"), L->Number)); P.bEnd = true; P.T = 0.f; }
@@ -459,7 +471,7 @@ void ABellyStage::Test(float Dt)
 		bPilot = true;                                                  // opening or joining a race makes a new stage, and that one knows of no pilot
 		ABellyGameMode* M = GetWorld()->GetAuthGameMode<ABellyGameMode>();
 		const TCHAR* Who = bHost ? TEXT("host") : TEXT("guest");
-		if (At >= 3 && Mode == EBellyMode::Run && !bSkipped && S.Run > 6.0)
+		if (At >= 3 && Mode == EBellyMode::Run && !bSkipped && S.Run > (L->Number > BellyLevels::Easy ? 17.0 : 6.0))
 		{
 			bSkipped = true;
 			Skip(*L, S, L->Length() - (bHost ? 420.0 : 520.0), bHost ? 1.5 : -1.5, 34.0);
@@ -468,8 +480,26 @@ void ABellyStage::Test(float Dt)
 			bFreshBody = bFreshCam = true;
 		}
 		if (At == 0 && G->PlayerArray.Num() >= 2 && Since > 5.f && Cover <= 0.f) { TakeShot(FString::Printf(TEXT("net_%s_lobby"), Who)); At = 1; Since = 0.f; }
-		else if (At == 1 && Since > 1.5f) { if (M && G->Phase == EBellyPhase::Lobby) { M->Pick(1); M->StartRace(); } if (G->Phase == EBellyPhase::Race) { At = 2; Since = 0.f; } }
-		else if (At == 2 && Mode == EBellyMode::Run && S.Run > 5.0) { TakeShot(FString::Printf(TEXT("net_%s_race"), Who)); Note(FString::Printf(TEXT("TEST %s sees %d others, the first %s, place %d of %d, the friend is at %.0f m, I am at %.0f m"), Who, Others.Num(), Others.Num() && Others[0].bShown ? TEXT("is visible") : TEXT("is hidden"), Place(), Ranks.Num(), Others.Num() ? Others[0].Way : -1.0, S.Best)); At = 3; Since = 0.f; }
+		else if (At == 1 && Since > 1.5f) { if (M && G->Phase == EBellyPhase::Lobby) { int32 Where = 1; FParse::Value(FCommandLine::Get(), TEXT("bellynet="), Where); M->Pick(Where); M->StartRace(); } if (G->Phase == EBellyPhase::Race) { At = 2; Since = 0.f; } }
+		// on a road that turns over: does the friend lie on the ice there, and the right way round?
+		if (Mode == EBellyMode::Run && Others.Num() && Others[0].bShown && !(Others[0].Flags & 4))
+		{
+			static FVector2D High(99.0, -99.0);
+			static double Tilt = 0.0;
+			static int32 Looks = 0, Pictures = 0;
+			const FBellyRacer& R = Others[0];
+			const double Where = BellySim::WayOf(*L, R.P, R.Way);
+			if (const FBellySpot O = Where < 0.0 ? FBellySpot() : BellySim::OnWay(*L, Where); O && O.bTurned)
+			{
+				++Looks;
+				if (R.Flags & 1) { const double Z = FVector::DotProduct(R.P - O.C, O.N); High = FVector2D(FMath::Min(High.X, Z), FMath::Max(High.Y, Z)); }
+				Tilt = FMath::Max(Tilt, FMath::RadiansToDegrees(R.Q.AngularDistance(O.Q)));
+				const double Ahead = FVector::DotProduct(R.P - S.P, S.Nose());
+				if (Pictures < 3 && S.bTurned && O.N.Z < 0.3 && Ahead > 4.0 && Ahead < 20.0) TakeShot(FString::Printf(TEXT("net_%s_over%d"), Who, Pictures++));
+			}
+			else if (Looks) { Note(FString::Printf(TEXT("TEST %s: %d looks at the friend where the road turns over, %.2f to %.2f m above the ice, at most %.1f degrees askew"), Who, Looks, High.X, High.Y, Tilt)); Looks = 0; High = FVector2D(99.0, -99.0); Tilt = 0.0; }
+		}
+		if (At == 2 && Mode == EBellyMode::Run && S.Run > 5.0) { TakeShot(FString::Printf(TEXT("net_%s_race"), Who)); Note(FString::Printf(TEXT("TEST %s sees %d others, the first %s, place %d of %d, the friend is at %.0f m, I am at %.0f m"), Who, Others.Num(), Others.Num() && Others[0].bShown ? TEXT("is visible") : TEXT("is hidden"), Place(), Ranks.Num(), Others.Num() ? Others[0].Way : -1.0, S.Best)); At = 3; Since = 0.f; }
 		else if (At == 3 && G->Phase == EBellyPhase::Results && Page == EBellyPage::Result && PageT > 1.5f)
 		{
 			TakeShot(FString::Printf(TEXT("net_%s_result"), Who));

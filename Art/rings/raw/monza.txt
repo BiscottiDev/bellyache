@@ -1,0 +1,293 @@
+0.00 0.00 Rettifilo di partenza
+31.42 307.35 Rettifilo di partenza
+39.64 374.91 Rettifilo di partenza
+49.79 490.14 Rettifilo di partenza
+54.50 543.20 Rettifilo di partenza
+55.57 555.39 Rettifilo di partenza
+87.56 916.03 Variante del Rettifilo
+87.88 918.73 Variante del Rettifilo
+88.20 920.82 Variante del Rettifilo
+89.12 923.19 Variante del Rettifilo
+90.54 925.28 Variante del Rettifilo
+92.58 926.69 Variante del Rettifilo
+95.41 928.19 Variante del Rettifilo
+98.37 928.68 Variante del Rettifilo
+101.82 928.49 Variante del Rettifilo
+104.70 927.72 Variante del Rettifilo
+112.30 924.89 Variante del Rettifilo
+115.27 924.05 Variante del Rettifilo
+118.23 923.59 Variante del Rettifilo
+121.02 923.69 Variante del Rettifilo
+123.52 924.32 Variante del Rettifilo
+125.61 925.35 Variante del Rettifilo
+127.77 926.95 Variante del Rettifilo
+129.32 928.76 Variante del Rettifilo
+130.82 931.30 Variante del Rettifilo
+131.91 934.17 Variante del Rettifilo
+132.42 936.92 Variante del Rettifilo
+132.49 939.49 Variante del Rettifilo
+132.31 942.29 Variante del Rettifilo
+131.89 944.95 Variante del Rettifilo
+129.46 955.45 
+127.81 962.20 
+110.66 1027.15 
+106.27 1048.13 
+103.64 1065.45 
+102.06 1084.69 
+101.62 1109.27 
+112.03 1240.80 Curva Biassono
+113.17 1250.77 Curva Biassono
+118.28 1278.50 Curva Biassono
+122.40 1293.73 Curva Biassono
+129.11 1313.37 Curva Biassono
+140.23 1339.08 Curva Biassono
+152.64 1362.33 Curva Biassono
+166.91 1383.60 Curva Biassono
+179.20 1398.81 Curva Biassono
+191.98 1413.04 Curva Biassono
+205.38 1426.02 Curva Biassono
+219.04 1437.77 Curva Biassono
+235.42 1450.26 Curva Biassono
+250.59 1460.76 Curva Biassono
+265.70 1470.18 Curva Biassono
+287.81 1482.07 Curva Biassono
+318.18 1495.71 Curva Biassono
+343.80 1504.28 Curva Biassono
+366.97 1510.75 Curva Biassono
+387.69 1515.64 Curva Biassono
+413.13 1520.19 Curva Biassono
+450.25 1524.64 
+608.67 1537.31 
+689.78 1543.23 
+726.14 1544.99 
+769.78 1547.10 
+813.65 1549.23 
+816.82 1549.44 Variante della Roggia
+819.68 1549.78 Variante della Roggia
+822.24 1550.23 Variante della Roggia
+824.53 1550.87 Variante della Roggia
+826.61 1551.57 Variante della Roggia
+827.87 1552.28 Variante della Roggia
+829.25 1553.49 Variante della Roggia
+830.38 1554.69 Variante della Roggia
+831.31 1555.98 Variante della Roggia
+832.25 1557.62 Variante della Roggia
+833.19 1559.47 Variante della Roggia
+833.92 1561.39 Variante della Roggia
+834.64 1563.51 Variante della Roggia
+839.66 1580.78 Variante della Roggia
+840.50 1583.21 Variante della Roggia
+841.53 1585.64 Variante della Roggia
+842.40 1587.51 Variante della Roggia
+843.48 1589.23 Variante della Roggia
+844.67 1590.78 Variante della Roggia
+846.26 1592.22 Variante della Roggia
+847.63 1593.21 Variante della Roggia
+849.40 1593.99 Variante della Roggia
+851.72 1594.72 Variante della Roggia
+854.08 1595.21 Variante della Roggia
+859.06 1596.13 
+871.33 1598.25 
+878.99 1599.62 
+886.44 1601.00 
+891.98 1602.13 
+897.31 1603.27 
+905.40 1605.11 
+912.19 1606.72 
+918.97 1608.53 
+924.75 1610.31 
+1037.30 1647.56 
+1134.92 1679.25 Lesmo 1
+1140.02 1680.62 Lesmo 1
+1145.01 1681.77 Lesmo 1
+1150.57 1682.60 Lesmo 1
+1154.77 1682.90 Lesmo 1
+1159.24 1683.01 Lesmo 1
+1162.46 1682.81 Lesmo 1
+1165.62 1682.51 Lesmo 1
+1168.58 1682.11 Lesmo 1
+1171.80 1681.56 Lesmo 1
+1174.80 1680.89 Lesmo 1
+1177.33 1680.15 Lesmo 1
+1180.52 1679.11 Lesmo 1
+1183.85 1677.89 Lesmo 1
+1186.04 1677.00 Lesmo 1
+1190.83 1674.73 Lesmo 1
+1195.73 1672.06 Lesmo 1
+1199.29 1669.79 Lesmo 1
+1202.12 1667.78 Lesmo 1
+1205.26 1665.12 Lesmo 1
+1208.34 1662.31 Lesmo 1
+1211.98 1658.50 Lesmo 1
+1215.19 1654.80 Lesmo 1
+1217.63 1651.42 Lesmo 1
+1219.66 1648.24 Lesmo 1
+1221.72 1644.78 Lesmo 1
+1223.56 1641.41 Lesmo 1
+1224.55 1639.24 Lesmo 1
+1225.81 1636.22 Lesmo 1
+1226.87 1633.52 Lesmo 1
+1227.99 1629.82 Lesmo 1
+1228.91 1626.45 Lesmo 1
+1230.11 1620.41 Lesmo 1
+1230.99 1613.69 Lesmo 1
+1231.66 1607.39 
+1242.64 1488.65 
+1252.30 1384.19 Lesmo 2
+1252.49 1378.61 Lesmo 2
+1252.51 1375.14 Lesmo 2
+1252.07 1371.11 Lesmo 2
+1251.31 1367.60 Lesmo 2
+1250.28 1364.22 Lesmo 2
+1249.03 1361.05 Lesmo 2
+1248.12 1359.43 Lesmo 2
+1247.13 1357.78 Lesmo 2
+1246.16 1356.43 Lesmo 2
+1244.10 1353.97 Lesmo 2
+1241.80 1351.94 Lesmo 2
+1239.28 1349.91 Lesmo 2
+1237.85 1348.83 Lesmo 2
+1236.22 1347.75 Lesmo 2
+1232.77 1345.66 
+1229.04 1343.45 
+946.90 1186.71 
+937.41 1181.16 Curva del Serraglio
+927.50 1174.98 Curva del Serraglio
+912.05 1164.88 Curva del Serraglio
+905.58 1160.49 Curva del Serraglio
+899.42 1156.21 Curva del Serraglio
+890.92 1150.04 Curva del Serraglio
+882.73 1143.96 Curva del Serraglio
+873.92 1137.13 Curva del Serraglio
+867.28 1131.82 Curva del Serraglio
+862.29 1127.74 Curva del Serraglio
+857.60 1123.77 Curva del Serraglio
+828.95 1098.58 
+668.53 958.72 
+649.95 942.52 
+409.89 733.24 Curva Vialone
+408.06 731.57 Curva Vialone
+404.92 728.43 Curva Vialone
+402.63 725.81 Curva Vialone
+400.65 723.31 Curva Vialone
+399.40 721.26 Curva Vialone
+398.47 719.32 Curva Vialone
+397.54 716.68 Curva Vialone
+396.98 712.68 Curva Vialone
+396.73 708.24 Curva Vialone
+396.95 703.86 Curva Vialone
+397.48 699.04 
+400.49 672.55 
+400.84 667.67 Variante Ascari
+401.00 661.62 Variante Ascari
+400.91 651.65 Variante Ascari
+400.22 644.86 Variante Ascari
+399.12 638.08 Variante Ascari
+397.94 632.95 Variante Ascari
+396.66 628.12 Variante Ascari
+394.34 621.44 Variante Ascari
+392.02 615.59 Variante Ascari
+388.59 608.93 Variante Ascari
+385.26 602.78 Variante Ascari
+382.08 598.01 Variante Ascari
+378.80 593.76 Variante Ascari
+375.36 589.65 Variante Ascari
+373.37 587.55 Variante Ascari
+371.18 585.34 Variante Ascari
+368.37 582.64 Variante Ascari
+365.37 579.85 Variante Ascari
+359.14 574.65 Variante Ascari
+353.75 570.55 Variante Ascari
+348.67 566.98 Variante Ascari
+344.91 564.13 Variante Ascari
+342.16 561.80 Variante Ascari
+339.84 559.57 Variante Ascari
+337.86 557.11 Variante Ascari
+335.98 554.56 Variante Ascari
+334.12 550.94 Variante Ascari
+332.90 548.37 Variante Ascari
+331.64 544.75 Variante Ascari
+330.80 540.94 Variante Ascari
+328.77 527.93 
+304.64 332.36 
+267.20 -25.31 
+227.74 -406.05 Curva Alboreto
+226.86 -414.10 Curva Alboreto
+226.23 -418.63 Curva Alboreto
+225.24 -423.06 Curva Alboreto
+224.24 -426.46 Curva Alboreto
+222.75 -430.38 Curva Alboreto
+221.34 -433.56 Curva Alboreto
+219.32 -437.28 Curva Alboreto
+216.87 -441.41 Curva Alboreto
+213.67 -446.10 Curva Alboreto
+210.55 -450.17 Curva Alboreto
+207.71 -453.74 Curva Alboreto
+203.96 -457.79 Curva Alboreto
+200.76 -460.55 Curva Alboreto
+196.45 -463.92 Curva Alboreto
+192.64 -466.57 Curva Alboreto
+189.05 -468.71 Curva Alboreto
+186.05 -470.37 Curva Alboreto
+183.25 -471.83 Curva Alboreto
+180.14 -473.31 Curva Alboreto
+177.24 -474.58 Curva Alboreto
+170.91 -476.82 Curva Alboreto
+164.33 -478.74 Curva Alboreto
+160.78 -479.44 Curva Alboreto
+157.49 -480.06 Curva Alboreto
+152.75 -480.59 Curva Alboreto
+149.09 -480.96 Curva Alboreto
+146.33 -480.97 Curva Alboreto
+143.79 -480.89 Curva Alboreto
+140.38 -480.65 Curva Alboreto
+137.23 -480.29 Curva Alboreto
+134.29 -479.95 Curva Alboreto
+131.44 -479.38 Curva Alboreto
+128.80 -478.80 Curva Alboreto
+123.52 -477.36 Curva Alboreto
+119.80 -476.29 Curva Alboreto
+115.87 -474.99 Curva Alboreto
+108.53 -472.41 Curva Alboreto
+101.68 -469.62 Curva Alboreto
+97.10 -467.59 Curva Alboreto
+92.31 -465.01 Curva Alboreto
+87.61 -462.35 Curva Alboreto
+83.53 -459.85 Curva Alboreto
+79.76 -457.36 Curva Alboreto
+75.19 -454.12 Curva Alboreto
+72.31 -451.95 Curva Alboreto
+68.50 -448.87 Curva Alboreto
+65.01 -445.87 Curva Alboreto
+60.01 -441.36 Curva Alboreto
+54.88 -436.11 Curva Alboreto
+50.17 -431.07 Curva Alboreto
+44.92 -424.83 Curva Alboreto
+40.09 -418.48 Curva Alboreto
+34.41 -410.04 Curva Alboreto
+32.32 -406.82 Curva Alboreto
+29.09 -401.64 Curva Alboreto
+27.03 -398.14 Curva Alboreto
+24.77 -394.13 Curva Alboreto
+22.83 -390.21 Curva Alboreto
+20.68 -385.76 Curva Alboreto
+18.60 -381.25 Curva Alboreto
+16.18 -375.21 Curva Alboreto
+14.16 -370.18 Curva Alboreto
+12.43 -365.37 Curva Alboreto
+10.72 -360.34 Curva Alboreto
+9.00 -355.01 Curva Alboreto
+7.55 -349.90 Curva Alboreto
+6.09 -344.49 Curva Alboreto
+3.17 -333.23 Curva Alboreto
+1.71 -325.73 Curva Alboreto
+0.46 -318.33 Curva Alboreto
+-0.85 -309.14 Curva Alboreto
+-2.16 -298.22 Curva Alboreto
+-3.41 -283.87 Curva Alboreto
+-4.16 -265.56 Curva Alboreto
+-4.03 -247.25 Curva Alboreto
+-5.95 -150.26 Curva Alboreto
+-6.16 -104.46 Curva Alboreto
+-5.18 -61.67 Curva Alboreto
+-2.86 -31.28 Curva Alboreto

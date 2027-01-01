@@ -28,6 +28,8 @@ struct FTipSkyIn
 	float Depth = -1.f;
 	/** How closed in the camera is by ice, 0 outside */
 	float Cave = 0.f;
+	/** Where in the world one is. The numbers are those of EBellyWorld: 0 on the sea, 1 inside of an iceberg, 2 on a volcano, 3 below the sea, 4 on the moon, 5 above the clouds */
+	int32 World = 0;
 };
 
 UCLASS()

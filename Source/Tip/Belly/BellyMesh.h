@@ -7,7 +7,8 @@ class UProceduralMeshComponent;
 struct FBellyLine;
 
 /** Numbers of M_Race.hlsl */
-enum class EBellyLook : uint8 { Track = 0, Snow = 1, Cliff = 2, Board = 3, Stripes = 4, Checker = 5, Lamp = 6, Boost = 7, Steel = 8, Berg = 9, Metal = 10, Paint = 11, Arrow = 12, Fair = 13 };
+enum class EBellyLook : uint8 { Track = 0, Snow = 1, Cliff = 2, Board = 3, Stripes = 4, Checker = 5, Lamp = 6, Boost = 7, Steel = 8, Berg = 9, Metal = 10, Paint = 11, Arrow = 12, Fair = 13, Edge = 14 /* light that runs along where there is no barrier */,
+	Lava = 15, Crystal = 16, Rock = 17, Plant = 18, Glass = 19 };
 
 /** A place in the picture that holds all the writing (Art/signs), in cells of 512 x 64 pixels */
 struct FBellySign { int32 X = 0, Y = 0, W = 1, H = 1; };
@@ -17,7 +18,7 @@ namespace BellySigns
 	/** By its name in Data/signs.txt; nullptr: nobody has painted it */
 	const FBellySign* Find(const FString& Key);
 	int32 Ads();
-	const FBellySign& Ad(int32 i);
+	const FBellySign& Ad(int32 i, EBellyWorld Where = EBellyWorld::Snow);
 	/** What somebody has painted on a sheet at home */
 	const FBellySign* Banner(int32 i);
 }
@@ -77,16 +78,24 @@ namespace BellyMesh
 	void House(double Size, bool bChurch, int32 Seed, FBellyGeo& G, FBellyGeo& Lamp);
 	void Balloon(double Size, int32 Seed, FBellyGeo& G);
 	/** Everything else that stands around, by its name: palm, torii, plane, sock, light, snowman, yacht, flags, flats, casino, rib. false: never heard of it */
-	bool Scenery(const FString& Kind, double Size, int32 Seed, FBellyGeo& G, FBellyGeo& Lamp);
+	bool Scenery(const FString& Kind, double Size, int32 Seed, EBellyWorld World, FBellyGeo& G, FBellyGeo& Lamp);
+	/** BellySights.cpp: what stands only in the five crazy places, see there */
+	bool Sights(const FString& Kind, double Size, int32 Seed, EBellyWorld World, FBellyGeo& G, FBellyGeo& Lamp);
 	/** What stands still, in pieces that a camera can leave out */
 	struct FPiece { FBellyGeo G; bool bShadow = false; };
 
+	/** What the ground is made of where it is neither snow nor ice */
+	FLinearColor Stone(EBellyWorld W);
+	/** The colour of the lights that belong to the road itself, so many metres along it */
+	FLinearColor Glow(const FBellyLevel& L, double Way);
+	/** A piece of ice that hangs in the air: flat and white on top, pointed below. Its top is at Z = 0 */
+	void Isle(double Radius, double Deep, int32 Seed, FBellyGeo& G);
 	/** All the track there is: ice, barriers, banks, walls at the holes. On all the cores there are */
 	void Track(const FBellyLevel& L, const FBellyLine& Line, TArray<FPiece>& Out);
-	/** The country */
+	/** The country, and whatever is above it or runs down from it */
 	void Land(const FBellyLevel& L, TArray<FPiece>& Out);
 	/** A stand without anybody in it, and where they sit: place, and which way they look */
-	void Stand(const FBellyLevel::FStand& S, int32 Seed, FBellyGeo& G, TArray<FTransform>& Seats);
+	void Stand(const FBellyLevel::FStand& S, int32 Seed, EBellyWorld W, FBellyGeo& G, TArray<FTransform>& Seats);
 	/** Two posts and a beam over the lap. Lamps: how many lights hang there, in front of the writing */
 	void Arch(const FBellyLevel& L, double Way, const FBellySign* Text, bool bStart, FBellyGeo& G);
 	/** Boards beside the track: names of the corners, and what is needed for a short cut */

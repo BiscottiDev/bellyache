@@ -9,6 +9,8 @@
 //  * Slopes do real work. Downhill is where the speed is.
 //  * A hop alone gives nothing. Jumping again at the moment of landing gives a push, and every one in a row a bigger one.
 //  * Beans.
+//  * Some roads leave the ground: they go over the top, or round their own axis. There the penguin carries its own idea of up along with
+//    it (FBellyState::Q), and everything about steering is measured in that. On a road like that nothing holds it but its own speed.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -57,7 +59,13 @@ struct FBellyRibbon
 		float Kerb = 0.f;                  // corners have painted edges: below zero on the left, above on the right
 		bool bGap = false;                 // nothing between this point and the next
 		bool bDeck = false;                // a bridge: something else passes below
+		bool bFree = false;                // hangs in the air: no country beside it, no snow, and a belly of its own
+		bool bTurned = false;              // up is not up here: a loop, a corkscrew, a wall
+		FQuat Q = FQuat::Identity;         // from a flat world to this place. The same everywhere, unless it is turned
+		float Least = 0.f;                 // who is slower than this here falls off the ceiling farther on, m/s
 		double Way = 0.0;                  // metres along the lap
+		/** Where it points, in its own flat world, radians */
+		double Head() const { if (!bTurned) return FMath::Atan2(F.Y, F.X); const FVector D = Q.UnrotateVector(F); return FMath::Atan2(D.Y, D.X); }
 	};
 	TArray<FPoint> Points;
 	bool bLoop = false;                    // the last point leads to the first
@@ -90,15 +98,21 @@ struct FBellyLand
 	double Cell = 8.0;
 	int32 W = 0, H = 0;
 	TArray<float> Z;
+	double Out = -40.0;                    // beyond all that
 	double At(double X, double Y) const;
 	float& Of(int32 X, int32 Y) { return Z[Y * W + X]; }
 	float Of(int32 X, int32 Y) const { return Z[Y * W + X]; }
 };
 
+/** What kind of place a circuit lies in. Most of it is only looks; the rules care about what is below */
+enum class EBellyWorld : uint8 { Snow, Cave /* inside of an iceberg */, Fire /* lava instead of water */, Deep /* the bottom of the sea */, Moon, Sky /* nothing at all below */ };
+
 struct FBellyLevel
 {
 	int32 Number = 0;
 	FString Name, Motto;
+	EBellyWorld World = EBellyWorld::Snow;
+	double Gravity = 20.0;                 // m/s2
 	FString Tune = TEXT("raceway");        // its piece in Data/music.txt; for the last lap the one called _last
 	double Climax = 0.0;                   // only one lap: from this metre on the other one plays
 	int32 Mood = 0;                        // sky: 0 classic, 1 dusk, 2 night, 3 pastel, 4 mist
@@ -116,6 +130,21 @@ struct FBellyLevel
 	TArray<double> Checks;                 // where one starts again after an accident, metres along the lap; the first is the start line
 	int32 Gate = 1;                        // every so many of them is an arch, with a clock
 	FBellyLand Land;
+	FBellyLand Roof;                       // inside of an iceberg there is one. Only to look at
+	struct FHole
+	{
+		FVector2D At; double R; double Z = 0.0;            // Z: of its lower edge
+		/** How wide it is in this direction: water does not cut circles */
+		double Wide(double Angle) const { return R * (0.94 + 0.13 * FMath::Sin(Angle * 3.0 + R) + 0.08 * FMath::Sin(Angle * 7.0 + At.X)); }
+	};
+	TArray<FHole> Holes;                   // where one sees the sky through it, eight at most
+	/** How much of the day gets to this place through them, 0..1 */
+	double Daylight(const FVector& P) const;
+	struct FFlow { TArray<FVector> Way; float Half = 5.f, Heat = 1.f, Speed = 3.f; };
+	TArray<FFlow> Flows;                   // lava on its way down
+	FVector Crater = FVector::ZeroVector;  // of the volcano; X = 0: there is none
+	struct FIsle { FVector At; float R, Deep; };
+	TArray<FIsle> Isles;                   // land that hangs in the air. At: the middle of its top
 	struct FWord { double Way; FString Text; };
 	TArray<FWord> Places;                  // what the corners are called
 	TArray<FWord> Says;                    // what somebody shouts there, once
@@ -132,6 +161,14 @@ struct FBellyLevel
 	/** Seconds: platinum, gold, silver, bronze. Measured with BellyBot */
 	float Medal[4] = { 60.f, 75.f, 95.f, 140.f };
 
+	/** There is water, or something worse, at Z = 0, and whoever gets there stays there */
+	bool Wet() const { return World == EBellyWorld::Snow || World == EBellyWorld::Cave || World == EBellyWorld::Fire; }
+	/** What is below when there is no road */
+	double Ground(double X, double Y) const { const double Z = Land.At(X, Y); return Wet() ? FMath::Max(Z, 0.0) : Z; }
+	/** Land that is lower than this is not land */
+	double Shore() const { return Wet() ? 0.0 : -1.0e6; }
+	bool bTurns = false;                   // some of its road goes over the top
+	bool bSoar = false;                    // flights are long and high here: after a moment in the air, steering costs next to nothing, and no barrier reaches up there
 	double Length() const { return Lap * Laps; }
 	/** Which place of the grid is where: 0 is the best. X: metres along the way (below zero), Y: to the right */
 	static FVector2D Slot(int32 i) { return FVector2D(-5.0 - 3.4 * i, i % 2 ? 2.1 : -2.1); }
@@ -158,7 +195,8 @@ struct FBellySpot
 	FVector C = FVector::ZeroVector, N = FVector::UpVector, F = FVector::ForwardVector, R = FVector::RightVector;      // on the surface below; its directions there
 	double Half = 0.0;
 	float RailL = 0.f, RailR = 0.f;
-	bool bGap = false;
+	bool bGap = false, bDeck = false, bFree = false, bTurned = false;
+	FQuat Q = FQuat::Identity;
 	explicit operator bool() const { return Ribbon >= 0; }
 };
 
@@ -172,7 +210,7 @@ struct FBellyInput
 
 /** Checkpoint: Power 1 at an arch, 0 at a place where only the penguins are counted */
 enum class EBellyEvent : uint8 { Hop, Good, Perfect, Early, Late, Land, Rail, Bonk, Bump, Fart, FartEnd, Dry, Beans, Boost, Fish, Checkpoint, Lap, Finish, Dead, Cut, Swish };
-enum class EBellyDeath : uint8 { None, Sea, Snow, Squashed, Eaten, Lost, Wall };
+enum class EBellyDeath : uint8 { None, Sea, Snow, Squashed, Eaten, Lost, Wall, Fell /* off the world */, Loop /* off the ceiling */, Lava };
 
 struct FBellyNote { EBellyEvent What; float Power = 0.f; FVector At = FVector::ZeroVector; int32 Index = -1; };
 
@@ -186,6 +224,9 @@ struct FBellyState
 	FVector V = FVector::ZeroVector;
 	FVector N = FVector::UpVector;         // of the ground
 	double Yaw = 0.0, YawV = 0.0;          // where the beak points, radians, and how fast it turns
+	FQuat Q = FQuat::Identity;             // the frame in which that is measured: turned only on roads that leave the ground
+	bool bTurned = false, bFell = false;   // it is; came off a ceiling, and will not like what comes next
+	float Hug = 0.f;                       // how much such a road pulls back whoever has left the ice for a moment: nothing for the slow
 	double Load = 20.0;                    // how hard the ground pushes, m/s2: 20 at rest, more in a dip, nothing on a crest
 	double Slip = 0.0;                     // angle between the beak and the way it moves, radians, to the right
 	float Steer = 0.f;                     // what has arrived of the keys so far
@@ -201,7 +242,7 @@ struct FBellyState
 	float Gas = 0.5f, FartT = 0.f;
 	float DriftT = 0.f;                    // seconds on the edge of the belly, in this corner
 	float Bends = 0.f;                     // how much the track bends here, 1/m, to the right above zero. Zero high above it
-	float Numb = 0.f, RailT = 0.f, PadT = 0.f, DeadT = 0.f, LostT = 0.f;
+	float Numb = 0.f, RailT = 0.f, PadT = 0.f, DeadT = 0.f, LostT = 0.f, DeepT = 0.f;       // the last one: seconds with no road in sight
 	bool bJumpWas = false, bFartWas = false;
 
 	double Way = 0.0;                      // metres from the start line, laps included; below zero on the grid
@@ -214,7 +255,12 @@ struct FBellyState
 	float Top = 0.f;                       // the fastest ever, m/s
 
 	double Speed() const { return V.Size(); }
-	FVector Nose() const { return FVector(FMath::Cos(Yaw), FMath::Sin(Yaw), 0.0); }
+	FVector Nose() const { const FVector D(FMath::Cos(Yaw), FMath::Sin(Yaw), 0.0); return bTurned ? Q.RotateVector(D) : D; }
+	FVector Up() const { return bTurned ? Q.GetUpVector() : FVector::UpVector; }
+	/** A direction as it looks from here: in its own flat world */
+	FVector Flat(const FVector& D) const { return bTurned ? Q.UnrotateVector(D) : D; }
+	/** The yaw of a direction, comparable with Yaw */
+	double HeadOf(const FVector& D) const { const FVector A = Flat(D); return FMath::Atan2(A.Y, A.X); }
 };
 
 namespace BellySim
@@ -226,6 +272,7 @@ namespace BellySim
 	constexpr double DragLow = 0.00118, DragHigh = 0.0058, DragFrom = 44.0;
 	constexpr double BrakePull = 14.0;
 	constexpr double Dive = 26.0;          // the brake in the air: down
+	constexpr double Magnet = 30.0;        // what a road that turns over does for those who are fast enough, and have bounced off
 	constexpr double PaddlePull = 9.0, PaddleTop = 26.0;
 	constexpr double SpeedMost = 92.0;
 	// ---- turning. The belly carves: it goes where the beak points, as fast as before, and up to a point that is free. Whoever wants
@@ -237,6 +284,7 @@ namespace BellySim
 	inline double Wing = 112.0;            // what the flippers can do in the air, m/s2
 	inline double WingFull = 0.20;
 	inline double Free = 40.0;             // m/s2 sideways that cost nothing
+	inline constexpr double Scraped = 9.0;         // how hard it sounds if somebody just gets over the far edge of a hole. Also how one tells it from a knock on the head
 	inline double Scrub = 0.30;            // of all above that, so much goes against the way
 	inline double TurnMost = 3.7;          // rad/s
 	inline double TurnIn = 1.35;           // the beak may turn so much faster than the way can follow
@@ -249,6 +297,7 @@ namespace BellySim
 	// of who lies on it
 	inline double Lead = 26.0;             // m/s2 at most
 	inline double LeadShare = 0.7;         // of what the bend asks for
+	inline double LeadOver = 75.0;         // and a road that turns over holds everybody like a tube: all of it, up to so much
 	// in front of every barrier lies a bank of snow: whoever comes at it gently slides along it and never touches the wood
 	inline double Bank = 2.8;              // metres wide
 	inline double BankPush = 85.0;         // m/s2, at the wood
@@ -266,6 +315,8 @@ namespace BellySim
 	constexpr float FartLong = 3.2f, FartBack = 80.f, FartLeast = 0.22f, BeansFill = 0.36f;
 	// ---- barriers hold everybody who is lower than this above the track
 	constexpr double RailReach = 24.0;
+	/** Not so where flights are long: up there one may miss the road. And a road is still the road for somebody far above it */
+	constexpr double RailSoar = 5.0, RoadSoar = 130.0;
 
 	/** How big the push of the n-th landing in a row is, m/s */
 	double Push(int32 Chain, bool bPerfect);
@@ -283,6 +334,10 @@ namespace BellySim
 	/** Which key follows a path that points to Path now and bends with Rate, rad/s. For everybody who is not a person */
 	double KeyFor(const FBellyState& S, double Path, double Rate);
 
+	/** Metres along the lap of somebody at P, who is thought to be near Way; below zero if there is no lap around P */
+	double WayOf(const FBellyLevel& L, const FVector& P, double Way);
+	/** The frame somebody has who is at P, and was last heard of near Way: for those who only tell where they are */
+	bool FrameAt(const FBellyLevel& L, const FVector& P, double Way, FQuat& Q);
 	/** On the grid. The first moment counts like a landing: who jumps right when it begins has a better start */
 	void Begin(const FBellyLevel& L, FBellyState& S, int32 Slot = 0);
 	/** Exactly one step of 1/120 s */
@@ -299,8 +354,11 @@ namespace BellySim
 
 	/** Other pieces of track above or below a place, seen from the sky. Own: pieces of this ribbon near this one do not count. bHoles: neither does it matter whether there is ice: somebody may fly there */
 	void Cover(const FBellyLevel& L, const FVector& P, double Margin, int32 Ribbon, int32 Own, TFunctionRef<void(double Z)> What, bool bHoles = false);
-	/** Floor: what a penguin would lie on. Road: which part of the track it is at, holes and flights included. Roof: the ice it is under, bridges do not count */
-	void Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road = nullptr, FBellySpot* Roof = nullptr);
+	/** Floor: what a penguin would lie on. Road: which part of the track it is at, holes and flights included. Roof: the ice it is under, bridges do not count.
+	 *  Belly: the underside of something that hangs, and it touches that from below. Way: where on the lap it should be, for places where roads lie one above the other */
+	void Find(const FBellyLevel& L, const FVector& P, FBellySpot* Floor, FBellySpot* Road = nullptr, FBellySpot* Roof = nullptr, FBellySpot* Belly = nullptr, const double* Way = nullptr);
+	/** How thick a bridge is, metres, from its ice to its belly */
+	constexpr double Thick = 1.30;
 	/** A place on a ribbon by its metres along the lap (any number of laps) */
 	FBellySpot OnWay(const FBellyLevel& L, double Way, double Side = 0.0, int32 Ribbon = 0);
 	/** The ground below a point: track, or the country beside it */

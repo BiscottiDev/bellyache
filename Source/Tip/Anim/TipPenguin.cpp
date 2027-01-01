@@ -97,6 +97,9 @@ ATipPenguin::ATipPenguin()
 	};
 	Hat = Part(TEXT("Hat"));
 	HatPart = Part(TEXT("HatPart"));
+	BowlGlass = Part(TEXT("BowlGlass"));
+	BowlGlass->SetCastShadow(false);
+	BowlRing = Part(TEXT("BowlRing"));
 	Pack = Part(TEXT("Pack"));
 	Water = Part(TEXT("Water"));
 	Water->SetCastShadow(false);
@@ -159,6 +162,14 @@ void ATipPenguin::Dress(const FLinearColor& Plumage, const FLinearColor& Scarf, 
 	UStaticMesh* Spin = HatId == TEXT("propeller") ? TipAssets::Mesh(TEXT("hat_propeller_blade")) : nullptr;
 	HatPart->SetStaticMesh(Spin);
 	HatPart->SetVisibility(Spin != nullptr);
+}
+
+void ATipPenguin::Bowl(bool bOn)
+{
+	if (bOn == BowlGlass->IsVisible()) return;
+	if (bOn && !BowlGlass->GetStaticMesh()) { BowlGlass->SetStaticMesh(TipAssets::Mesh(TEXT("bowl_glass"))); BowlRing->SetStaticMesh(TipAssets::Mesh(TEXT("bowl"))); }
+	BowlGlass->SetVisibility(bOn);
+	BowlRing->SetVisibility(bOn);
 }
 
 void ATipPenguin::SetTank(bool bWears, float NewFill, const FLinearColor& Colour)
@@ -289,7 +300,7 @@ void ATipPenguin::Step(const FTipBodyIn& In, float Dt)
 	Body->SetCustomPrimitiveDataVector4(0, FVector4(T));
 	Body->SetCustomPrimitiveDataVector4(4, FVector4(S));
 	Body->SetCustomPrimitiveDataVector4(8, FVector4(M));
-	for (UStaticMeshComponent* C : { Hat.Get(), HatPart.Get(), Pack.Get(), Prop.Get() }) if (C->IsVisible()) C->SetCustomPrimitiveDataVector4(0, FVector4(Frost, Daylight, In.Wet, 0.f));
+	for (UStaticMeshComponent* C : { Hat.Get(), HatPart.Get(), Pack.Get(), Prop.Get(), BowlGlass.Get(), BowlRing.Get() }) if (C->IsVisible()) C->SetCustomPrimitiveDataVector4(0, FVector4(Frost, Daylight, In.Wet, 0.f));
 }
 
 void ATipPenguin::Sense(const FTipBodyIn& In, float Dt)
@@ -1084,11 +1095,20 @@ void ATipPenguin::Drape(float Dt)
 void ATipPenguin::Attach(const FTipBodyIn& In)
 {
 	auto Set = [](UStaticMeshComponent* C, const FTransform& T) { if (C->IsVisible()) C->SetRelativeTransform(T); };
-	Set(Hat, FTransform(FQuat::Identity, FVector::ZeroVector, HatScale) * CS[BoneId.Hat]);
+	// a hat does not fit into a goldfish bowl, but on top of it
+	const bool bBowl = BowlGlass->IsVisible();
+	constexpr double Wide = 34.0;
+	if (bBowl)
+	{
+		const FTransform At = FTransform(FQuat::Identity, FVector(1.0, 0.0, 15.5), FVector(Wide / 10.0)) * CS[BoneId.Head];
+		Set(BowlGlass, At);
+		Set(BowlRing, At);
+	}
+	Set(Hat, FTransform(FQuat::Identity, FVector(0, 0, bBowl ? 29.0 : 0.0), HatScale) * CS[BoneId.Hat]);
 	if (HatPart->IsVisible())
 	{
 		PropSpin = FMath::Fmod(PropSpin + GetWorld()->GetDeltaSeconds() * (140.f + Speed * 3.f + WAir * 1600.f), 360.f);
-		Set(HatPart, FTransform(Turn(PropSpin), FVector(0, 0, 19.0 * HatScale.Z), FVector(HatScale.Z)) * CS[BoneId.Hat]);
+		Set(HatPart, FTransform(Turn(PropSpin), FVector(0, 0, 19.0 * HatScale.Z + (bBowl ? 29.0 : 0.0)), FVector(HatScale.Z)) * CS[BoneId.Hat]);
 	}
 	Set(Pack, CS[BoneId.Pack]);
 	Set(Water, CS[BoneId.Pack]);

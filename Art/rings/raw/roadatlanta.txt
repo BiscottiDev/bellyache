@@ -1,0 +1,230 @@
+0.00 0.00 The Esses
+-3.25 -16.04 The Esses
+-5.15 -23.53 The Esses
+-7.39 -29.14 The Esses
+-9.87 -34.08 The Esses
+-13.26 -39.98 The Esses
+-16.46 -44.54 The Esses
+-24.31 -54.63 The Esses
+-30.39 -60.98 The Esses
+-35.26 -65.43 The Esses
+-39.99 -69.10 The Esses
+-44.90 -72.26 The Esses
+-49.79 -74.67 The Esses
+-64.77 -80.93 The Esses
+-81.70 -87.57 The Esses
+-89.94 -91.58 The Esses
+-95.93 -94.73 The Esses
+-100.65 -97.67 The Esses
+-106.67 -102.24 The Esses
+-111.97 -106.23 The Esses
+-116.00 -109.39 The Esses
+-121.42 -114.67 The Esses
+-128.89 -122.23 The Esses
+-135.69 -130.12 The Esses
+-142.43 -139.61 The Esses
+-148.13 -147.80 The Esses
+-156.04 -158.04 The Esses
+-160.24 -162.77 The Esses
+-163.57 -165.79 The Esses
+-168.62 -169.52 The Esses
+-179.74 -175.93 The Esses
+-186.61 -179.71 The Esses
+-191.48 -182.02 The Esses
+-198.05 -184.70 The Esses
+-203.71 -187.01 The Esses
+-216.64 -190.29 The Esses
+-222.50 -192.05 The Esses
+-228.81 -195.52 The Esses
+-232.95 -198.49 The Esses
+-236.84 -202.05 The Esses
+-240.09 -206.29 The Esses
+-242.83 -210.62 The Esses
+-245.42 -216.26 The Esses
+-246.85 -221.64 The Esses
+-248.02 -227.72 The Esses
+-248.96 -236.35 The Esses
+-249.40 -243.44 Road Atlanta Racetrack
+-250.12 -276.57 Road Atlanta Racetrack
+-252.26 -314.21 Road Atlanta Racetrack
+-255.06 -350.96 Road Atlanta Racetrack
+-257.11 -373.18 Road Atlanta Racetrack
+-258.62 -394.75 Road Atlanta Racetrack
+-262.38 -495.27 Road Atlanta Racetrack
+-262.40 -530.25 Road Atlanta Racetrack
+-261.49 -566.36 Road Atlanta Racetrack
+-260.49 -596.58 Road Atlanta Racetrack
+-257.06 -662.08 Road Atlanta Racetrack
+-255.21 -693.19 Road Atlanta Racetrack
+-252.93 -722.05 Road Atlanta Racetrack
+-252.51 -734.38 Road Atlanta Racetrack
+-253.23 -742.65 Road Atlanta Racetrack
+-254.64 -749.10 Road Atlanta Racetrack
+-256.18 -754.70 Road Atlanta Racetrack
+-258.29 -760.31 Road Atlanta Racetrack
+-262.94 -767.87 Road Atlanta Racetrack
+-266.55 -772.89 Road Atlanta Racetrack
+-270.16 -777.04 Road Atlanta Racetrack
+-276.83 -782.75 Road Atlanta Racetrack
+-280.83 -785.85 Road Atlanta Racetrack
+-286.72 -789.38 Road Atlanta Racetrack
+-295.04 -792.58 Road Atlanta Racetrack
+-300.66 -793.81 Road Atlanta Racetrack
+-308.22 -795.21 Road Atlanta Racetrack
+-338.93 -797.62 Road Atlanta Racetrack
+-375.20 -799.98 Road Atlanta Racetrack
+-391.71 -801.11 Road Atlanta Racetrack
+-404.76 -801.57 Road Atlanta Racetrack
+-412.19 -800.83 Road Atlanta Racetrack
+-418.14 -798.91 Road Atlanta Racetrack
+-422.16 -795.60 Road Atlanta Racetrack
+-425.09 -792.70 Road Atlanta Racetrack
+-428.13 -788.31 Road Atlanta Racetrack
+-429.17 -784.02 Road Atlanta Racetrack
+-429.66 -778.06 Road Atlanta Racetrack
+-429.15 -769.59 Road Atlanta Racetrack
+-426.21 -739.79 Road Atlanta Racetrack
+-421.26 -698.74 Road Atlanta Racetrack
+-419.33 -683.44 Road Atlanta Racetrack
+-416.69 -666.84 Road Atlanta Racetrack
+-410.78 -637.76 Road Atlanta Racetrack
+-405.15 -607.11 Road Atlanta Racetrack
+-403.22 -593.94 Road Atlanta Racetrack
+-401.90 -584.03 Road Atlanta Racetrack
+-400.50 -569.43 Road Atlanta Racetrack
+-399.63 -557.72 Road Atlanta Racetrack
+-399.14 -547.26 Road Atlanta Racetrack
+-398.49 -535.33 Road Atlanta Racetrack
+-398.40 -521.14 Road Atlanta Racetrack
+-398.65 -510.31 Road Atlanta Racetrack
+-398.87 -502.63 Road Atlanta Racetrack
+-400.50 -470.33 Road Atlanta Racetrack
+-403.03 -438.71 Road Atlanta Racetrack
+-405.56 -416.79 Road Atlanta Racetrack
+-428.66 -230.21 Road Atlanta Racetrack
+-438.38 -154.51 Road Atlanta Racetrack
+-462.76 27.92 Road Atlanta Racetrack
+-466.34 59.51 Road Atlanta Racetrack
+-467.94 87.79 Road Atlanta Racetrack
+-468.21 102.74 Road Atlanta Racetrack
+-468.24 119.98 Road Atlanta Racetrack
+-467.71 134.50 Road Atlanta Racetrack
+-467.05 146.60 Road Atlanta Racetrack
+-463.99 175.28 Road Atlanta Racetrack
+-461.85 194.00 Road Atlanta Racetrack
+-458.40 215.32 Road Atlanta Racetrack
+-453.13 241.95 Road Atlanta Racetrack
+-447.66 266.34 Road Atlanta Racetrack
+-435.25 310.23 Road Atlanta Racetrack
+-425.09 346.10 Road Atlanta Racetrack
+-413.08 390.83 Road Atlanta Racetrack
+-401.63 433.89 Road Atlanta Racetrack
+-394.23 461.96 Road Atlanta Racetrack
+-374.43 531.77 Road Atlanta Racetrack
+-373.25 538.02 Road Atlanta Racetrack
+-372.69 541.50 Road Atlanta Racetrack
+-372.77 544.98 Road Atlanta Racetrack
+-373.50 548.08 Road Atlanta Racetrack
+-374.73 550.02 Road Atlanta Racetrack
+-376.65 551.97 Road Atlanta Racetrack
+-393.87 566.23 Road Atlanta Racetrack
+-410.40 579.51 Road Atlanta Racetrack
+-413.23 582.61 Road Atlanta Racetrack
+-415.69 586.81 Road Atlanta Racetrack
+-417.32 591.47 Road Atlanta Racetrack
+-418.39 596.70 Road Atlanta Racetrack
+-419.14 603.06 Road Atlanta Racetrack
+-418.89 610.08 Road Atlanta Racetrack
+-417.08 616.94 Road Atlanta Racetrack
+-414.13 624.04 Road Atlanta Racetrack
+-407.32 636.84 Road Atlanta Racetrack
+-395.87 658.99 Road Atlanta Racetrack
+-381.15 689.83 Road Atlanta Racetrack
+-375.03 698.94 Road Atlanta Racetrack
+-370.31 707.30 Road Atlanta Racetrack
+-358.13 726.53 Road Atlanta Racetrack
+-351.32 734.58 Road Atlanta Racetrack
+-344.96 740.36 Road Atlanta Racetrack
+-336.50 748.37 Road Atlanta Racetrack
+-328.28 753.75 Road Atlanta Racetrack
+-325.30 755.50 Road Atlanta Racetrack
+-313.51 762.90 Road Atlanta Racetrack
+-300.90 769.28 Road Atlanta Racetrack
+-263.20 788.20 Road Atlanta Racetrack
+-241.54 799.33 Road Atlanta Racetrack
+-220.36 809.35 Road Atlanta Racetrack
+-204.57 815.83 Road Atlanta Racetrack
+-190.81 820.60 Road Atlanta Racetrack
+-182.91 822.63 Road Atlanta Racetrack
+-175.71 824.05 Road Atlanta Racetrack
+-165.36 824.82 Road Atlanta Racetrack
+-156.84 824.97 Road Atlanta Racetrack
+-147.92 824.08 Road Atlanta Racetrack
+-136.89 822.47 Road Atlanta Racetrack
+-126.67 820.01 Road Atlanta Racetrack
+-111.72 816.30 Road Atlanta Racetrack
+-103.77 812.92 Road Atlanta Racetrack
+-48.10 779.47 Road Atlanta Racetrack
+157.01 648.56 Road Atlanta Racetrack
+230.05 602.36 Road Atlanta Racetrack
+243.00 593.84 Road Atlanta Racetrack
+253.06 586.25 Road Atlanta Racetrack
+270.80 572.40 Road Atlanta Racetrack
+282.54 561.07 Road Atlanta Racetrack
+290.70 552.21 Road Atlanta Racetrack
+299.49 541.18 Road Atlanta Racetrack
+305.52 532.50 Road Atlanta Racetrack
+311.22 523.57 Road Atlanta Racetrack
+314.99 514.80 Road Atlanta Racetrack
+316.89 508.01 Road Atlanta Racetrack
+318.01 500.96 Road Atlanta Racetrack
+318.63 494.73 Road Atlanta Racetrack
+318.74 487.44 Road Atlanta Racetrack
+318.26 480.85 Road Atlanta Racetrack
+317.01 473.28 Road Atlanta Racetrack
+315.53 466.50 Road Atlanta Racetrack
+313.50 459.29 Road Atlanta Racetrack
+308.26 444.58 Road Atlanta Racetrack
+304.55 435.49 Road Atlanta Racetrack
+299.73 423.45 Road Atlanta Racetrack
+295.27 413.80 Road Atlanta Racetrack
+289.54 403.17 Road Atlanta Racetrack
+285.50 395.45 Road Atlanta Racetrack
+280.67 386.89 Road Atlanta Racetrack
+275.49 378.58 Road Atlanta Racetrack
+268.58 370.99 Road Atlanta Racetrack
+263.02 364.79 Road Atlanta Racetrack
+259.56 360.37 Road Atlanta Racetrack
+241.62 344.07 Road Atlanta Racetrack
+222.79 326.71 Road Atlanta Racetrack
+203.96 308.52 Road Atlanta Racetrack
+192.78 295.10 Road Atlanta Racetrack
+183.62 282.15 Road Atlanta Racetrack
+175.87 268.62 Road Atlanta Racetrack
+166.84 249.48 Road Atlanta Racetrack
+163.68 240.65 Road Atlanta Racetrack
+161.52 233.52 Road Atlanta Racetrack
+159.10 222.39 Road Atlanta Racetrack
+156.09 206.51 Road Atlanta Racetrack
+152.43 193.60 Road Atlanta Racetrack
+151.25 190.79 Road Atlanta Racetrack
+148.73 186.88 Road Atlanta Racetrack
+145.38 183.70 Road Atlanta Racetrack
+141.28 181.49 Road Atlanta Racetrack
+130.66 178.03 Road Atlanta Racetrack
+122.72 175.41 Road Atlanta Racetrack
+106.17 169.25 Road Atlanta Racetrack
+89.15 162.11 Road Atlanta Racetrack
+80.58 158.10 Road Atlanta Racetrack
+69.05 150.46 Road Atlanta Racetrack
+62.55 145.38 Road Atlanta Racetrack
+56.73 140.01 Road Atlanta Racetrack
+52.10 135.68 Road Atlanta Racetrack
+48.18 131.18 Road Atlanta Racetrack
+41.50 123.13 Road Atlanta Racetrack
+37.58 117.33 Road Atlanta Racetrack
+35.42 113.45 Road Atlanta Racetrack
+30.42 102.64 Road Atlanta Racetrack
+21.60 73.76 Road Atlanta Racetrack
+10.06 34.19 Road Atlanta Racetrack
+3.06 12.06 Road Atlanta Racetrack

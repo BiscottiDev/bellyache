@@ -18,6 +18,8 @@ struct FBellyTry
 	double Time = 0.0, Way = 0.0;
 	int32 Deaths = 0, Hits = 0, Cuts = 0, Chain = 0;
 	uint32 Fish = 0;
+	TArray<TPair<float, uint8>> Ends;      // metres of the lap, and an EBellyDeath, for every accident
+	TArray<TPair<float, float>> Crawls;    // metres of the lap, and seconds it went slower than 60 km/h there
 };
 
 namespace BellyBot

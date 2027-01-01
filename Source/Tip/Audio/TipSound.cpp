@@ -157,7 +157,7 @@ void ATipSound::Music(FName Piece, FName First, float Level, float Dull, float T
 {
 	if (!Tune) return;
 	Tune->Want(Piece, First, Fade);
-	Tune->Mix(Level * Bus(BusSwell) * 0.62f, FMath::Max(Dull, bUnderNow ? 0.7f : 0.f), Thin);
+	Tune->Mix(Level * Bus(BusSwell) * 0.62f, FMath::Max(Dull, !bUnderNow ? 0.f : bFishEars ? 0.10f : 0.7f), Thin);
 }
 
 void ATipSound::EndPlay(const EEndPlayReason::Type Why)
@@ -245,7 +245,7 @@ void ATipSound::Muffle(UAudioComponent* C, FName InBus, bool bPlaced) const
 {
 	const bool bDull = bUnderNow && InBus != BusUi && InBus != BusSwell && !(InBus == BusAir && !bPlaced);
 	C->SetLowPassFilterEnabled(bDull);
-	if (bDull) C->SetLowPassFilterFrequency(620.f);
+	if (bDull) C->SetLowPassFilterFrequency(bFishEars ? 4600.f : 620.f);
 }
 
 /** What happens in the world comes back from the walls; what only exists on the screen does not */

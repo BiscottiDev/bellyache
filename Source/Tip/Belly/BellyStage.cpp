@@ -38,7 +38,7 @@ namespace
 	/** Points of the Grand Slide, first to last. Everybody who arrives gets something */
 	constexpr int32 Prizes[] = { 10, 7, 5, 4, 3, 2, 2, 1 };
 
-	/** The ten circuits are worked out once, while the pictures are still loading */
+	/** The circuits are worked out once, while the pictures are still loading */
 	bool LevelsReady()
 	{
 		static std::atomic<int32> At = 0;
@@ -48,6 +48,18 @@ namespace
 }
 
 // ------------------------------------------------------------------------------------------------ coming and going
+
+/** What flies up when somebody lands beside the road: snow, ash, sand or the dust of the Moon */
+static FLinearColor DustOf(EBellyWorld W)
+{
+	switch (W)
+	{
+	case EBellyWorld::Fire: return FLinearColor(0.24f, 0.215f, 0.205f);
+	case EBellyWorld::Deep: return FLinearColor(0.74f, 0.66f, 0.47f);
+	case EBellyWorld::Moon: return FLinearColor(0.44f, 0.43f, 0.415f);
+	default: return FLinearColor::White;
+	}
+}
 
 ABellyStage::ABellyStage()
 {
@@ -224,7 +236,7 @@ void ABellyStage::Lineup()
 		FBellyRacer& R = Enter(W.Name, W.Colour, W.Hat, false);
 		R.Who = i;
 		R.bDrives = true;
-		R.Driver.Skill = BellyRivals::Skill(i, Talent);
+		R.Driver.Skill = BellyRivals::Skill(i, Talent, L->bSoar);
 		return R;
 	};
 	if (Mode == EBellyMode::Show)
@@ -314,20 +326,22 @@ void ABellyStage::Respawn()
 	Tone("slide_start", 0.8f, 1.1f);
 }
 
-void ABellyStage::StartGrand()
+void ABellyStage::StartGrand(bool bFar)
 {
+	GrandFrom = bFar ? BellyLevels::Easy + 1 : 1;
+	GrandMost = bFar ? BellyLevels::Count - BellyLevels::Easy : BellyLevels::Easy;
 	bGrand = true;
 	GrandAt = 0;
 	for (int32& P : GrandPoints) P = 0;
-	Open(1, EBellyMode::Ready);
+	Open(GrandFrom, EBellyMode::Ready);
 	bGrand = true;
 	Turn(EBellyPage::Play);
 }
 
 void ABellyStage::NextGrand()
 {
-	if (GrandAt >= BellyLevels::Count) { Open(L->Number, EBellyMode::Show); Turn(EBellyPage::Title); return; }
-	Open(GrandAt + 1, EBellyMode::Ready);
+	if (GrandAt >= GrandMost) { Open(L->Number, EBellyMode::Show); Turn(EBellyPage::Title); return; }
+	Open(GrandFrom + GrandAt, EBellyMode::Ready);
 	Turn(EBellyPage::Play);
 }
 
@@ -391,7 +405,7 @@ void ABellyStage::Watch(float Dt)
 	for (int32 i = 0; i < L->Places.Num(); ++i) if (L->Places[i].Way <= Way + 14.0 && (At < 0 || L->Places[i].Way > L->Places[At].Way)) At = i;
 	if (At != NextCorner && S.Way > 0.0) { NextCorner = At; if (At >= 0) { Corner = L->Places[At].Text; CornerT = 0.f; } }
 	if (S.Deaths < 12) for (int32 i = 0; i < L->Says.Num() && i < 32; ++i)
-		if (!(NextWord & (1 << i)) && S.Way >= L->Says[i].Way && S.Way < L->Says[i].Way + 60.0) { NextWord |= 1 << i; Say(L->Says[i].Text, 4.f); }
+		if (!(NextWord & (1 << i)) && S.Via == 0 && S.Way >= L->Says[i].Way && S.Way < L->Says[i].Way + 60.0) { NextWord |= 1 << i; Say(L->Says[i].Text, 4.f); }
 	// ---- the others keep an eye on you
 	for (FBellyRacer& R : Others)
 	{
@@ -493,8 +507,8 @@ void ABellyStage::Settle()
 		Sorted.Add(H);
 	}
 	Home = MoveTemp(Sorted);
-	if (!bGrand || ++GrandAt < BellyLevels::Count) return;
-	int32& Cup = UBellySave::Get()->Cups[FMath::Clamp(Hard(), 0, 2)];
+	if (!bGrand || ++GrandAt < GrandMost) return;
+	int32& Cup = UBellySave::Get()->Cups[FMath::Clamp(Hard(), 0, 2) + (GrandFrom > 1 ? 3 : 0)];
 	if (Cup <= 0 || GrandPlace() < Cup) Cup = GrandPlace();
 	UBellySave::Get()->Store();
 }
@@ -656,10 +670,19 @@ void ABellyStage::HearOther(FBellyRacer& R, const TArray<FBellyNote>& Notes)
 		case EBellyEvent::Bonk: Sound->Play("land_hard", At, 0.8f); R.Body->Squawk(); Sound->Play("squawk", At, 0.7f); break;
 		case EBellyEvent::Fart: Sound->Play("fart_start", At, 0.8f, FMath::FRandRange(0.85f, 1.2f)); break;
 		case EBellyEvent::Swish: Sound->Play("swish", At, 0.5f, 0.95f + 0.2f * N.Index * 0.01f); break;
-		case EBellyEvent::Dead: Sound->Play("squawk", At, 0.9f); if (R.S.Death == EBellyDeath::Sea) Fx->Splash(At, 0.8f); else Fx->Steam(At, 12, 0.7f, 2.f); break;
+		case EBellyEvent::Dead: Sound->Play("squawk", At, 0.9f); if (R.S.Death == EBellyDeath::Sea) Fx->Splash(At, 0.8f); else if (R.S.Death == EBellyDeath::Lava) Burn(At, 0.7f); else if (R.S.Death != EBellyDeath::Fell) Fx->Steam(At, 12, 0.7f, 2.f, R.S.Death == EBellyDeath::Snow ? DustOf(L->World) : FLinearColor::White); break;
 		default: break;
 		}
 	}
+}
+
+void ABellyStage::Burn(const FVector& At, float K)
+{
+	Fx->Sparks(At, (int32)(50 * K), FLinearColor(1.f, 0.36f, 0.06f), 9.f, 0.13f, 1.1f);
+	Fx->Sparks(At, (int32)(24 * K), FLinearColor(1.f, 0.72f, 0.22f), 5.f, 0.09f, 0.7f);
+	// thin and quick, so that one still sees who is hopping there
+	Fx->Steam(At + FVector(0, 0, 60), (int32)(6 * K), 0.8f, 4.6f, FLinearColor(0.10f, 0.085f, 0.08f), 0.36f);
+	Fx->Flash(At, 0.6f, 4.5f, FLinearColor(3.f, 0.9f, 0.14f) * K, 0.35f);
 }
 
 void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
@@ -822,15 +845,19 @@ void ABellyStage::Hear(const TArray<FBellyNote>& Notes)
 			LastSpot = Here;
 			if (S.Death == EBellyDeath::Sea) { Fx->Splash(At, 1.f); Sound->Near("splash_big", 1.f); }
 			else if (S.Death == EBellyDeath::Eaten) { Sound->Near("eat", 1.f, 0.7f); Sound->Near("splash_big", 0.9f); Fx->Stars(At, 12, FLinearColor::White); Shake = 0.8f; }
-			else if (S.Death == EBellyDeath::Snow) { Sound->Near("splat", 1.f); Sound->Near("land_hard", 0.8f, 0.8f); Fx->Steam(At, 16, 0.9f, 2.6f); Fx->Chips(At, 14, 5.f, 0.06f, 0); Shake = 0.9f; }
+			else if (S.Death == EBellyDeath::Snow) { Sound->Near("splat", 1.f); Sound->Near("land_hard", 0.8f, 0.8f); Fx->Steam(At, 16, 0.9f, 2.6f, DustOf(L->World), 0.5f); Fx->Chips(At, 14, 5.f, 0.06f, 0); Shake = 0.9f; }
 			else if (S.Death == EBellyDeath::Wall) { Sound->Near("splat", 1.f, 0.85f); Sound->Near("land_hard", 1.f, 0.7f); Fx->Chips(At, 22, 6.f, 0.09f, 0); Fx->Steam(At, 10, 0.7f, 2.f); Fx->Stars(At, 10, FLinearColor(1.f, 0.85f, 0.3f)); Shout(TEXT("SPLAT"), TipInk::Ice, 1.05f); Shake = 1.f; }
+			else if (S.Death == EBellyDeath::Lava) { Burn(At, 1.f); Sound->Near("splash_big", 0.9f, 0.55f); Sound->Near("fizz", 1.f, 0.7f); Sound->Near("ember", 1.f, 0.75f); Shout(TEXT("HOT! HOT! HOT!"), TipInk::Orange, 1.05f); Shake = 0.9f; }
+			else if (S.Death == EBellyDeath::Loop) { Sound->Near("splat", 1.f, 0.95f); Sound->Near("land_hard", 1.f, 0.75f); Fx->Chips(At, 16, 5.f, 0.07f, 0); Fx->Steam(At, 8, 0.6f, 1.6f); Fx->Stars(At, 12, FLinearColor(1.f, 0.85f, 0.3f)); Shake = 1.f; }
+			else if (S.Death == EBellyDeath::Fell) { Sound->Near("whoosh", 1.f, 0.6f); Sound->Near("chirp_sigh", 1.f, 0.8f); }
 			else Sound->Near("chirp_sigh", 1.f, 0.9f);
-			Sound->Near("squawk", 0.8f, 0.85f + 0.3f * FMath::FRand());
+			// those who have a long way to go have time for a long word
+			Sound->Near("squawk", 0.8f, S.Death == EBellyDeath::Fell ? 0.62f : S.Death == EBellyDeath::Lava ? 1.35f : 0.85f + 0.3f * FMath::FRand());
 			Beat.T = 9.f;
 			const FString Mile = BellyWords::Milestone(Save->Deaths);
 			if (!Mile.IsEmpty()) { Shout(Mile, TipInk::Orange, 0.8f); Sound->Near("banner", 0.7f, 0.8f); }
 			// not every time: a joke that comes too often is a rule
-			if (S.Deaths <= 2 || FMath::FRand() < 0.6f || SameSpot == 4) Say(BellyWords::Died(S.Death, S.Deaths, S.Best / FMath::Max(1.0, L->Length()), SameSpot), 3.4f, true);
+			if (S.Deaths <= 2 || FMath::FRand() < 0.6f || SameSpot == 4) Say(BellyWords::Died(S.Death, L->World, S.Deaths, S.Best / FMath::Max(1.0, L->Length()), SameSpot), 3.4f, true);
 			if (Save->Deaths % 10 == 0) Save->Store();
 			break;
 		}
@@ -901,17 +928,54 @@ void ABellyStage::Online(float Dt)
 			R->N = M.N;
 			R->Flags = M.Flags;
 			const FVector To = FVector(M.P) / Cm;
-			if (R->bFresh || FVector::DistSquared(To, R->P) > 400.0) { R->P = To; R->Yaw = M.Yaw / 256.0 * UE_DOUBLE_TWO_PI; R->bFresh = true; }
+			R->Along = L->bTurns ? BellySim::WayOf(*L, To, R->Way) : -1.0;
+			if (R->Along >= 0.0)
+			{
+				const FBellySpot O = BellySim::OnWay(*L, R->Along);
+				R->Off = FVector2D(FVector::DotProduct(To - O.C, O.R), FVector::DotProduct(To - O.C, O.N));
+				R->Flow = FVector(FVector::DotProduct(R->V, O.F), FVector::DotProduct(R->V, O.R), (M.Flags & 1) ? 0.0 : FVector::DotProduct(R->V, O.N));
+			}
+			if (R->bFresh || FVector::DistSquared(To, R->P) > 400.0) { R->P = To; R->Yaw = M.Yaw / 256.0 * UE_DOUBLE_TWO_PI; R->bFresh = true; R->On = -1.0; }
 		}
 		// between two messages it keeps sliding, and drifts to where it really is
-		const FVector Goal = FVector(M.P) / Cm + R->V * FMath::Min(R->Silence + 0.05f, 0.4f);
-		R->P += R->V * Dt;
-		R->P += (Goal - R->P) * Follow(9.f, Dt);
+		const double Later = FMath::Min(R->Silence + 0.05f, 0.4f);
+		R->V = FVector(M.V) / Cm;
+		R->N = M.N;
+		const auto Turned = [&](double Way) { return BellySim::OnWay(*L, Way).bTurned; };
+		const double Goal = R->Along + R->Flow.X * Later;
+		if (R->Along >= 0.0 && (Turned(R->Along) || Turned(Goal)))
+		{
+			// where the road turns over, straight on is through the ice: there it follows the road
+			if (R->On < 0.0)
+			{
+				const double Near = BellySim::WayOf(*L, R->P, Goal);
+				const FBellySpot O = BellySim::OnWay(*L, Near < 0.0 ? Goal : Near);
+				R->On = O.Way;
+				R->Beside = Near < 0.0 ? R->Off : FVector2D(FVector::DotProduct(R->P - O.C, O.R), FVector::DotProduct(R->P - O.C, O.N));
+			}
+			R->On += R->Flow.X * Dt;
+			R->On += (FMath::Frac((Goal - R->On) / L->Lap + 0.5) - 0.5) * L->Lap * Follow(9.f, Dt);
+			R->Beside += FVector2D(R->Flow.Y, R->Flow.Z) * Dt;
+			R->Beside += (R->Off + FVector2D(R->Flow.Y, R->Flow.Z) * Later - R->Beside) * Follow(9.f, Dt);
+			const FBellySpot O = BellySim::OnWay(*L, R->On);
+			R->P = O.C + O.R * FMath::Clamp(R->Beside.X, -O.Half - 1.0, O.Half + 1.0) + O.N * FMath::Max(0.1, R->Beside.Y);
+			R->V = O.F * R->Flow.X + O.R * R->Flow.Y + O.N * R->Flow.Z;
+			if (M.Flags & 1) R->N = O.N;
+			R->Q = O.Q;
+		}
+		else
+		{
+			R->On = -1.0;
+			R->Q = FQuat::Identity;
+			R->P += R->V * Dt;
+			R->P += (FVector(M.P) / Cm + R->V * Later - R->P) * Follow(9.f, Dt);
+		}
 		const double YawWas = R->Yaw;
 		R->Yaw += FMath::FindDeltaAngleRadians(R->Yaw, M.Yaw / 256.0 * UE_DOUBLE_TWO_PI) * Follow(12.f, Dt);
 		// nobody tells which key they press, but one can see it
 		if (Dt > 1e-4f) R->Steer += (FMath::Clamp((float)(FMath::FindDeltaAngleRadians(YawWas, R->Yaw) / Dt) / 1.3f, -1.f, 1.f) - R->Steer) * Follow(7.f, Dt);
-		R->Slip = R->V.Size2D() > 3.0 ? (float)FMath::FindDeltaAngleRadians(R->Yaw, FMath::Atan2(R->V.Y, R->V.X)) : 0.f;
+		const FVector Flat1 = R->Q.UnrotateVector(R->V);
+		R->Slip = Flat1.Size2D() > 3.0 ? (float)FMath::FindDeltaAngleRadians(R->Yaw, FMath::Atan2(Flat1.Y, Flat1.X)) : 0.f;
 	}
 	for (int32 i = Others.Num() - 1; i >= 0; --i) if (Others[i].PlayerId >= 0 && !Here.Contains(Others[i].PlayerId)) { Others[i].Body->SetActorHiddenInGame(true); Others.RemoveAt(i); }
 }

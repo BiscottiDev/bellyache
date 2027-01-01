@@ -34,7 +34,7 @@ void ATipSea::EndPlay(const EEndPlayReason::Type Why)
 
 void ATipSea::Lens(FMinimalViewInfo& Out) const
 {
-	if (Veil && Near < 0.45) { Out.PostProcessSettings.AddBlendable(Veil.Get(), 1.f); Out.PostProcessBlendWeight = 1.f; }
+	if (Veil && Near < 0.45 && (World == 0 || World == 1 || World == 3)) { Out.PostProcessSettings.AddBlendable(Veil.Get(), 1.f); Out.PostProcessBlendWeight = 1.f; }
 }
 
 void ATipSea::Drop(const FVector& At, float R, float Force)
@@ -125,6 +125,15 @@ void ATipSea::Step(float Dt, double Clock, double Swell, const FVector& Eye, dou
 		SolidNew = Solid;
 		Packed.SetNumZeroed(N * N * 2);
 	}
+	if (World != WorldWas)
+	{
+		WorldWas = World;
+		if (World == 2 && !Lava) Lava = UMaterialInstanceDynamic::Create(TipAssets::Mat(TEXT("M_Lava")), this);
+		Water->SetMaterial(0, World == 2 ? Lava.Get() : Mat.Get());
+		// on the moon and above the clouds there is nothing at that height
+		Water->SetVisibility(World < 4);
+		Veil->SetScalarParameterValue("Clear", World == 3 ? 1.f : 0.f);
+	}
 	if (Berg && Berg->Volumes.Light) Mat->SetTextureParameterValue("Light", Berg->Volumes.Light.Get());
 	Water->SetWorldLocation(FVector(FMath::GridSnap(Eye.X, 100.0), FMath::GridSnap(Eye.Y, 100.0), 0.0));
 
@@ -139,7 +148,7 @@ void ATipSea::Step(float Dt, double Clock, double Swell, const FVector& Eye, dou
 	Mat->SetVectorParameterValue("Phase", Ph);
 	Veil->SetVectorParameterValue("Phase", Ph);
 	Near = Eye.Z * 0.01 - tip::waveHeight(Eye.X * 0.01, Eye.Y * 0.01, Clock, Swell) - Ring(Eye);
-	if (UMaterialParameterCollection* G = TipAssets::Globals()) UKismetMaterialLibrary::SetVectorParameterValue(this, G, "Sea", FLinearColor((float)FMath::Fmod(Clock, 3600.0), (float)Swell, 0.f, Near < 0.0 ? 1.f : 0.f));
+	if (UMaterialParameterCollection* G = TipAssets::Globals()) UKismetMaterialLibrary::SetVectorParameterValue(this, G, "Sea", FLinearColor((float)FMath::Fmod(Clock, 3600.0), (float)Swell, (float)World, Near < 0.0 ? 1.f : 0.f));
 	Mat->SetVectorParameterValue("Ship", FLinearColor((float)ShipX, 0.f, (float)tip::SHIP::halfW, (float)tip::SHIP::halfL));
 
 	// where ice and the hull stand in the water, a few lines at a time

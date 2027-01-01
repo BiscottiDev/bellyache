@@ -6,7 +6,7 @@ Add-Type -ReferencedAssemblies System.Drawing @"
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.IO; using System.Text;
 public static class Painter
 {
-	const int Cw = 512, Ch = 64, Nx = 8, Ny = 32;
+	const int Cw = 512, Ch = 64, Nx = 8, Ny = 64;
 	static Bitmap Bmp = new Bitmap(Cw * Nx, Ch * Ny, PixelFormat.Format32bppArgb);
 	static bool[,] Used = new bool[Nx, Ny];
 	static StringBuilder Index = new StringBuilder();
@@ -90,9 +90,17 @@ public static class Painter
 	}
 	static int Count = 0;
 	/** deco: 0 plain, 1 slanted ends, 2 lines above and below, 3 half and half, 4 dots, 5 border */
-	public static void Ad(string text, string font, int style, int back, int ink, int extra, int deco, double lean, double rim)
+	static Dictionary<string, int> Locals = new Dictionary<string, int>();
+	/** One that hangs only in one kind of place */
+	public static void Local(string place, string text, string font, int style, int back, int ink, int extra, int deco, double lean, double rim)
 	{
-		Cell("ad:" + Count++, 1, 1, (g, r) =>
+		int n; Locals.TryGetValue(place, out n); Locals[place] = n + 1;
+		Ad("local:" + place + ":" + n, text, font, style, back, ink, extra, deco, lean, rim);
+	}
+	public static void Ad(string text, string font, int style, int back, int ink, int extra, int deco, double lean, double rim) { Ad("ad:" + Count++, text, font, style, back, ink, extra, deco, lean, rim); }
+	static void Ad(string key, string text, string font, int style, int back, int ink, int extra, int deco, double lean, double rim)
+	{
+		Cell(key, 1, 1, (g, r) =>
 		{
 			Fill(g, back, 0, 0, r.Width, r.Height);
 			float side = 14;
@@ -197,6 +205,19 @@ $ads = @(
 	@('UNCLE FLO''S ICE CUBES - NOW COLDER', 'Trebuchet MS', 1, 0xdff4ff, 0x0b5f92, 0x0b5f92, 5, 0, 0), @('PROFESSIONAL FALLING SINCE TUESDAY', 'Bahnschrift SemiBold Condensed', 0, 0x202a36, 0xffc21a, 0xffc21a, 2, 0, 0), @('FLIPPERTON WATCHES', 'Georgia', 1, 0x0b3b2e, 0xe9d9a6, 0xe9d9a6, 2, 0, 0)
 )
 foreach ($a in $ads) { [Painter]::Ad($a[0], $a[1], $a[2], $a[3], $a[4], $a[5], $a[6], $a[7], $a[8]) }
+$local = @(
+	@('1', 'DO NOT LICK THE WALLS', 'Bahnschrift SemiBold', 0, 0xffffff, 0xc9141c, 0xc9141c, 5, 0, 0), @('1', 'MAMMOTH REMOVAL SINCE 9000 BC', 'Georgia', 1, 0x5a3a22, 0xf7e6c4, 0xf7e6c4, 5, 0, 0), @('1', 'TITANIC TOURS - THIS TIME FOR SURE', 'Bahnschrift SemiBold Condensed', 0, 0x0b1f3f, 0xffd98a, 0xffd98a, 2, 0, 0),
+	@('1', 'STALACTITE INSURANCE', 'Franklin Gothic Medium', 0, 0xe9f7ff, 0x0a4f86, 0x1aa0d8, 3, 0, 0), @('1', 'ICE CUBES: TAKE ONE WALL', 'Impact', 0, 0x18b4e6, 0xffffff, 0x07536f, 0, 0.10, 6), @('1', 'INTERIOR DESIGN BY WATER', 'Georgia', 3, 0xf4f1e8, 0x22506a, 0x22506a, 2, 0, 0),
+	@('2', 'LAVA LOANS - HOT RATES', 'Impact', 0, 0xff4a0a, 0xfff0a0, 0x6a1200, 0, 0.12, 6), @('2', 'MEDIUM RARE STEAKHOUSE', 'Georgia', 1, 0x3a0f0c, 0xf2c078, 0xf2c078, 5, 0, 0), @('2', 'SUNSCREEN FACTOR 5000', 'Arial Black', 0, 0xffd21e, 0xc2300a, 0xffffff, 0, 0, 6),
+	@('2', 'VOLCANO VIEW FLATS - SELLING FAST', 'Bahnschrift SemiBold Condensed', 0, 0xf4f6f8, 0x8a2410, 0xff6a13, 2, 0, 0), @('2', 'MELTDOWN ICE REPAIRS', 'Bahnschrift SemiBold', 0, 0x0a63c9, 0xffffff, 0xff6a13, 3, 0, 0), @('2', 'ASH & CARRY', 'Impact', 0, 0x2b2b2e, 0xffb81c, 0xd6202a, 1, 0.12, 0),
+	@('3', 'ATLANTIS HOMES - SLIGHTLY DAMP', 'Georgia', 1, 0xf3efe4, 0x0b5f72, 0x0b5f72, 5, 0, 0), @('3', 'HOLD YOUR BREATH', 'Impact', 0, 0xffd21e, 0x0c2a44, 0x0c2a44, 2, 0.10, 0), @('3', 'SHARK DENTAL CARE', 'Arial Black', 0, 0xffffff, 0x0a7fa8, 0xd6202a, 0, 0, 0),
+	@('3', 'POSEIDON PLUMBING', 'Georgia', 1, 0x0e3f5c, 0xf0d78c, 0xf0d78c, 2, 0, 0), @('3', 'CRAB CABS - SIDEWAYS ONLY', 'Trebuchet MS', 1, 0xe2452c, 0xffffff, 0x7a1a0c, 1, 0, 0), @('3', 'LOST ANCHOR? CALL US', 'Bahnschrift SemiBold', 0, 0x10243f, 0xffffff, 0xff6a13, 5, 0, 0),
+	@('4', 'MOON CHEESE CO.', 'Impact', 0, 0xffcf3a, 0x6a3a00, 0xffffff, 0, 0.10, 5), @('4', 'OXYGEN: BUY TWO, BREATHE ONE', 'Bahnschrift SemiBold Condensed', 0, 0x0f1c3a, 0x8fe3ff, 0x8fe3ff, 2, 0, 0), @('4', 'HOUSTON PROBLEM SOLVING', 'Franklin Gothic Medium', 0, 0xf4f6f8, 0x123a86, 0xc9141c, 2, 0, 0),
+	@('4', 'LOW GRAVITY DIET: LOSE 83%', 'Arial Black', 0, 0xff4f9a, 0xffffff, 0x7a0f45, 0, 0, 5), @('4', 'DARK SIDE LIGHT BULBS', 'Bahnschrift SemiBold', 0, 0x111114, 0xfff3a0, 0x55555a, 5, 0, 0), @('4', 'ONE SMALL STEP SHOES', 'Georgia', 1, 0xe8e8ec, 0x2a2a32, 0x2a2a32, 2, 0, 0),
+	@('5', 'PARACHUTES - NO RETURNS YET', 'Impact', 0, 0xff6a13, 0xffffff, 0x7a2400, 0, 0.08, 6), @('5', 'CLOUD STORAGE', 'Arial Black', 0, 0xdff4ff, 0x1b6fb8, 0x1b6fb8, 5, 0, 0), @('5', 'AURORA ELECTRIC', 'Impact', 0, 0x0b2a2c, 0x5cffb0, 0x8a4cff, 1, 0.12, 0),
+	@('5', 'GRAVITY LAWYERS - WE APPEAL', 'Georgia', 1, 0x1d1430, 0xe9d9ff, 0xe9d9ff, 5, 0, 0), @('5', 'LOOK DOWN FOR SPECIAL OFFERS', 'Bahnschrift SemiBold', 0, 0xf4f6f8, 0x6a2fb5, 0x6a2fb5, 2, 0, 0)
+)
+foreach ($a in $local) { [Painter]::Local($a[0], $a[1], $a[2], $a[3], $a[4], $a[5], $a[6], $a[7], $a[8], $a[9]) }
 $sheets = @('GO BRENDA GO', 'WE CAME FOR THE SNACKS', 'HONK IF YOU ARE COLD', 'MY SON IS THE SLOW ONE', 'FASTER, GARY. PLEASE.', 'BEANS 4 EVER', 'IS THIS THE QUEUE?', 'MARRY ME, CAPTAIN FLOPS', 'I CAN SEE MY HOUSE', 'TURN! TURN! TURN!',
 	'BELLY FIRST, THINK LATER', 'TODAY IS LAUNDRY DAY', 'HI MUM, STILL COLD', 'NICE HAT, LOSER', 'UNCLE FLO OWES ME A FISH', 'WADDLE HARDER', 'THIS SIDE UP', 'SEND BLANKETS')
 $inks = @(@(0xf4f1e6, 0xc01820), @(0xe9eef4, 0x123a86), @(0xfff0b8, 0x20242c), @(0xf6f6f4, 0x0f6a34), @(0xffd9e4, 0x8a1050), @(0x2a5caa, 0xffffff), @(0xc92a22, 0xfff3d0))

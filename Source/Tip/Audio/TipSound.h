@@ -48,6 +48,8 @@ public:
 	float Veil = 1.f;
 	/** 0..1: how much of a hall there is around */
 	float Hall = 0.f;
+	/** Whoever lives under water has got used to it, and hears nearly everything */
+	bool bFishEars = false;
 
 private:
 	struct FSpec { FName Bus; float Volume = 1.f, Vary = 0.f, Range = 0.f; bool bLoop = false; TArray<FString> Files; int32 Last = -1; double At = -100.0; };

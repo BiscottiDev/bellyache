@@ -29,7 +29,7 @@ UBellySave* UBellySave::Get()
 void UBellySave::Update()
 {
 	if (Levels.Num() < BellyLevels::Count) Levels.SetNum(BellyLevels::Count);
-	if (Cups.Num() < 3) Cups.SetNumZeroed(3);
+	if (Cups.Num() < 6) Cups.SetNumZeroed(6);
 	if (Version >= Now) return;
 	if (UTipScript::Writes()) UGameplayStatics::SaveGameToSlot(this, Book() + FString::Printf(TEXT("_v%d"), FMath::Max(1, Version)), 0);          // for anybody who wants to go back
 	if (Version == 2)
@@ -61,8 +61,9 @@ FBellyLevelSave& UBellySave::Of(int32 Level) { return Levels[FMath::Clamp(Level,
 
 bool UBellySave::Open(int32 Level)
 {
-	// the first three are free; later ones want the one before, or enough suffering in it
-	return Level <= 3 || Of(Level).bFree || Of(Level).bDone || Of(Level - 1).bDone || (Of(Level - 1).Deaths >= Mercy && Of(Level - 1).Tries > 0);
+	// the first three are free; later ones want the one before, or enough suffering in it. Those for experts open all at once
+	const FBellyLevelSave& B = Of(Level > BellyLevels::Easy ? BellyLevels::Easy : Level - 1);
+	return Level <= 3 || Of(Level).bFree || Of(Level).bDone || B.bDone || (B.Deaths >= Mercy && B.Tries > 0);
 }
 
 int32 UBellySave::Points() const

@@ -8,6 +8,27 @@ namespace
 
 	/** Metres between two points of a ribbon */
 	double StepOf(const FBellyLevel& L, int32 Ribbon) { return Ribbon == 0 ? L.Lap / L.Ribbons[0].Points.Num() : 2.0; }
+
+	using FPoint = FBellyRibbon::FPoint;
+	/** From one point to the next, seen from above; and where the road turns over, on the ice */
+	FVector2D Stride(const FPoint& A, const FPoint& B, double Long)
+	{
+		if (!A.bTurned && !B.bTurned) return FVector2D(B.P.X - A.P.X, B.P.Y - A.P.Y);
+		const double H = A.Head() + 0.5 * FMath::FindDeltaAngleRadians(A.Head(), B.Head());
+		return FVector2D(FMath::Cos(H), FMath::Sin(H)) * Long;
+	}
+	/** To the right, in the same world */
+	FVector2D Beside(const FPoint& A) { const FVector R = A.bTurned ? A.Q.UnrotateVector(A.R) : A.R; return FVector2D(R.X, R.Y); }
+}
+
+FVector2D FBellyLine::Rolled(const FBellyLevel& L, double Way, double Side) const
+{
+	const TArray<FPoint>& P = L.Ribbons[0].Points;
+	const int32 N = P.Num();
+	const double K = Way / StepOf(L, 0), F = FMath::FloorToDouble(K), T = K - F;
+	const int32 i = (int32)F, Laps = FMath::FloorToInt32((double)i / N), a = i - Laps * N, b = (a + 1) % N;
+	const FVector2D A = Flat[a] + Whole * Laps, B = Flat[b] + Whole * (Laps + (a + 1 == N ? 1 : 0));
+	return FMath::Lerp(A, B, T) + FMath::Lerp(Beside(P[a]), Beside(P[b]), T) * Side;
 }
 
 // ------------------------------------------------------------------------------------------------ the line
@@ -18,6 +39,14 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 	const TArray<FBellyRibbon::FPoint>& Lap = L.Ribbons[0].Points;
 	const int32 NLap = Lap.Num();
 	const double StepLap = StepOf(L, 0);
+	const bool bTurns = L.bTurns;
+	if (bTurns)
+	{
+		Flat.SetNum(NLap);
+		FVector2D At(Lap[0].P.X, Lap[0].P.Y);
+		for (int32 k = 0; k < NLap; ++k) { Flat[k] = At; At += Stride(Lap[k], Lap[(k + 1) % NLap], StepLap); }
+		Whole = At - Flat[0];
+	}
 	for (int32 r = First; r < L.Ribbons.Num(); ++r)
 	{
 		const FBellyRibbon& B = L.Ribbons[r];
@@ -42,15 +71,34 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 		const int32 N = O.Num();
 		A.SetNum(N);
 		const auto Id = [&](int32 i) { return bLoop ? (i % N + N) % N : FMath::Clamp(i, 0, N - 1); };
+		// where nothing turns over, the flat world is simply the view from above
+		TArray<FVector2D> Mid;
+		if (bTurns && bLoop) Mid = Flat;
+		else if (bTurns)
+		{
+			Mid.SetNum(N);
+			FVector2D At(O[0]->P.X, O[0]->P.Y);
+			for (int32 k = 0; k < N; ++k) { Mid[k] = At; if (k + 1 < N) At += Stride(*O[k], *O[k + 1], StepLap); }
+		}
+		const auto MidOf = [&](int32 k) { const int32 j = Id(k); if (!bTurns) return FVector2D(O[j]->P.X, O[j]->P.Y); return bLoop ? Mid[j] + Whole * ((k - j) / N) : Mid[j]; };
+		const auto SideOf = [&](int32 j) { return bTurns ? Beside(*O[j]) : FVector2D(O[j]->R.X, O[j]->R.Y); };
+		const auto Turned = [&](int32 k) { return bTurns && O[Id(k)]->bTurned; };
 
 		// ---- how far to the side it may go. Nobody can steer in the air: over a ramp the line stays near the middle, and so does the landing
 		TArray<double> Room;
 		Room.SetNum(N);
 		for (int32 i = 0; i < N; ++i) Room[i] = FMath::Max(0.3, O[i]->Half - 1.25);
+		// without a barrier it takes some respect, and on the ceiling one stays in the middle
+		if (L.Number > 10) for (int32 i = 0; i < N; ++i) { if (FMath::Min(O[i]->RailL, O[i]->RailR) < 0.02f && !O[i]->bGap) Room[i] = FMath::Max(0.3, Room[i] - 2.3); if (Turned(i)) Room[i] = FMath::Min(Room[i], O[i]->Half * 0.45); }
 		for (int32 i = 0; i < N; ++i)
 			if (O[i]->bGap && !O[Id(i - 1)]->bGap)
-				for (int32 k = -9; k <= 36; ++k)
-					if (const int32 j = Id(i + k); bLoop || j == i + k) Room[j] = FMath::Min(Room[j], FMath::Max(0.3, O[j]->Half * FMath::Lerp(0.26, 0.55, FMath::Max(0.0, k / 36.0))));
+			{
+				int32 Hole = 0;
+				while (Hole < 200 && O[Id(i + Hole)]->bGap) ++Hole;
+				const int32 End = Hole > 14 ? Hole * 3 / 2 + 30 : 36;
+				for (int32 k = -9; k <= End; ++k)
+					if (const int32 j = Id(i + k); bLoop || j == i + k) Room[j] = FMath::Min(Room[j], FMath::Max(0.3, O[j]->Half * FMath::Lerp(0.26, 0.55, FMath::Max(0.0, (double)k / End))));
+			}
 
 		// ---- as straight as it gets: pull every point to where its neighbours want it, first far apart, then close
 		for (const int32 Wide : { 16, 8, 4, 2, 1 })
@@ -59,10 +107,10 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 				for (int32 s = 0; s < Wide; ++s) for (int32 i = s; i < N; i += Wide)
 				{
 					if (!bLoop && (i < 2 * Wide || i + 2 * Wide >= N)) continue;
-					const auto Q = [&](int32 k) { const int32 j = Id(k); return FVector2D(O[j]->P.X + O[j]->R.X * U[j], O[j]->P.Y + O[j]->R.Y * U[j]); };
+					const auto Q = [&](int32 k) { const int32 j = Id(k); const FVector2D M = MidOf(k), Rt = SideOf(j); return FVector2D(M.X + Rt.X * U[j], M.Y + Rt.Y * U[j]); };
 					const FVector2D Goal = (Q(i - Wide) + Q(i + Wide)) * (4.0 / 6.0) - (Q(i - 2 * Wide) + Q(i + 2 * Wide)) * (1.0 / 6.0);
-					const FVector2D R(O[i]->R.X, O[i]->R.Y);
-					const double Most = Room[i], W = ((Goal.X - O[i]->P.X) * R.X + (Goal.Y - O[i]->P.Y) * R.Y) / FMath::Max(R.X * R.X + R.Y * R.Y, 0.2);
+					const FVector2D R = SideOf(i), Here = MidOf(i);
+					const double Most = Room[i], W = ((Goal.X - Here.X) * R.X + (Goal.Y - Here.Y) * R.Y) / FMath::Max(R.X * R.X + R.Y * R.Y, 0.2);
 					U[i] = FMath::Clamp(U[i] + (W - U[i]) * 1.25, -Most, Most);
 				}
 		}
@@ -76,7 +124,15 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 		for (int32 i = 0; i < N; ++i)
 		{
 			const FVector P0 = A[Id(i - 4)].P, P1 = A[i].P, P2 = A[Id(i + 4)].P;
-			const double Xa = P1.X - P0.X, Ya = P1.Y - P0.Y, Xb = P2.X - P1.X, Yb = P2.Y - P1.Y, La = FMath::Sqrt(Xa * Xa + Ya * Ya), Lb = FMath::Sqrt(Xb * Xb + Yb * Yb);
+			double Xa = P1.X - P0.X, Ya = P1.Y - P0.Y, Xb = P2.X - P1.X, Yb = P2.Y - P1.Y;
+			const bool bOver = Turned(i - 4) || Turned(i) || Turned(i + 4);
+			if (bOver)
+			{
+				const auto Q = [&](int32 k) { return MidOf(k) + SideOf(Id(k)) * U[Id(k)]; };
+				const FVector2D Da = Q(i) - Q(i - 4), Db = Q(i + 4) - Q(i);
+				Xa = Da.X; Ya = Da.Y; Xb = Db.X; Yb = Db.Y;
+			}
+			const double La = FMath::Sqrt(Xa * Xa + Ya * Ya), Lb = FMath::Sqrt(Xb * Xb + Yb * Yb);
 			const bool bEnd = La < 1.0 || Lb < 1.0;
 			const double K = !bEnd ? 2.0 * FMath::Atan2(Xa * Yb - Ya * Xb, Xa * Xb + Ya * Yb) / (La + Lb) : 0.0;
 			A[i].Curve = (float)K;
@@ -89,10 +145,13 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 			const double Need = Ab * FVector::DotProduct(O[i]->R, Rh) - M * (Ab * Sign * FVector::DotProduct(O[i]->U, Rh) + FMath::Max(Dip, -FMath::Min(0.01, Ab * 0.7)));
 			const double Have = Gravity * (M * O[i]->U.Z - Sign * O[i]->R.Z);
 			V[i] = Need < 1e-5 ? SpeedMost : FMath::Min(SpeedMost, FMath::Sqrt(FMath::Max(9.0, Have / Need)));
+			// where it turns over, the road presses as hard as anybody could wish
+			if (bOver) { V[i] = FMath::Min(SpeedMost, FMath::Sqrt(Racing * 1.3 / FMath::Max(Ab, 1e-4))); Dips[i] = 0.0; }
 		}
 		// the way over a cut leads back to the lap, and there the lap decides
 		if (!bLoop) V[N - 1] = FMath::Min(V[N - 1], (double)On[0][((Out + After) % NLap + NLap) % NLap].Speed);
 		/** The fastest one may leave a ramp without coming down in the next hole, in a barrier or too fast for what follows */
+		const double Long1 = 5.0 * Gravity / L.Gravity;
 		const auto OffRamp = [&](int32 Lip)
 		{
 			const FVector To = (A[Lip].P - A[Id(Lip - 2)].P).GetSafeNormal();
@@ -100,12 +159,12 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 			{
 				FVector P = A[Lip].P, W = To * Sp;
 				int32 k = Lip;
-				for (double T = 0.0; T < 5.0; T += 0.04)
+				for (double T = 0.0; T < Long1; T += 0.04)
 				{
-					W.Z -= Gravity * 0.04;
+					W.Z -= L.Gravity * 0.04;
 					W -= W * (Drag(W.Size()) * 0.9 * 0.04 / FMath::Max(1.0, W.Size()));
 					P += W * 0.04;
-					while (k < Lip + 150 && FVector::DotProduct(P - O[Id(k + 1)]->P, O[Id(k + 1)]->F) > 0.0) ++k;
+					while (k < Lip + 260 && FVector::DotProduct(P - O[Id(k + 1)]->P, O[Id(k + 1)]->F) > 0.0) ++k;
 					const FBellyRibbon::FPoint& Q = *O[Id(k)];
 					if (O[Id(k)]->bGap && FVector::DotProduct(P - Q.P, Q.U) > -2.0) continue;
 					if (FVector::DotProduct(P - Q.P, Q.U) > 0.0) continue;
@@ -124,8 +183,9 @@ void FBellyLine::Make(const FBellyLevel& L, double Grip, int32 First)
 			const double Next = V[b], Busy = FMath::Clamp((Next * Next * FMath::Abs((double)A[a].Curve) / Racing - 0.30) / 0.40, 0.0, 1.0);
 			// and who is thrown up by a crest can hardly brake at all, nor can anybody in the air
 			const double Firm = O[a]->bGap ? 0.0 : FMath::Clamp(1.0 + Next * Next * Dips[a] / Gravity, 0.15, 1.3);
-			const double Pull = (BrakePull * FMath::Lerp(0.80, 0.26, Busy) + Rub * Gravity) * Firm + Drag(Next) + Gravity * (O[a]->bGap ? 0.0 : Slope[a]);
+			const double Pull = (BrakePull * FMath::Lerp(0.80, 0.26, Busy) + Rub * Gravity) * Firm + Drag(Next) + L.Gravity * (O[a]->bGap ? 0.0 : Slope[a]);
 			V[a] = FMath::Min(V[a], FMath::Sqrt(FMath::Max(25.0, Next * Next + 2.0 * Pace1 * Pull)));
+			if (O[a]->Least > 0.f) V[a] = FMath::Max(V[a], Turned(a) || Turned(a + 30) ? O[a]->Least * 1.12 + 2.0 : O[a]->Least * 1.03 + 1.0);          // nobody brakes on the ceiling, nor in front of a hole
 		}
 		for (int32 i = 0; i < N; ++i) A[i].Speed = (float)V[i];
 	}
@@ -191,8 +251,25 @@ FBellyLine::FAt FBellyDriver::Look(const FBellyLevel& L, const FBellyLine& Line,
 	O.Speed = FMath::Lerp(X.Speed, Y.Speed, (float)T);
 	return O;
 }
+bool FBellyDriver::Turns(const FBellyLevel& L, const FPlace& From, double Metres) const
+{
+	if (!L.bTurns) return false;
+	for (double D = 0.0; D <= Metres; D += 6.0) if (Point(L, Go(L, From, D)).bTurned) return true;
+	return false;
+}
+
+FVector FBellyDriver::Toward(const FBellyLevel& L, const FBellyLine& Line, const FBellyState& S, const FPlace& P, const FBellyLine::FAt& To) const
+{
+	if (!S.bTurned || P.Ribbon || Here.Ribbon) return S.Flat(To.P - S.P);
+	const FBellySpot O = OnWay(L, Here.At);
+	const FVector2D D = Line.Rolled(L, P.At, To.Side) - Line.Rolled(L, Here.At, FVector::DotProduct(S.P - O.C, O.R));
+	return FVector(D.X, D.Y, 0.0);
+}
+
 bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBellyState& S, double Extra, bool bHop, double* Took) const
 {
+	// nobody hops into a loop, and there is no point in hopping in one
+	if (bHop && Turns(L, Here, S.V.Size() * 1.35 + 12.0)) return false;
 	if (Skill.bWild) return true;
 	const FVector Nose = S.Nose(), N = S.bGround ? S.N : FVector::UpVector;
 	FVector P = S.P, V = S.V;
@@ -207,7 +284,7 @@ bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBel
 	if (bHop) V += N * HopUp;
 	constexpr double Dt = 0.03;
 	const FPlace Then0 = Go(L, Here, 0.0);
-	for (double T = 0.0; T < 2.6; T += Dt)
+	for (double T = 0.0; T < (L.Number > 10 ? 6.5 : 2.6); T += Dt)
 	{
 		{
 			// it will steer on the way
@@ -217,7 +294,7 @@ bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBel
 			V = FVector(V.X * C - V.Y * Si, V.X * Si + V.Y * C, V.Z);
 		}
 		P += V * Dt;
-		V.Z -= Gravity * Dt;
+		V.Z -= L.Gravity * Dt;
 		if (T < 0.12) continue;
 		FBellySpot F, R;
 		Find(L, P, &F, &R);
@@ -236,7 +313,7 @@ bool FBellyDriver::Fine(const FBellyLevel& L, const FBellyLine& Line, const FBel
 			const double A = FMath::FindDeltaAngleRadians(FMath::Atan2(V.Y, V.X), FMath::Atan2(To.Y, To.X)), Can = Racing / FMath::Max(Sp, 5.0);
 			return FMath::Abs(A) < FMath::Clamp(Can * 0.40, 0.06, 0.40);
 		}
-		if (P.Z < S.P.Z - 60.0) break;
+		if (P.Z < S.P.Z - (L.Number > 10 ? 110.0 : 60.0)) break;
 	}
 	return false;
 }
@@ -310,11 +387,11 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 	const double See = FMath::Clamp(V * 1.1, 14.0, 60.0);
 	float Goal = 0.f;
 	double Close = 1e9;
-	const auto Aside = [&](const FVector& P, double Room, bool bAt)
+	const auto Aside = [&](const FVector& P, double Room, bool bAt, double Keen1 = 1.0)
 	{
 		const FVector To = P - S.P;
 		const double Far = To.Size2D();
-		if (Far > See || Far < 2.0 || Far > Close || FVector::DotProduct(To, S.V) < 0.0) return;
+		if (Far > See * Keen1 || Far < 2.0 || Far > Close || FVector::DotProduct(To, S.V) < 0.0) return;
 		const FBellyLine::FAt A = Look(L, Line, Go(L, Here, Far));
 		const FBellyRibbon::FPoint& O = Point(L, Go(L, Here, Far));
 		const double U = FVector::DotProduct(P - O.P, O.R), Off = U - A.Side;
@@ -337,10 +414,11 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 	if (Close > 1e8)
 		for (const FBellyZone& Z : L.Zones)
 		{
-			if (FVector::DistSquared(Z.At, S.P) > See * See) continue;
+			const double Keen1 = bFish && L.Number > 10 && Z.Kind == EBellyZone::Fish ? 2.4 : 1.0;
+			if (FVector::DistSquared(Z.At, S.P) > FMath::Square(See * Keen1)) continue;
 			if (Z.Kind == EBellyZone::Boost && Here.Ribbon == 0 && Z.Least <= 0.f) Aside(Z.At, 5.0, true);
 			else if (Z.Kind == EBellyZone::Beans && !(S.BeansGot & (1ull << (Z.Index & 63))) && S.Gas < 0.8f && Skill.Beans > 0.3f) Aside(Z.At, 4.0, true);
-			else if (Z.Kind == EBellyZone::Fish && bFish && !(S.FishGot & (1u << Z.Index))) Aside(Z.At, 14.0, true);
+			else if (Z.Kind == EBellyZone::Fish && bFish && !(S.FishGot & (1u << Z.Index))) Aside(Z.At, 14.0, true, Keen1);
 		}
 	{
 		// nobody changes lanes in front of a ramp: where the beak points there is where one lands
@@ -358,20 +436,23 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 			const FBellyRibbon::FPoint& Q = Point(L, P);
 			const double U = FMath::Clamp((double)A.Side + Shift, -Q.Half + 0.8, Q.Half - 0.8);
 			A.P += Q.R * (U - A.Side);
+			A.Side = (float)U;
 		}
 		return A;
 	};
 
-	const double PathAt = V > 2.0 ? FMath::Atan2(S.V.Y, S.V.X) : S.Yaw;
+	const double PathAt = V > 2.0 ? S.HeadOf(S.V) : S.Yaw;
 	// ---- how fast
 	double Goal1 = 1e9;
 	for (const double T : { 0.05, 0.12, 0.2 }) Goal1 = FMath::Min(Goal1, (double)Look(L, Line, Go(L, Here, V * T)).Speed);
 	Goal1 = Skill.bWild ? 1e9 : Goal1 * Skill.Pace * Mood;
+	if (const float Least = Point(L, Here).Least; Least > 0.f) Goal1 = FMath::Max(Goal1, Least * 1.03 + 1.0);
 	if (S.bGround)
 	{
 		// ---- steering
 		const double Far = FMath::Clamp(3.5 + V * 0.36, 6.0, 34.0);
-		const FVector To = Aim(Go(L, Here, Far)).P - S.P;
+		const FPlace Then1 = Go(L, Here, Far);
+		const FVector To = Toward(L, Line, S, Then1, Aim(Then1));
 		const double A = FMath::FindDeltaAngleRadians(PathAt, FMath::Atan2(To.Y, To.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(To.Size2D(), 3.0);
 		In.Steer = (float)KeyFor(S, PathAt, Rate);
 
@@ -388,7 +469,8 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 	{
 		// ---- in the air it follows the beak as well, a little less willingly
 		const double Far = FMath::Clamp(4.0 + V * 0.42, 7.0, 40.0);
-		const FVector To = Aim(Go(L, Here, Far)).P - S.P;
+		const FPlace Then1 = Go(L, Here, Far);
+		const FVector To = Toward(L, Line, S, Then1, Aim(Then1));
 		const double A = FMath::FindDeltaAngleRadians(PathAt, FMath::Atan2(To.Y, To.X)), Rate = 2.0 * V * FMath::Sin(FMath::Clamp(A, -1.4, 1.4)) / FMath::Max(To.Size2D(), 3.0);
 		In.Steer = (float)KeyFor(S, PathAt, Rate);
 		// down, where the brakes are
@@ -423,7 +505,7 @@ FBellyInput FBellyDriver::Drive(const FBellyLevel& L, const FBellyLine& Line, co
 			if (Point(L, Go(L, Here, FMath::Max(1.2, V * 0.045))).bGap)
 			{
 				bool bHigh = false;
-				if (bFish) for (const FBellyZone& Z : L.Zones) if (Z.Kind == EBellyZone::Fish && !(S.FishGot & (1u << Z.Index)) && FVector::Dist2D(Z.At, S.P) < 45.0 && FVector::DotProduct(Z.At - S.P, S.V) > 0.0 && Z.At.Z > S.P.Z + 2.4) bHigh = true;
+				if (bFish) for (const FBellyZone& Z : L.Zones) if (Z.Kind == EBellyZone::Fish && !(S.FishGot & (1u << Z.Index)) && FVector::DotProduct(Z.At - S.P, S.V) > 0.0 && (L.Number > 10 ? FVector::Dist2D(Z.At, S.P) < 140.0 : FVector::Dist2D(Z.At, S.P) < 45.0 && Z.At.Z > S.P.Z + 2.4)) bHigh = true;
 				if (bHigh || !Fine(L, Line, S, 0.0, false)) { In.bJump = true; Hold = 0.10f; }
 			}
 			else if (bMissSet && S.bFresh && S.Ground >= Miss && S.Ground <= WindowLate + 0.05f)

@@ -22,7 +22,6 @@ namespace
 	constexpr float LampLux = 1.7f, LampFar = 150.f;
 	const FLinearColor LampHue(1.f, 0.60f, 0.27f);
 
-	FVector Nose(double Yaw) { return FVector(FMath::Cos(Yaw), FMath::Sin(Yaw), 0.0); }
 }
 
 float ABellyStage::Dark() const { return Sky ? 1.f - Sky->Day : 0.f; }
@@ -95,7 +94,7 @@ void ABellyStage::BuildNight()
 		}
 		else if (M.Kind == TEXT("flyer"))
 		{
-			BellyMesh::Scenery(TEXT("plane"), 1.7, Seed1, G, P);
+			BellyMesh::Scenery(TEXT("plane"), 1.7, Seed1, L->World, G, P);
 			// it does not sit on its tail up there
 			G.Move(FQuat(FVector(0, 1, 0), -0.17), FVector(0, 0, -2.4));
 			FFlyer& F = Flyers.AddDefaulted_GetRef();
@@ -105,7 +104,8 @@ void ABellyStage::BuildNight()
 			F.Speed = 24.0 + 5.0 * (Seed1 % 3);
 			F.Mesh = NewMesh(G, Ice);
 		}
-		else if (BellyMesh::Scenery(M.Kind, M.Size, L->Number * 57 + Seed1, G, P))
+		else if (M.Kind.StartsWith(TEXT("model:"))) BuildModel(M);
+		else if (BellyMesh::Scenery(M.Kind, M.Size, L->Number * 57 + Seed1, L->World, G, P))
 		{
 			G.Move(Rot, M.At);
 			P.Move(Rot, M.At);
@@ -114,6 +114,9 @@ void ABellyStage::BuildNight()
 			Lamps.Append(P);
 			++Many1;
 			Was1 = M.At;
+			if (M.Kind == TEXT("vent")) Vents.Add({ M.At + FVector(0, 0, M.Size * 0.95), M.Size, FMath::FRandRange(1.f, 8.f) });
+			// the large ones are pieces of their own, or a camera could never leave one out
+			if (G.V.Num() > 9000) Flush();
 		}
 		else
 		{
@@ -291,8 +294,7 @@ void ABellyStage::ShowNight(float Dt)
 		if (HeadLamp->IsVisible() != bBurns) HeadLamp->SetVisibility(bBurns);
 		if (bBurns)
 		{
-			const double Yaw = FMath::DegreesToRadians((double)NoseYaw);
-			const FVector F = S.V.SizeSquared() > 16.0 ? (S.V.GetSafeNormal() * 0.6 + Nose(Yaw) * 0.4).GetSafeNormal() : Nose(Yaw);
+			const FVector F = S.V.SizeSquared() > 16.0 ? (S.V.GetSafeNormal() * 0.6 + Beak * 0.4).GetSafeNormal() : Beak;
 			HeadLamp->SetWorldLocationAndRotation(Mine + (F * 1.1 + S.N * 0.9) * Cm, (F - S.N * 0.07).Rotation());
 			HeadLamp->SetIntensity(3.2f * Lit);
 			// the moon over your shoulder, or one would only see a black back
@@ -306,7 +308,7 @@ void ABellyStage::ShowNight(float Dt)
 		for (const FBellyRacer& R : Others)
 		{
 			if (!R.bShown || R.bGhost) continue;
-			const FVector F = Nose(R.Yaw), Up = R.N;
+			const FVector F = R.Q.RotateVector(FVector(FMath::Cos(R.Yaw), FMath::Sin(R.Yaw), 0.0)), Up = R.N;
 			// as large as a cherry, but never smaller than a point one can see
 			const float Far = (float)FVector::Dist(R.P, Eye);
 			Fx->Dot((R.P - F * 0.66 + Up * 0.02) * Cm, FMath::Max(9.f, Far * 0.45f), FLinearColor(1.f, 0.04f, 0.015f) * (1.5f * Lit));

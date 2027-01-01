@@ -2,61 +2,11 @@
 #include "Belly/BellyMesh.h"
 
 #include "Async/ParallelFor.h"
+#include "Belly/BellyBricks.h"
 
 namespace
 {
-	using FMore = FBellyGeo::FMore;
-
-	double Dice(int32 Seed, int32 i) { const double S = FMath::Sin(Seed * 78.233 + i * 12.9898) * 43758.5453; return S - FMath::FloorToDouble(S); }
-	FVector Flat(const FVector& V) { return FVector(V.X, V.Y, 0.0).GetSafeNormal(1e-9, FVector::ForwardVector); }
-
-	FMore Painted(const FLinearColor& C, float Number = 0.f)
-	{
-		FMore M;
-		M.B = FVector2D(C.R, C.G);
-		M.D = FVector2D(C.B, 0);
-		M.E = FVector2D(Number, 0);
-		return M;
-	}
-
-	/** Four corners in a plane, facing away from Inside */
-	void Plate(FBellyGeo& G, const FVector& A, const FVector& B, const FVector& D, const FVector& E, const FVector& Inside, EBellyLook Look, const FLinearColor& C, float Number = 0.f)
-	{
-		FVector F = FVector::CrossProduct(B - A, D - A).GetSafeNormal();
-		if (F.IsNearlyZero()) F = FVector::CrossProduct(D - A, E - A).GetSafeNormal();
-		if (FVector::DotProduct(F, (A + B + D + E) * 0.25 - Inside) < 0.0) F = -F;
-		FMore M = Painted(C, Number);
-		const double W = FVector::Dist(A, B), H = FVector::Dist(B, D);
-		M.A = FVector2D(0, 0);
-		const int32 a = G.Add(A, F, Look, M);
-		M.A = FVector2D(W, 0);
-		const int32 b = G.Add(B, F, Look, M);
-		M.A = FVector2D(W, H);
-		const int32 d = G.Add(D, F, Look, M);
-		M.A = FVector2D(0, H);
-		G.Quad(a, b, d, G.Add(E, F, Look, M));
-	}
-
-	/** Round, from R0 at the foot to R1 at the top. R1 = 0: a pointed roof */
-	void Tower(FBellyGeo& G, const FVector& At, double R0, double R1, double High, EBellyLook Look, const FLinearColor& C, bool bTop = true, int32 Sides = 18)
-	{
-		FMore M = Painted(C);
-		const int32 First = G.V.Num();
-		for (int32 i = 0; i <= Sides; ++i)
-		{
-			const double A = UE_DOUBLE_TWO_PI * i / Sides;
-			const FVector D(FMath::Cos(A), FMath::Sin(A), 0.0), N = (D * High + FVector(0, 0, R0 - R1)).GetSafeNormal();
-			M.A = FVector2D(A * R0, 0);
-			G.Add(At + D * R0, N, Look, M);
-			M.A = FVector2D(A * R0, High);
-			G.Add(At + D * R1 + FVector(0, 0, High), N, Look, M);
-		}
-		for (int32 i = 0; i < Sides; ++i) { const int32 k = First + i * 2; G.Quad(k, k + 2, k + 3, k + 1); }
-		if (!bTop || R1 < 0.05) return;
-		const int32 Mid = G.Add(At + FVector(0, 0, High), FVector::UpVector, EBellyLook::Snow);
-		for (int32 i = 0; i <= Sides; ++i) { const double A = UE_DOUBLE_TWO_PI * i / Sides; G.Add(At + FVector(FMath::Cos(A) * R1, FMath::Sin(A) * R1, High), FVector::UpVector, EBellyLook::Snow); }
-		for (int32 i = 0; i < Sides; ++i) G.Tri(Mid, Mid + 1 + i, Mid + 2 + i);
-	}
+	using namespace BellyBricks;
 
 	/** Teeth on top of a wall, all around */
 	void Crown(FBellyGeo& G, const FVector& At, double R, int32 Many, const FLinearColor& C)
@@ -107,7 +57,7 @@ void BellyMesh::Masts(const FBellyLevel& L, TArray<FBellyMast>& Out)
 		{
 			const double Way = L.Lap * (i + 0.5) / N + (Try / 2) * 7.0, Side = ((i + Try) & 1) ? 1.0 : -1.0;
 			const FBellySpot S = BellySim::OnWay(L, Way);
-			if (!S || S.bGap) continue;
+			if (!S || S.bGap || S.bFree || S.bTurned) continue;
 			bool bFree = true;
 			for (const double W : L.Checks) if (FMath::Abs(FMath::Fmod(Way - W + L.Lap * 1.5, L.Lap) - L.Lap * 0.5) < 5.0) bFree = false;
 			const FVector R = Flat(S.R) * Side, Edge = S.C + S.R * (Side * S.Half);
@@ -404,42 +354,6 @@ void BellyMesh::Balloon(double R, int32 Seed, FBellyGeo& G)
 
 namespace
 {
-	const FQuat Straight = FQuat::Identity;
-
-	/** A ball, or an egg. Q turns it */
-	void Globe(FBellyGeo& G, const FVector& At, const FVector& R, EBellyLook Look, const FLinearColor& C, const FQuat& Q = FQuat::Identity, int32 Sides = 16)
-	{
-		const FMore M = Painted(C);
-		const int32 Rows = Sides / 2, First = G.V.Num();
-		for (int32 r = 0; r <= Rows; ++r) for (int32 i = 0; i <= Sides; ++i)
-		{
-			const double A = UE_DOUBLE_TWO_PI * i / Sides, B = UE_DOUBLE_PI * r / Rows;
-			const FVector D(FMath::Cos(A) * FMath::Sin(B), FMath::Sin(A) * FMath::Sin(B), FMath::Cos(B));
-			G.Add(At + Q.RotateVector(D * R), Q.RotateVector((D / R).GetSafeNormal()), Look, M);
-		}
-		for (int32 r = 0; r < Rows; ++r) for (int32 i = 0; i < Sides; ++i) { const int32 a = First + r * (Sides + 1) + i; G.Quad(a, a + Sides + 1, a + Sides + 2, a + 1); }
-	}
-
-	/** A stick from A to B */
-	void Stick(FBellyGeo& G, const FVector& A, const FVector& B, double R, EBellyLook Look, const FLinearColor& C)
-	{
-		const FVector D = (B - A).GetSafeNormal();
-		G.Box((A + B) * 0.5, FRotationMatrix::MakeFromXZ(D, FMath::Abs(D.Z) > 0.9 ? FVector::ForwardVector : FVector::UpVector).ToQuat(), FVector(FVector::Dist(A, B) * 0.5, R, R), Look, C);
-	}
-
-	/** Three corners, to be seen from both sides */
-	void Rag(FBellyGeo& G, const FVector& A, const FVector& B, const FVector& D, const FLinearColor& C)
-	{
-		const FVector F = FVector::CrossProduct(B - A, D - A).GetSafeNormal();
-		const FMore M = Painted(C);
-		for (const double S : { -1.0, 1.0 })
-		{
-			const FVector O = F * (S * 0.004);
-			const int32 a = G.Add(A + O, F * S, EBellyLook::Paint, M), b = G.Add(B + O, F * S, EBellyLook::Paint, M), d = G.Add(D + O, F * S, EBellyLook::Paint, M);
-			G.Tri(a, b, d);
-		}
-	}
-
 	/** Somebody has brought it from the south, and nobody has told it */
 	void Palm(double High, int32 Seed, FBellyGeo& G)
 	{
@@ -792,7 +706,8 @@ namespace
 		}
 	}
 }
-bool BellyMesh::Scenery(const FString& Kind, double Size, int32 Seed, FBellyGeo& G, FBellyGeo& Lamp)
+
+bool BellyMesh::Scenery(const FString& Kind, double Size, int32 Seed, EBellyWorld World, FBellyGeo& G, FBellyGeo& Lamp)
 {
 	if (Kind == TEXT("palm")) Palm(Size, Seed, G);
 	else if (Kind == TEXT("torii")) Torii(Size, G);
@@ -805,6 +720,6 @@ bool BellyMesh::Scenery(const FString& Kind, double Size, int32 Seed, FBellyGeo&
 	else if (Kind == TEXT("flats")) Flats(Size, Seed, G, Lamp);
 	else if (Kind == TEXT("casino")) Casino(G, Lamp);
 	else if (Kind == TEXT("rib")) Rib(Size, Seed, G, Lamp);
-	else return false;
+	else return Sights(Kind, Size, Seed, World, G, Lamp);
 	return true;
 }

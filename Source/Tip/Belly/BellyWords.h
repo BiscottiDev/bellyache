@@ -4,11 +4,12 @@
 #include "CoreMinimal.h"
 
 enum class EBellyDeath : uint8;
+enum class EBellyWorld : uint8;
 
 namespace BellyWords
 {
 	/** After a death. Knows how often this happened, and whether it was just before the end */
-	FString Died(EBellyDeath How, int32 Deaths, double Share, int32 SameSpot);
+	FString Died(EBellyDeath How, EBellyWorld Where, int32 Deaths, double Share, int32 SameSpot);
 	/** Over the finish line. Medal: 0 platinum .. 3 bronze, 4 none. Place: 0 there was nobody else */
 	FString Won(int32 Medal, int32 Deaths, int32 Place, int32 Of);
 	FString Bonk();

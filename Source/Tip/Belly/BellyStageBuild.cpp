@@ -51,6 +51,8 @@ ATipPenguin* ABellyStage::NewPenguin()
 void ABellyStage::Paint(ATipPenguin* B, int32 Colour, const FString& Hat, bool bGhost)
 {
 	B->Dress(PlumageOf(Colour), ScarfOf(Colour), Hat);
+	// where there is no air, everybody wears a goldfish bowl. Ghosts do not breathe
+	B->Bowl(L && L->World == EBellyWorld::Moon && !bGhost);
 	UMaterialInstanceDynamic* G = nullptr;
 	if (bGhost)
 	{
@@ -73,6 +75,9 @@ UMaterialInstanceDynamic* ABellyStage::NewMat()
 	M->SetVectorParameterValue("Top", L->IceTop);
 	M->SetVectorParameterValue("Deep", L->IceDeep);
 	M->SetVectorParameterValue("Accent", FLinearColor(1.f, 0.30f, 0.05f, 1.f));
+	M->SetVectorParameterValue("Place", FLinearColor((float)L->World, (float)L->Lap, 0.f, 0.f));
+	M->SetVectorParameterValue("Edge", BellyMesh::Glow(*L, 0.0));
+	for (int32 i = 0; i < 8; ++i) if (L->Holes.IsValidIndex(i)) M->SetVectorParameterValue(*FString::Printf(TEXT("Hole%d"), i), FLinearColor((float)L->Holes[i].At.X, (float)L->Holes[i].At.Y, (float)L->Holes[i].Z, (float)L->Holes[i].R));
 	Mats.Add(M);
 	return M;
 }
@@ -144,7 +149,12 @@ void ABellyStage::Clear()
 	Shells.Reset();
 	Masts.Reset();
 	OnlyNight.Reset();
-	NightMat = HaloMat = nullptr;
+	Stumps.Reset();
+	bStumps = false;
+	NightMat = HaloMat = CurtainMat = nullptr;
+	Beams.Reset();
+	Vents.Reset();
+	Swimmers.Reset();
 	for (FFan& F : Fans) if (F.Body) F.Body->SetActorHiddenInGame(true);
 	Fans.Reset();
 	Others.Reset();
@@ -165,6 +175,7 @@ void ABellyStage::Build()
 	Clear();
 	Line = FBellyLine();
 	Line.Make(*L);
+	if (Me) Me->Bowl(L->World == EBellyWorld::Moon);
 	BuildBends();
 	BuildPosts();
 	Ice = NewMat();
@@ -188,11 +199,32 @@ void ABellyStage::Build()
 	const double Half = FPlatformTime::Seconds();
 	// ---- the forest
 	{
+		// or what grows, or lies around, where no tree could
+		struct FWild { const TCHAR* Mesh[4]; float Size[4]; FLinearColor Look, Hue, Hue2; };
+		const auto Wild = [](EBellyWorld W) -> FWild
+		{
+			switch (W)
+			{
+			case EBellyWorld::Cave: return { { TEXT("spike_0"), TEXT("spike_1"), TEXT("spike_2"), TEXT("spike_3") }, { 1.f, 0.8f, 0.55f, 0.65f }, FLinearColor(1.f, 1.f, 0.f), FLinearColor(0.12f, 0.62f, 1.f), FLinearColor(0.62f, 0.22f, 1.f) };
+			case EBellyWorld::Fire: return { { TEXT("stone_0"), TEXT("stone_1"), TEXT("basalt_0"), TEXT("basalt_1") }, { 1.f, 1.f, 2.1f, 2.6f }, FLinearColor(0.f, 1.f, 0.55f), FLinearColor(0.080f, 0.068f, 0.066f), FLinearColor(0.40f, 0.41f, 0.44f) };
+			case EBellyWorld::Deep: return { { TEXT("kelp_0"), TEXT("kelp_1"), TEXT("kelp_2"), TEXT("kelp_3") }, { 1.f, 0.8f, 0.26f, 0.34f }, FLinearColor(2.f, 1.f, 0.f), FLinearColor(0.16f, 0.26f, 0.045f), FLinearColor(0.36f, 0.25f, 0.050f) };
+			default: return { { TEXT("stone_0"), TEXT("stone_1"), TEXT("stone_2"), TEXT("stone_3") }, { 1.f, 1.f, 0.7f, 1.2f }, FLinearColor(0.f, 0.f, 0.75f), FLinearColor(0.23f, 0.225f, 0.22f), FLinearColor(0.30f, 0.292f, 0.28f) };
+			}
+		};
+		const bool bPines = L->World == EBellyWorld::Snow;
+		const FWild What = Wild(L->World);
 		TArray<FTransform> At[4];
 		FRandomStream R(L->Number * 77);
 		for (const FBellyLevel::FTree& T : L->Trees)
 		{
 			const float Wide = T.High * R.FRandRange(0.88f, 1.12f);
+			if (!bPines)
+			{
+				const float K = What.Size[T.Kind & 3];
+				const FVector Size(Wide * K, Wide * K * R.FRandRange(0.85f, 1.15f), T.High * K);
+				At[T.Kind & 3].Add(FTransform(FRotator(R.FRandRange(-6.f, 6.f), R.FRandRange(0.f, 360.f), R.FRandRange(-6.f, 6.f)), (T.At - FVector(0, 0, 0.1)) * Cm, Size));
+				continue;
+			}
 			At[T.Kind & 3].Add(FTransform(FRotator(R.FRandRange(-3.f, 3.f), R.FRandRange(0.f, 360.f), R.FRandRange(-3.f, 3.f)), (T.At - FVector(0, 0, 0.25)) * Cm, FVector(Wide, Wide, T.High)));
 		}
 		UMaterialInstanceDynamic* Pines = nullptr;
@@ -202,9 +234,17 @@ void ABellyStage::Build()
 			Pines->SetVectorParameterValue("Leaf", L->Leaf);
 			Mats.Add(Pines);
 		}
+		if (!bPines)
+		{
+			Pines = UMaterialInstanceDynamic::Create(TipAssets::Mat(TEXT("M_Wild")), this);
+			Pines->SetVectorParameterValue("Look", What.Look);
+			Pines->SetVectorParameterValue("Hue", What.Hue);
+			Pines->SetVectorParameterValue("Hue2", What.Hue2);
+			Mats.Add(Pines);
+		}
 		for (int32 k = 0; k < 4; ++k) if (At[k].Num())
 		{
-			UInstancedStaticMeshComponent* C = NewCrowd(TipAssets::Mesh(FString::Printf(TEXT("pine_%d"), k)), At[k], SeeTrees, true, true);
+			UInstancedStaticMeshComponent* C = NewCrowd(TipAssets::Mesh(bPines ? FString::Printf(TEXT("pine_%d"), k) : FString(What.Mesh[k])), At[k], SeeTrees, true, true);
 			if (Pines) C->SetMaterial(0, Pines);
 		}
 	}
@@ -213,7 +253,7 @@ void ABellyStage::Build()
 	{
 		FBellyGeo G;
 		TArray<FTransform> Seats;
-		BellyMesh::Stand(L->Stands[i], L->Number * 40 + i, G, Seats);
+		BellyMesh::Stand(L->Stands[i], L->Number * 40 + i, L->World, G, Seats);
 		// they sit in the light, or they would not see what they paid for
 		for (FLinearColor& C : G.C) C.A = L->Stands[i].bSnow ? 0.40f : 0.62f;
 		NewMesh(G, Ice);
@@ -271,6 +311,7 @@ void ABellyStage::Build()
 		if (!Pads.Empty()) NewMesh(Pads, Ice, false);
 	}
 	// ---- far away, in the sea: bigger ice than ours
+	if (L->World == EBellyWorld::Snow)
 	{
 		FRandomStream R(L->Number * 991);
 		const FVector2D Wide((L->Land.W - 1) * L->Land.Cell * 0.5, (L->Land.H - 1) * L->Land.Cell * 0.5), Mid = L->Land.Low + Wide;
@@ -287,6 +328,7 @@ void ABellyStage::Build()
 		}
 	}
 	BuildNight();
+	BuildWorld();
 	BuildTrails();
 	Loaded = L->Number;
 	UE_LOG(LogTip, Display, TEXT("level %d, %s: built in %.2f s (track and country %.2f), %d trees, %d parts of the picture"), L->Number, *L->Name, FPlatformTime::Seconds() - Began, Half - Began, L->Trees.Num(), Made.Num());

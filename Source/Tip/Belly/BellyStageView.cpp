@@ -5,9 +5,11 @@
 #include "Audio/TipSound.h"
 #include "Belly/BellyGame.h"
 #include "Belly/BellySave.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Core/Config.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/TipSettings.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -36,6 +38,9 @@ namespace
 		M->SetCustomPrimitiveDataVector4(12, FVector4(Span, 0, 0, 0));
 	}
 
+	/** How high somebody hops out of the lava, so long after having sat down in it. Metres */
+	double HotHop(float T) { return 0.1 + 7.6 * T - 8.2 * T * T; }
+
 	double YawOf(const FVector& D) { return FMath::Atan2(D.Y, D.X); }
 	double Between(double A, double B, double K) { return A + FMath::FindDeltaAngleRadians(A, B) * K; }
 	FVector Nose(double Yaw) { return FVector(FMath::Cos(Yaw), FMath::Sin(Yaw), 0.0); }
@@ -43,20 +48,21 @@ namespace
 
 // ------------------------------------------------------------------------------------------------ bellies
 
-void ABellyStage::ShowBody(ATipPenguin* B, FQuat& F, const FVector& P, const FVector& V, const FVector& N, double Yaw, float Slip, float Steer, uint8 Flags, float Dt, bool bSnap)
+void ABellyStage::ShowBody(ATipPenguin* B, FQuat& F, const FQuat& Q, const FVector& P, const FVector& V, const FVector& N, double Yaw, float Slip, float Steer, uint8 Flags, float Dt, bool bSnap)
 {
 	// The penguin only knows how to turn about its own upright axis. So it slides over flat ground in a frame of its own, and the frame leans
 	const bool bGround = (Flags & 1) != 0;
 	const double Speed = V.Size();
-	FVector Up = N.GetSafeNormal(1e-6, FVector::UpVector);
+	const FVector Top = Q.GetUpVector();
+	FVector Up = N.GetSafeNormal(1e-6, Top);
 	if (!bGround && Speed > 3.0)
 	{
 		// in the air the beak follows the way it flies
 		const FVector D = V / Speed;
-		Up = FMath::Lerp(FVector::UpVector, (FVector::UpVector - D * D.Z).GetSafeNormal(1e-6, FVector::UpVector), 0.75).GetSafeNormal(1e-6, FVector::UpVector);
+		Up = FMath::Lerp(Top, (Top - D * FVector::DotProduct(D, Top)).GetSafeNormal(1e-6, Top), 0.75).GetSafeNormal(1e-6, Top);
 	}
 	const FVector Z = bSnap ? Up : FMath::Lerp(F.GetUpVector(), Up, Follow(bGround ? 26.f : 7.f, Dt)).GetSafeNormal(1e-6, Up);
-	F = FQuat::FindBetweenNormals(FVector::UpVector, Z);
+	F = FQuat::FindBetweenNormals(Top, Z) * Q;
 	FTipBodyIn In;
 	In.At = (P - Z * FBellyState::Radius) * Cm;
 	In.Vel = Nose(Yaw) * (Speed * Cm);
@@ -76,20 +82,20 @@ void ABellyStage::ShowBody(ATipPenguin* B, FQuat& F, const FVector& P, const FVe
 }
 
 /** The clouds behind somebody who had beans */
-void ABellyStage::Smell(const FVector& P, const FVector& V, double Yaw, float& T, float Dt, float K)
+void ABellyStage::Smell(const FVector& P, const FVector& V, const FVector& Nose1, const FVector& Up, float& T, float Dt, float K)
 {
 	if (FVector::DistSquared(P * Cm, EyeAt) > FMath::Square(12000.0)) return;
 	T += Dt * 46.f * K;
 	int32 n = FMath::Min((int32)T, 5);
 	if (n < 1) return;
 	T = FMath::Min(T - n, 1.f);
-	const FVector Back = -Nose(Yaw), Tail = P + Back * 0.55 + FVector(0, 0, 0.06);
+	const FVector Back = -Nose1, Tail = P + Back * 0.55 + Up * 0.06;
 	for (; n > 0; --n)
 	{
 		FTipBit B;
 		B.Kind = ETipBit::Smoke;
 		B.At = (Tail + Back * (FMath::FRand() * V.Size() * Dt) + FMath::VRand() * 0.07) * Cm;
-		B.V = (V * 0.38 + Back * FMath::FRandRange(3.f, 8.f) + FMath::VRand() * 1.1 + FVector(0, 0, 0.8)) * Cm;
+		B.V = (V * 0.38 + Back * FMath::FRandRange(3.f, 8.f) + FMath::VRand() * 1.1 + Up * 0.8) * Cm;
 		B.Life = FMath::FRandRange(0.5f, 1.1f);
 		B.S0 = 10.f;
 		B.S1 = FMath::FRandRange(55.f, 120.f);
@@ -118,16 +124,18 @@ void ABellyStage::ShowMe(float Dt)
 	const double K = FMath::Clamp(Left / BellySim::Step, 0.0, 1.0);
 	const bool bJump = FVector::DistSquared(Was.P, S.P) > 9.0;
 	const FVector P = bJump ? S.P : FMath::Lerp(Was.P, S.P, K);
-	const double Yaw = bJump ? S.Yaw : Between(Was.Yaw, S.Yaw, K);
+	const double Yaw = bJump || S.bTurned != Was.bTurned ? S.Yaw : Between(Was.Yaw, S.Yaw, K);
 	Mine = P * Cm;
 	NoseYaw = (float)FMath::RadiansToDegrees(Yaw);
-	const bool bSnow = S.bDead && S.Death == EBellyDeath::Snow, bWall = S.bDead && S.Death == EBellyDeath::Wall, bSee = Mode != EBellyMode::Show && (!S.bDead || bSnow || bWall || S.Death == EBellyDeath::Squashed || S.Death == EBellyDeath::None);
+	Beak = S.bTurned ? S.Q.RotateVector(Nose(Yaw)) : Nose(Yaw);
+	const bool bSnow = S.bDead && S.Death == EBellyDeath::Snow, bWall = S.bDead && S.Death == EBellyDeath::Wall, bFell = S.bDead && S.Death == EBellyDeath::Fell, bLoop = S.bDead && S.Death == EBellyDeath::Loop, bLava = S.bDead && S.Death == EBellyDeath::Lava;
+	const bool bSee = Mode != EBellyMode::Show && (!S.bDead || bSnow || bWall || bFell || bLoop || bLava || S.Death == EBellyDeath::Squashed || S.Death == EBellyDeath::None);
 	Me->SetActorHiddenInGame(!bSee);
 	Fall = 9.f;
 	if (!bSee) { bFreshBody = true; }
 	else
 	{
-		ShowBody(Me, Frame_, P, bSnow ? FVector::ZeroVector : S.V, S.N, Yaw, (float)S.Slip, S.Steer, (uint8)((S.bGround ? 1 : 0) | (S.bFart ? 2 : 0)), Dt, bFreshBody);
+		ShowBody(Me, Frame_, S.Q, P, bSnow ? FVector::ZeroVector : S.V, S.N, Yaw, (float)S.Slip, S.Steer, (uint8)((S.bGround ? 1 : 0) | (S.bFart ? 2 : 0)), Dt, bFreshBody);
 		bFreshBody = false;
 		if (S.bDead) FlatT += Dt;
 		if (S.bDead && S.Death == EBellyDeath::Squashed) Me->SetActorScale3D(FVector(1.0 + 0.5 * FMath::Min(1.f, FlatT * 12.f), 1.0 + 0.5 * FMath::Min(1.f, FlatT * 12.f), 0.16));
@@ -139,6 +147,24 @@ void ABellyStage::ShowMe(float Dt)
 			Me->SetActorScale3D(FVector(1.0 + 0.45 * Flat + 0.12 * Wob, 1.0 + 0.45 * Flat - 0.12 * Wob, FMath::Lerp(1.f, 0.24f, Flat)));
 			Me->SetActorLocationAndRotation((P - FVector(0, 0, 0.9 * Late * Late)) * Cm, R);
 		}
+		const auto Lie = [&](const FVector& At, const FQuat& R) { Me->SetActorLocationAndRotation(At * Cm - R.RotateVector(FVector(0, 0, FBellyState::Radius * Cm)), R); };
+		// a long way down: it turns over and over, and gets smaller
+		if (bFell) Lie(P + FVector(0, 0, FBellyState::Radius) + S.V * FlatT - FVector(0, 0, 0.5 * BellySim::Gravity * FlatT * FlatT), FQuat(FVector(0.30, 0.90, 0.25).GetSafeNormal(), -FlatT * 7.0) * FQuat(FVector::UpVector, Yaw));
+		// on its back, and still turning
+		if (bLoop) Lie(P + FVector(0, 0, 0.30), FQuat(FVector::UpVector, Yaw + 3.4 * (1.0 - FMath::Exp(-FlatT * 1.9))) * FQuat(FVector::ForwardVector, UE_DOUBLE_PI + 0.16 * FMath::Sin(FlatT * 19.f) * FMath::Exp(-FlatT * 1.5f)));
+		if (bLava)
+		{
+			// in, and out again at once, with its tail on fire
+			const FVector At = P + FVector(0, 0, HotHop(FlatT));
+			Lie(At, FQuat(FVector::UpVector, Yaw + FlatT * 3.0) * FQuat(FVector::RightVector, -0.9 + FlatT * 6.5));
+			if (FlatT < 1.15f && (SmellT += Dt) > 0.02f)
+			{
+				SmellT = 0.f;
+				Fx->Steam(At * Cm, 1, 0.55f, 0.9f, FLinearColor(0.07f, 0.06f, 0.055f), 0.55f);
+				Fx->Sparks(At * Cm, 3, FLinearColor(1.f, 0.42f, 0.08f), 2.2f, 0.09f, 0.55f);
+				Fx->Light(At * Cm, 7.f, FLinearColor(3.f, 1.f, 0.2f));
+			}
+		}
 		if (bSnow)
 		{
 			// head first, and the feet have an opinion about it
@@ -146,7 +172,7 @@ void ABellyStage::ShowMe(float Dt)
 			Me->SetActorLocationAndRotation((P + FVector(0, 0, 0.15)) * Cm - R.RotateVector(FVector(0, 0, FBellyState::Radius * Cm)), R);
 		}
 		if ((S.bGround || S.bSnow) && !S.bDead) Spray(P, S.V, S.N, (float)S.Slip, (uint8)((S.bScrape ? 1 : 0) | (S.bSnow ? 2 : 0) | 4), DustT, Dt);
-		if (S.bFart) Smell(P, S.V, Yaw, SmellT, Dt, 1.f);
+		if (S.bFart) Smell(P, S.V, Beak, S.Up(), SmellT, Dt, 1.f);
 		if (S.bDrift && S.bGround && !S.bDead) Drifting(P, S.V, S.N, (float)S.Slip, S.DriftT, SparkT, Dt);
 	}
 	// ---- two rings on the ice: the big one shrinks, and when it has the size of the small one, it is time
@@ -161,7 +187,8 @@ void ABellyStage::ShowMe(float Dt)
 			BellySim::Find(*L, Q, &F);
 			if (F && F.H <= FBellyState::Radius) { Fall = (float)FMath::Max(0.0, T - (FBellyState::Radius - F.H) / FMath::Max(1.0, -FVector::DotProduct(V, F.N))); break; }
 			Q += V * Dt1;
-			V.Z -= BellySim::Gravity * Dt1;
+			if (const double Now = V.Size(); L->bSoar && Now > 1.0) V *= 1.0 - BellySim::Drag(Now) * 0.9 * Dt1 / Now;
+			V.Z -= L->Gravity * Dt1;
 		}
 	}
 	ShowRings(P, bFly, bNow);
@@ -181,7 +208,8 @@ void ABellyStage::ShowOthers(float Dt)
 			R.P = bFar ? R.S.P : FMath::Lerp(R.Was.P, R.S.P, K);
 			R.V = R.S.V;
 			R.N = R.S.N;
-			R.Yaw = bFar ? R.S.Yaw : Between(R.Was.Yaw, R.S.Yaw, K);
+			R.Yaw = bFar || R.S.bTurned != R.Was.bTurned ? R.S.Yaw : Between(R.Was.Yaw, R.S.Yaw, K);
+			R.Q = R.S.Q;
 			R.Slip = (float)R.S.Slip;
 			R.Steer = R.S.Steer;
 			R.Way = R.S.Way;
@@ -204,6 +232,8 @@ void ABellyStage::ShowOthers(float Dt)
 			bShow = !(Q.Flags & 4) && S.Run < OwnRun.Time + 1.0 && FVector::Dist(R.P, S.P) > 1.6;
 		}
 		else bShow = (R.Flags & 16) && !(R.Flags & 4) && R.Silence < 4.f;
+		// a ghost only knows where it was, not which way was up there: the road does
+		if (R.bGhost) BellySim::FrameAt(*L, R.P, R.Way, R.Q);
 		const double Far = FVector::Dist(R.P * Cm, EyeAt) / Cm;
 		bShow = bShow && Far < 520.0;
 		// somebody between the lens and you is not drawn: you have to see where you go
@@ -215,13 +245,13 @@ void ABellyStage::ShowOthers(float Dt)
 		}
 		if (bShow != R.bShown) { R.bShown = bShow; R.Body->SetActorHiddenInGame(!bShow); bJump = true; }
 		if (!bShow) continue;
-		ShowBody(R.Body, R.Frame, R.P, R.V, R.N, R.Yaw, R.Slip, R.Steer, R.Flags, Dt, bJump || Far > 170.0);
+		ShowBody(R.Body, R.Frame, R.Q, R.P, R.V, R.N, R.Yaw, R.Slip, R.Steer, R.Flags, Dt, bJump || Far > 170.0);
 		R.bFresh = false;
 		if (R.bGhost) continue;
 		// a friend only tells where the beak points: the rest follows
-		if (!R.bDrives && R.V.SizeSquared() > 36.0) R.Slip = (float)FMath::FindDeltaAngleRadians(R.Yaw, YawOf(R.V));
+		if (!R.bDrives && R.V.SizeSquared() > 36.0) R.Slip = (float)FMath::FindDeltaAngleRadians(R.Yaw, YawOf(R.Q.UnrotateVector(R.V)));
 		if (R.Flags & 1) Spray(R.P, R.V, R.N, R.Slip, (uint8)(R.bDrives ? (R.S.bScrape ? 1 : 0) | (R.S.bSnow ? 2 : 0) : 0), R.DustT, Dt);
-		if (R.Flags & 2) Smell(R.P, R.V, R.Yaw, R.SmellT, Dt, 0.8f);
+		if (R.Flags & 2) Smell(R.P, R.V, R.Q.RotateVector(Nose(R.Yaw)), R.Q.GetUpVector(), R.SmellT, Dt, 0.8f);
 		R.EdgeT = (R.Flags & 32) ? R.EdgeT + Dt : 0.f;
 		if ((R.Flags & 33) == 33) Drifting(R.P, R.V, R.N, R.Slip, R.EdgeT, R.SparkT, Dt, 0.7f);
 		// one hears them coming
@@ -397,6 +427,65 @@ void ABellyStage::ShowFans(float Dt)
 // ------------------------------------------------------------------------------------------------ the camera
 
 /** Behind the menus somebody films a race that has nothing to do with you */
+bool ABellyStage::Hides(const FVector& A, const FVector& B)
+{
+	const FVector A1 = A * Cm, B1 = B * Cm;
+	if (!bStumps)
+	{
+		bStumps = true;
+		for (const UActorComponent* K : Made)
+		{
+			const UInstancedStaticMeshComponent* C = Cast<UInstancedStaticMeshComponent>(K);
+			if (!C || !C->GetStaticMesh()) continue;
+			const FBox Box = C->GetStaticMesh()->GetBoundingBox();
+			const FVector Half = Box.GetExtent();
+			for (const FInstancedStaticMeshInstanceData& I : C->PerInstanceSMData)
+			{
+				const FVector Size = I.Transform.GetScaleVector() * Half / Cm;
+				if (Size.Z > 0.9) Stumps.Add({ I.Transform.TransformPosition(Box.GetCenter()) / Cm, FMath::Max(Size.X, Size.Y) * 0.6, Size.Z * 0.9 });
+			}
+		}
+	}
+	const FVector2D To(B.X - A.X, B.Y - A.Y);
+	const double Long2 = FMath::Max(To.SizeSquared(), 1e-6);
+	for (const FStump& Q : Stumps)
+	{
+		const FVector2D Off(Q.C.X - A.X, Q.C.Y - A.Y);
+		const double T = FMath::Clamp(FVector2D::DotProduct(Off, To) / Long2, 0.0, 1.0);
+		if ((Off - To * T).SizeSquared() < Q.R * Q.R && FMath::Abs(FMath::Lerp(A.Z, B.Z, T) - Q.C.Z) < Q.H) return true;
+	}
+	// everything else, triangle by triangle
+	for (UActorComponent* K : Made)
+	{
+		UProceduralMeshComponent* C = Cast<UProceduralMeshComponent>(K);
+		if (!C || !C->IsVisible() || !FMath::LineBoxIntersection(C->Bounds.GetBox(), A1, B1, B1 - A1)) continue;
+		if (const UMaterialInterface* M = C->GetMaterial(0); !M || (M->GetBlendMode() != BLEND_Opaque && M->GetBlendMode() != BLEND_Masked)) continue;
+		const FTransform& W = C->GetComponentTransform();
+		const FVector O = W.InverseTransformPosition(A1), D = W.InverseTransformPosition(B1) - O;
+		for (int32 s = 0; s < C->GetNumSections(); ++s)
+		{
+			const FProcMeshSection* Q = C->GetProcMeshSection(s);
+			if (!Q || !FMath::LineBoxIntersection(Q->SectionLocalBox.ExpandBy(1.0), O, O + D, D)) continue;
+			const TArray<FProcMeshVertex>& V = Q->ProcVertexBuffer;
+			const TArray<uint32>& I = Q->ProcIndexBuffer;
+			for (int32 i = 0; i + 2 < I.Num(); i += 3)
+			{
+				const FVector& V0 = V[I[i]].Position;
+				const FVector E1 = V[I[i + 1]].Position - V0, E2 = V[I[i + 2]].Position - V0, H = FVector::CrossProduct(D, E2);
+				const double Det = FVector::DotProduct(E1, H);
+				if (FMath::Abs(Det) < 1e-9) continue;
+				const FVector S1 = O - V0;
+				const double U = FVector::DotProduct(S1, H) / Det;
+				if (U < 0.0 || U > 1.0) continue;
+				const FVector X = FVector::CrossProduct(S1, E1);
+				const double Y = FVector::DotProduct(D, X) / Det, T = FVector::DotProduct(E2, X) / Det;
+				if (Y >= 0.0 && U + Y <= 1.0 && T > 0.0 && T < 0.995) return true;
+			}
+		}
+	}
+	return false;
+}
+
 void ABellyStage::Television(float Dt)
 {
 	OrbitT += Dt;
@@ -416,29 +505,60 @@ void ABellyStage::Television(float Dt)
 			const FBellyRacer& R = Others[Star];
 			const FBellySpot At = BellySim::OnWay(*L, R.Way + FMath::Max(55.0, R.V.Size() * 2.7));
 			const double Side = FMath::RandBool() ? 1.0 : -1.0;
-			ShotAt = At.C + At.R * (Side * (At.Half + 1.1)) + FVector(0, 0, FMath::FRandRange(1.9f, 3.6f));
+			// not behind the barrier: there stands all sorts of things. Above it nothing ever does
+			ShotAt = At.C + At.R * (Side * (At.Half - 0.4)) + FVector(0, 0, FMath::FRandRange(2.1f, 3.8f));
 			ShotLong = 14.f;
 		}
 	}
 	const FBellyRacer& R = Others[Star];
 	const FVector P = R.P + FVector(0, 0, 0.35);
 	Focus = bFreshCam ? P : FMath::Lerp(Focus, P, Follow(Shot == 1 ? 16.f : 9.f, Dt));
-	const float Want = (float)FMath::RadiansToDegrees(R.V.Size2D() > 3.0 ? YawOf(R.V) : R.Yaw);
+	// who goes over the top is filmed from the side, and from far enough away to see all of it
+	const bool bOver = R.S.bTurned;
+	const float Want = bOver ? CamYaw : (float)FMath::RadiansToDegrees(R.V.Size2D() > 3.0 ? YawOf(R.V) : R.Yaw);
 	CamYaw = bFreshCam ? Want : CamYaw + Tip::Turn(CamYaw, Want) * Follow(3.f, Dt);
-	const float Slope = (float)FMath::RadiansToDegrees(FMath::Atan2(R.V.Z, FMath::Max(R.V.Size2D(), 4.0)));
+	const float Slope = bOver ? 0.f : (float)FMath::RadiansToDegrees(FMath::Atan2(R.V.Z, FMath::Max(R.V.Size2D(), 4.0)));
 	CamPitch = bFreshCam ? Slope : CamPitch + (Slope - CamPitch) * Follow(3.f, Dt);
-	FVector Eye;
+	ShotWide = bFreshCam ? (bOver ? 1.f : 0.f) : ShotWide + ((bOver ? 1.f : 0.f) - ShotWide) * Follow(bOver ? 3.5f : 1.6f, Dt);
 	float Far = 76.f;
-	switch (Shot)
+	const auto EyeOf = [&](int32 Which)
 	{
-	case 1: Eye = ShotAt; Far = FMath::Clamp(2.f * (float)FMath::RadiansToDegrees(FMath::Atan(5.5 / FMath::Max(4.0, FVector::Dist(Eye, Focus)))), 16.f, 84.f); break;
-	case 2: Eye = Focus - FRotator(-38.f + CamPitch * 0.4f, CamYaw + 25.f * FMath::Sin(OrbitT * 0.3f), 0).Vector() * 21.0; Far = 62.f; break;
-	case 3: Eye = Focus + FRotator(CamPitch * 0.8f - 9.f, CamYaw + 16.f, 0).Vector() * 7.5 + FVector(0, 0, 2.0); Far = 66.f; break;
-	default: Eye = Focus - FRotator(CamPitch * 0.8f - 11.f, CamYaw + 26.f * FMath::Sin(OrbitT * 0.21f), 0).Vector() * 6.6; Far = 86.f; break;
+		FVector Eye;
+		Far = 76.f;
+		switch (Which)
+		{
+		case 1: Eye = ShotAt; Far = FMath::Clamp(2.f * (float)FMath::RadiansToDegrees(FMath::Atan(5.5 / FMath::Max(4.0, FVector::Dist(Eye, Focus)))), 16.f, 84.f); break;
+		case 2: Eye = Focus - FRotator(-38.f + CamPitch * 0.4f, CamYaw + 25.f * FMath::Sin(OrbitT * 0.3f), 0).Vector() * 21.0; Far = 62.f; break;
+		case 3: Eye = Focus + FRotator(CamPitch * 0.8f - 9.f, CamYaw + 16.f, 0).Vector() * 7.5 + FVector(0, 0, 2.0); Far = 66.f; break;
+		default: Eye = Focus - FRotator(CamPitch * 0.8f - 11.f, CamYaw + 26.f * FMath::Sin(OrbitT * 0.21f), 0).Vector() * 6.6; Far = 86.f; break;
+		}
+		if (ShotWide > 0.01f && Which != 1)
+		{
+			const FVector Beside = Focus - FRotator(-7.f, CamYaw + 64.f, 0).Vector() * 19.0;
+			Eye = FMath::Lerp(Eye, Beside, (double)Smooth(ShotWide, 0.f, 1.f));
+			Far = FMath::Lerp(Far, 74.f, ShotWide);
+		}
+		FVector Hit = FVector::ZeroVector, N = FVector::UpVector;
+		if (BellySim::Below(*L, Eye + FVector(0, 0, 4.0), 5.0, Hit, N)) Eye.Z = FMath::Max(Eye.Z, Hit.Z + 0.8);
+		if (L->Wet()) Eye.Z = FMath::Max(Eye.Z, 1.5);
+		return Eye;
+	};
+	// nobody broadcasts a wall: if there is anything between the lens and the star, somebody else has a better place
+	FVector Eye = EyeOf(Shot);
+	if (bFreshCam || (LookT -= Dt) <= 0.f)
+	{
+		bool bSeen = !Hides(Eye, Focus);
+		if (bFreshCam) for (int32 i = 0; i < 3 && !bSeen; ++i)
+		{
+			Shot = Shot == 0 ? 2 : Shot == 2 ? 3 : 0;
+			ShotLong = FMath::Min(ShotLong, 8.f);
+			Eye = EyeOf(Shot);
+			bSeen = !Hides(Eye, Focus);
+		}
+		BlindT = bSeen ? 0.f : BlindT + (bFreshCam ? 0.f : 0.05f);
+		LookT = 0.05f;
+		if (BlindT > 0.19f) { BlindT = 0.f; ShotT = ShotLong + 1.f; }
 	}
-	FVector Hit = FVector::ZeroVector, N = FVector::UpVector;
-	if (BellySim::Below(*L, Eye + FVector(0, 0, 4.0), 5.0, Hit, N)) Eye.Z = FMath::Max(Eye.Z, Hit.Z + 0.8);
-	Eye.Z = FMath::Max(Eye.Z, 1.5);
 	EyeFov = bFreshCam ? Far : EyeFov + (Far - EyeFov) * Follow(6.f, Dt);
 	EyeAt = Eye * Cm;
 	EyeRot = (Focus - Eye).Rotation();
@@ -457,21 +577,41 @@ void ABellyStage::Camera(float Dt)
 	Shake = FMath::Max(0.f, FMath::Max(Shake, Fx->Shake) - Dt * 1.9f);
 	if (Mode == EBellyMode::Show) { Rush = 0.f; Television(Dt); return; }
 
-	const FVector P = Mine / Cm, V = S.V;
-	const float Speed = (float)V.Size();
+	const FVector P = Mine / Cm;
+	const float Speed = (float)S.V.Size();
+	// ---- which way is up? On a road that turns over the lens turns with it, a moment later. Everything below is measured in its own flat world
+	const bool bOver = S.bTurned && !S.bDead;
+	{
+		const FQuat Goal1 = bOver ? S.Q : FQuat::Identity;
+		if (bFreshCam) CamQ = Goal1;
+		else if (bOver || CamQ.AngularDistance(FQuat::Identity) > 0.002)
+		{
+			const FVector D = CamQ.RotateVector(FRotator(CamPitch, CamYaw, 0).Vector());
+			CamQ = FQuat::Slerp(CamQ, Goal1, Follow(bOver ? 13.f : S.bFell || S.bDead ? 6.f : 10.f, Dt));
+			// back in the world: it only rolls, and goes on looking to where it looked
+			if (!bOver) { const FRotator A = CamQ.UnrotateVector(D).Rotation(); CamYaw = (float)A.Yaw; CamPitch = (float)A.Pitch; }
+		}
+		else CamQ = FQuat::Identity;
+	}
+	const bool bTilt = !CamQ.Equals(FQuat::Identity, 1e-6);
+	const FVector V = bTilt ? CamQ.UnrotateVector(S.V) : S.V, Top = bTilt ? CamQ.GetUpVector() : FVector::UpVector;
+	const double NoseWay = bTilt ? YawOf(CamQ.UnrotateVector(Beak)) : S.Yaw;
 	// ---- which way: where it goes, and a little where the track goes
 	const FBellySpot Ahead = BellySim::OnWay(*L, S.Way + 6.0 + Speed * 0.42, 0.0, S.Via);
-	const double Path = Speed > 5.f ? YawOf(V) : S.Yaw;
+	const double Path = Speed > 5.f ? YawOf(V) : NoseWay;
 	double Way = Path;
-	float Slope = Speed > 5.f ? (float)FMath::RadiansToDegrees(FMath::Atan2(V.Z, FMath::Max(V.Size2D(), 4.0))) : 0.f;
+	float Slope = Speed > 5.f ? (float)FMath::RadiansToDegrees(FMath::Atan2(V.Z, FMath::Max(V.Size2D(), 4.0))) : 0.f, Rises = 0.f;
 	if (Ahead)
 	{
-		const FVector To = Ahead.C - P;
+		const FVector To = bTilt ? CamQ.UnrotateVector(Ahead.C - P) : Ahead.C - P;
 		const double D = To.Size2D();
 		if (D > 3.0 && !S.bDead)
 		{
-			Way = Path + FMath::Clamp(FMath::FindDeltaAngleRadians(Path, YawOf(To)), -0.6, 0.6) * 0.42 + FMath::Clamp(FMath::FindDeltaAngleRadians(Path, S.Yaw), -0.6, 0.6) * 0.22;
-			Slope = FMath::Lerp(Slope, (float)FMath::RadiansToDegrees(FMath::Atan2(To.Z + 0.3, D)), S.bGround ? 0.62f : 0.5f);
+			Way = Path + FMath::Clamp(FMath::FindDeltaAngleRadians(Path, YawOf(To)), -0.6, 0.6) * 0.42 + FMath::Clamp(FMath::FindDeltaAngleRadians(Path, NoseWay), -0.6, 0.6) * 0.22;
+			const float Up = (float)FMath::RadiansToDegrees(FMath::Atan2(To.Z + 0.3, D));
+			Slope = FMath::Lerp(Slope, Up, S.bGround ? 0.62f : 0.5f);
+			// a road that bends up in front of the eyes: the lens stays where it is above the ice, and only looks up
+			if (bOver) { Rises = FMath::Clamp(Up, -10.f, 50.f); Slope = FMath::Clamp(Slope * 0.12f, -6.f, 4.f); }
 		}
 	}
 	const float Want = (float)FMath::RadiansToDegrees(Way), Low = -9.5f + FMath::Clamp(Slope, -42.f, 34.f) * 0.82f;
@@ -481,7 +621,14 @@ void ABellyStage::Camera(float Dt)
 		CamYaw = FRotator::NormalizeAxis(CamYaw + Tip::Turn(CamYaw, Want) * Follow(4.5f + Speed * 0.07f, Dt));
 		CamPitch += (Low - CamPitch) * Follow(5.5f, Dt);
 	}
-	else CamYaw = FRotator::NormalizeAxis(CamYaw + Dt * 14.f);
+	else
+	{
+		CamYaw = FRotator::NormalizeAxis(CamYaw + Dt * 14.f);
+		// whoever falls off the world is looked after
+		if (S.Death == EBellyDeath::Fell) CamPitch += (-66.f - CamPitch) * Follow(4.5f, Dt);
+		// and whoever hops out of the lava has an audience
+		if (S.Death == EBellyDeath::Lava) CamPitch += (-11.f - CamPitch) * Follow(9.f, Dt);
+	}
 	// ---- a look around, as long as somebody wants it
 	LookIdle = Keys.Look.IsNearlyZero(0.01) ? LookIdle + Dt : 0.f;
 	if (TestLook != FVector2D::ZeroVector) { LookYaw = (float)TestLook.X; LookPitch = (float)TestLook.Y; LookIdle = 0.f; }
@@ -491,42 +638,58 @@ void ABellyStage::Camera(float Dt)
 	else if (LookIdle > 0.7f) { const float K = Follow(FMath::Min(1.f, LookIdle - 0.7f) * (1.f + Speed * 0.12f), Dt); LookYaw -= LookYaw * K; LookPitch -= LookPitch * K; }
 
 	// ---- from where
-	const FVector Goal = P + FVector(0, 0, 0.62);
+	const bool bHot = S.bDead && S.Death == EBellyDeath::Lava;
+	const FVector Goal = P + Top * (bOver ? 0.70 : 0.62) + FVector(0, 0, bHot ? FMath::Max(0.0, HotHop(FlatT)) * 0.55 : 0.0);
 	if (bFreshCam) { Focus = Goal; CamBack = 3.9f; Fov = T->Fov * 0.86f; CamRoll = 0.f; }
 	else
 	{
-		Focus.X = Goal.X;
-		Focus.Y = Goal.Y;
 		// hops are felt, not suffered
-		Focus.Z += (Goal.Z - Focus.Z) * Follow(S.bGround ? 22.f : 11.f + Speed * 0.12f, Dt);
+		const double Late = FVector::DotProduct(Goal - Focus, Top);
+		Focus = Goal - Top * (Late * (1.0 - Follow(S.bGround ? (bTilt ? 40.f : 22.f) : 11.f + Speed * 0.12f, Dt)));
 	}
 	CamBack += ((3.75f + FMath::Min(Speed, 80.f) * 0.010f + (S.bFart ? 0.75f : 0.f)) - CamBack) * Follow(S.bFart ? 5.f : 2.5f, Dt);
 	const FRotator R(FMath::Clamp(CamPitch + LookPitch, -70.f, 40.f), CamYaw + LookYaw + (Keys.bBehind ? 180.f : 0.f), 0);
-	FVector Eye = Focus - R.Vector() * CamBack;
+	const FVector Look1 = bTilt ? CamQ.RotateVector(R.Vector()) : R.Vector();
+	FVector Eye = Focus - Look1 * CamBack;
 	// never inside the ice, and never on the wrong side of a barrier
 	if (!S.bDead)
 	{
 		FBellySpot Road;
-		BellySim::Find(*L, Eye, nullptr, &Road);
-		if (Road && Road.H > -3.0 && Road.H < 8.0)
+		BellySim::Find(*L, Eye, nullptr, &Road, nullptr, nullptr, &S.Way);
+		if (Road && Road.H > -3.0 && Road.H < 8.0 && FVector::DotProduct(Road.N, Top) > 0.3)
 		{
 			const double Over = FMath::Abs(Road.U) - (Road.Half - 0.35);
 			if (Over > 0.0 && Over < 6.0 && (Road.U > 0.0 ? Road.RailR : Road.RailL) > 0.02f) Eye -= Road.R * (Road.U > 0.0 ? Over : -Over);
 		}
 	}
 	// feet that wave out of a drift are looked at from above
-	else if (S.Death == EBellyDeath::Snow) Eye.Z = FMath::Max(Eye.Z, P.Z + 1.7);
+	else if (S.Death == EBellyDeath::Snow || S.Death == EBellyDeath::Loop) Eye.Z = FMath::Max(Eye.Z, P.Z + 1.7);
+	else if (bHot) Eye.Z = FMath::Max(Eye.Z, P.Z + 1.3);
 	{
 		FVector Hit = FVector::ZeroVector, N = FVector::UpVector;
-		if (BellySim::Below(*L, Eye + FVector(0, 0, 2.5), 3.4, Hit, N)) Eye.Z = FMath::Max(Eye.Z, Hit.Z + 0.55);
+		if (bTilt)
+		{
+			FBellySpot Ice1;
+			BellySim::Find(*L, Eye + Top * 1.4, &Ice1, nullptr, nullptr, nullptr, &S.Way);
+			if (Ice1 && Ice1.H < 2.0 && FVector::DotProduct(Ice1.N, Top) > 0.2) Eye += Ice1.N * (2.0 - Ice1.H);
+		}
+		else if (BellySim::Below(*L, Eye + FVector(0, 0, 2.5), 3.4, Hit, N)) Eye.Z = FMath::Max(Eye.Z, Hit.Z + 0.55);
 	}
-	Eye.Z = FMath::Max(Eye.Z, 1.2);
+	if (L->Wet()) Eye.Z = FMath::Max(Eye.Z, 1.2);
 	EyeAt = Eye * Cm;
-	EyeRot = (Focus + R.Vector() * 2.0 - Eye).Rotation();
+	EyeRot = (bTilt ? CamQ.UnrotateVector(Focus + Look1 * 2.0 - Eye) : Focus + Look1 * 2.0 - Eye).Rotation();
+	{
+		// up to where the road goes, but whoever is on it stays in the picture
+		const FVector Me1 = EyeRot.UnrotateVector(bTilt ? CamQ.UnrotateVector(P - Eye) : P - Eye);
+		const float Below1 = (float)FMath::RadiansToDegrees(FMath::Atan2(-Me1.Z, FMath::Max(Me1.X, 0.1))), HalfV = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)) * 0.5625f));
+		CamAim += ((bOver ? FMath::Clamp(Rises * 0.38f, -5.f, FMath::Max(0.f, HalfV * 0.66f - Below1)) : 0.f) - CamAim) * Follow(bFreshCam ? 1000.f : 7.f, Dt);
+	}
+	EyeRot.Pitch += CamAim;
 	// ---- it leans into corners, and with the track
-	const float Lean = FMath::Clamp((float)(S.YawV * Speed) * 0.16f, -4.5f, 4.5f) - FMath::Clamp((float)FVector::DotProduct(S.N, FRotationMatrix(FRotator(0, CamYaw, 0)).GetUnitAxis(EAxis::Y)) * -14.f, -6.f, 6.f);
+	const float Lean = FMath::Clamp((float)(S.YawV * Speed) * 0.16f, -4.5f, 4.5f) - FMath::Clamp((float)FVector::DotProduct(bTilt ? CamQ.UnrotateVector(S.N) : S.N, FRotationMatrix(FRotator(0, CamYaw, 0)).GetUnitAxis(EAxis::Y)) * -14.f, -6.f, 6.f);
 	CamRoll += ((S.bDead ? 0.f : Lean) - CamRoll) * Follow(4.f, Dt);
 	EyeRot.Roll = CamRoll * Calm;
+	if (bTilt) EyeRot = (CamQ * EyeRot.Quaternion()).Rotator();
 	const float Fast = Smooth(Speed, 30.f, 86.f);
 	const float WantFov = FMath::Clamp(T->Fov * 0.86f + FMath::Min(Speed, 90.f) * 0.40f + (S.bFart ? 9.f : 0.f) + Kick * 6.f * Calm, 60.f, 128.f);
 	Fov += (WantFov - Fov) * Follow(S.bFart || Kick > 0.f ? 7.f : 3.5f, Dt);
@@ -570,10 +733,15 @@ void ABellyStage::Around(float Dt)
 	In.Aurora = L->Aurora;
 	In.Meteors = L->Meteors;
 	In.Heat = L->Heat;
-	In.Wind = FVector(160, 90, 0) * (1.f + L->Storm * 3.f);
+	In.World = (int32)L->World;
+	In.Cave = L->World == EBellyWorld::Cave ? 1.f : 0.f;
+	In.Wind = L->World == EBellyWorld::Moon ? FVector::ZeroVector : L->World == EBellyWorld::Deep ? FVector(22, 12, 0) : L->World == EBellyWorld::Cave ? FVector(30, 18, 0) : FVector(160, 90, 0) * (1.f + L->Storm * 3.f);
 	const double Wave = tip::waveHeight(EyeAt.X / Cm, EyeAt.Y / Cm, SeaClock, 1.0) * Cm;
-	In.Depth = (float)(Wave - EyeAt.Z);
+	// below zero there is water only where there is a sea
+	In.Depth = L->Wet() || L->World == EBellyWorld::Deep ? (float)(Wave - EyeAt.Z) : -1000.f;
+	Sea->World = In.World;
 	Sky->Step(In, Dt);
+	ShowWorld(Dt);
 	FTipAirIn Q;
 	Q.Eye = EyeAt;
 	Q.Look = EyeRot;
@@ -584,6 +752,7 @@ void ABellyStage::Around(float Dt)
 	Q.Heat = L->Heat;
 	Q.Clock = SeaClock;
 	Q.bUnder = In.Depth > 0.f;
+	Q.World = In.World;
 	Q.Sky = Sky;
 	static const bool bStill = FParse::Param(FCommandLine::Get(), TEXT("norush"));          // for tests: without anything that rushes past
 	if (Rush > 0.01f && Speed > 3.f && !bStill)

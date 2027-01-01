@@ -2,6 +2,7 @@
 //
 //   BellyStage.cpp       who comes and goes, the flow of a game, keys, the race itself, friends far away
 //   BellyStageBuild.cpp  makes the world of a level
+//   BellyStageWorld.cpp  what only the five crazy places have
 //   BellyStageView.cpp   shows what the rules say: bodies, things that move, the camera, the sky, the noise
 #pragma once
 
@@ -71,7 +72,7 @@ struct FBellyRacer
 	double Yaw = 0.0, Way = 0.0;
 	float Slip = 0.f, Steer = 0.f;
 	uint8 Flags = 0;                                                    // 1 ground, 2 beans, 4 dead, 32 on the edge of the belly
-	FQuat Frame = FQuat::Identity;
+	FQuat Frame = FQuat::Identity, Q = FQuat::Identity;                 // Q: from a flat world to where it is, turned only on roads that turn over
 	float DustT = 0.f, SmellT = 0.f, SparkT = 0.f, EdgeT = 0.f, Talk = 0.f, LeadWas = 0.f;
 	FBellyTrail Trail;
 	// ---- a rival
@@ -80,6 +81,11 @@ struct FBellyRacer
 	// ---- a friend
 	uint8 Tick = 0;
 	float Silence = 0.f;
+	double Along = -1.0;                                                // on a circuit that turns over: where on the lap it said it was, or below zero
+	FVector2D Off = FVector2D::ZeroVector;                              // metres to the right of the middle there, and above the ice
+	FVector Flow = FVector::ZeroVector;                                 // how fast: along the road, to the right, up
+	double On = -1.0;                                                   // and where it is drawn, while it follows such a road
+	FVector2D Beside = FVector2D::ZeroVector;
 };
 
 /** One line of the board */
@@ -114,8 +120,9 @@ public:
 	void Shout(const FString& Text, const FLinearColor& C, float Big = 1.f);
 	void Tone(FName Name, float Volume = 1.f, float Pitch = 1.f);
 	bool Project(const FVector& P, FVector2f& Share, float& Metres) const;
-	/** All ten in a row, for points */
-	void StartGrand();
+	/** The first ten in a row, for points, or the five for experts */
+	void StartGrand(bool bFar = false);
+	const TCHAR* GrandName() const { return GrandFrom > 1 ? TEXT("Bad Idea Tour") : TEXT("Grand Slide"); }
 	void NextGrand();
 
 	EBellyPage Page = EBellyPage::Title, Before = EBellyPage::Title;
@@ -170,7 +177,8 @@ public:
 	TArray<FHome> Home;                    // the board at the end, offline
 	// ---- the Grand Slide
 	bool bGrand = false;
-	int32 GrandAt = 0;                     // races done
+	int32 GrandAt = 0;                     // races done ...
+	int32 GrandFrom = 1, GrandMost = 10;   // ... of so many, and which circuit was the first
 	int32 GrandPoints[BellyRivals::Count + 1] = {};                     // 0 is you
 	int32 GrandPlace() const;
 
@@ -236,6 +244,8 @@ private:
 	void Rumble(float Strong, float Weak, float Seconds);
 	void Slide(float Dt);
 	void Hear(const TArray<FBellyNote>& Notes);
+	/** Somebody has come down in something very hot */
+	void Burn(const FVector& At, float K);
 	void HearOther(FBellyRacer& R, const TArray<FBellyNote>& Notes);
 	void Rank();
 	void Watch(float Dt);
@@ -244,7 +254,8 @@ private:
 	void Online(float Dt);
 
 	// ---- the picture
-	void ShowBody(ATipPenguin* B, FQuat& Frame, const FVector& P, const FVector& V, const FVector& N, double Yaw, float Slip, float Steer, uint8 Flags, float Dt, bool bSnap);
+	/** Q: the flat world in which Yaw is measured, see FBellyState::Q */
+	void ShowBody(ATipPenguin* B, FQuat& Frame, const FQuat& Q, const FVector& P, const FVector& V, const FVector& N, double Yaw, float Slip, float Steer, uint8 Flags, float Dt, bool bSnap);
 	void ShowMe(float Dt);
 	void ShowOthers(float Dt);
 	void ShowParts(float Dt);
@@ -252,6 +263,10 @@ private:
 	// ---- BellyStageNight.cpp
 	void BuildNight();
 	void ShowNight(float Dt);
+	// ---- BellyStageWorld.cpp
+	void BuildWorld();
+	void BuildModel(const FBellyLevel::FMark& M);
+	void ShowWorld(float Dt);
 	void Rocket(const FVector& From, float High, float Long = 0.f);        // Long: seconds until it is up there, 0: as long as it takes
 	/** The point of the lap at this metre */
 	const FBellyRibbon::FPoint& PointAt(double Way) const;
@@ -260,7 +275,8 @@ private:
 	void Party(float Dt);
 	/** 0 broad day .. 1 as dark as it gets */
 	float Dark() const;
-	void Smell(const FVector& P, const FVector& V, double Yaw, float& T, float Dt, float K);
+	/** Beak: where it points, Up: away from the ice */
+	void Smell(const FVector& P, const FVector& V, const FVector& Beak, const FVector& Up, float& T, float Dt, float K);
 	// ---- BellyStageTrail.cpp
 	void BuildTrails();
 	void BuildBends();                     // BellyStagePace.cpp
@@ -271,7 +287,7 @@ private:
 	/** On the edge of the belly, for so many seconds: a fan of ice, and sparks that change their colour */
 	void Drifting(const FVector& P, const FVector& V, const FVector& N, float Slip, float Long, float& T, float Dt, float K = 1.f);
 	// ---- BellyStageTune.cpp
-	enum ELoop : int32 { LoopSlide = 1, LoopSea, LoopWind, LoopRush, LoopStorm, LoopScrape, LoopCrowd, LoopFart, LoopSnow, LoopGlide, LoopCarve, LoopJet, LoopNight, LoopOther = 20 };
+	enum ELoop : int32 { LoopSlide = 1, LoopSea, LoopWind, LoopRush, LoopStorm, LoopScrape, LoopCrowd, LoopFart, LoopSnow, LoopGlide, LoopCarve, LoopJet, LoopNight, LoopPlace, LoopDeep, LoopOther = 20 };
 	struct FPost { double Way = 0.0; FVector At = FVector::ZeroVector; float Size = 5.f; };
 	TArray<FPost> Posts;                   // what stands next to the lap, in this order
 	TArray<FVector2D> Halls;               // from where to where one is inside of something
@@ -281,9 +297,13 @@ private:
 	bool bLastPart = false;                // the music has noticed that it is getting serious
 	void BuildPosts();
 	void Listen(float Dt, bool bUnder);
+	void Ambient(float Dt, bool bShow, bool bQuiet);
+	float OddT = 3.f;                      // seconds until the place makes itself heard again
 	void Tune(float Dt);
 	void Camera(float Dt);
 	void Television(float Dt);
+	/** Whether anything that was built stands between two places, metres */
+	bool Hides(const FVector& A, const FVector& B);
 	void Around(float Dt);
 
 	UPROPERTY(Transient) TObjectPtr<ATipSky> Sky;
@@ -321,6 +341,14 @@ private:
 	struct FShell { FVector P, V; float T = 0.f, G = 14.f; int32 Kind = 0; };
 	TArray<FShell> Shells;                 // on their way up
 	TArray<FBellyMast> Masts;
+	struct FBeam { TObjectPtr<UProceduralMeshComponent> Mesh; TObjectPtr<UMaterialInstanceDynamic> Mat; FVector At = FVector::ZeroVector; double R = 1.0, Long = 1.0; };
+	TArray<FBeam> Beams;                   // of light
+	struct FVent { FVector At = FVector::ZeroVector; float Size = 3.f, Next = 3.f, Burst = 0.f; };
+	TArray<FVent> Vents;                   // something comes out of them
+	/** Somebody who lives there and goes round and round */
+	struct FSwimmer { TObjectPtr<UTipModel> Model; TObjectPtr<UInstancedStaticMeshComponent> Many; FVector At = FVector::ZeroVector, Shift = FVector::ZeroVector; double R = 80.0, Speed = 7.0, Phase = 0.0, Bob = 4.0, Long = 10.0; float Scale = 1.f; int32 Kind = 0; };
+	TArray<FSwimmer> Swimmers;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CurtainMat;
 	float RocketT = 4.f, SmokeT = 0.f;
 	float PartyT = -1.f, PartyK = 0.f;     // since when somebody is celebrated, and how much
 	int32 PartyPaper = 0, PartyFire = 0;
@@ -334,7 +362,8 @@ private:
 	TArray<FFan> Fans;
 	FBellyGhost OwnRun, NewRun;
 	FBellyState Was;                       // one step earlier, to draw what lies between
-	FQuat Frame_ = FQuat::Identity;
+	FQuat Frame_ = FQuat::Identity, CamQ = FQuat::Identity;             // CamQ: the flat world of the camera, a moment behind that of the penguin
+	FVector Beak = FVector::ForwardVector;                              // where one points, as it is drawn
 	int32 Loaded = 0, BuildIn = 0, Seed = 1;
 	EBellyMode BuildMode = EBellyMode::Show;
 	float Countdown = 0.f, Pressed = -1.f, NoseYaw = 0.f, FlatT = 0.f;
@@ -348,6 +377,11 @@ private:
 	FVector Focus = FVector::ZeroVector;
 	bool bFreshCam = true, bFreshBody = true;
 	int32 Shot = -1, Star = 0;
-	float ShotT = 0.f, ShotLong = 0.f;
+	float ShotT = 0.f, ShotLong = 0.f, BlindT = 0.f;
+	float LookT = 0.f;                                                  // until the camera behind the menus looks again whether it sees anything
+	struct FStump { FVector C; double R, H; };
+	TArray<FStump> Stumps;                                              // trees, rocks, columns, as that camera knows them: round and upright
+	bool bStumps = false;
 	FVector ShotAt = FVector::ZeroVector;
+	float ShotWide = 0.f, CamAim = 0.f;
 };

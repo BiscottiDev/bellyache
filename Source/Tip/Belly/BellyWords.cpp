@@ -17,14 +17,26 @@ namespace
 	FString Named(TConstArrayView<const TCHAR*> From, const FString& Who) { return Pick(From).Replace(TEXT("%s"), *Who); }
 }
 
-FString BellyWords::Died(EBellyDeath How, int32 Deaths, double Share, int32 SameSpot)
+FString BellyWords::Died(EBellyDeath How, EBellyWorld Where, int32 Deaths, double Share, int32 SameSpot)
 {
 	if (Share > 0.93 && FMath::FRand() < 0.75f)
 		return Pick({ TEXT("You could see the finish line. It saw you too. It looked away."), TEXT("So close. History will not remember this."), TEXT("The penguins at the finish have put the cake back in the fridge."), TEXT("That was nearly a story with a happy ending.") });
 	if (SameSpot >= 4 && FMath::FRand() < 0.6f)
 		return Pick({ TEXT("We are thinking of naming this corner after you."), TEXT("Have you tried not doing that?"), TEXT("You and this corner should see other people."), TEXT("Bold strategy: exactly the same thing again."), TEXT("The ice here has started to recognise your belly."), TEXT("At this point it is a tradition.") });
+	// not everything on the ground is snow
+	if (How == EBellyDeath::Snow && (Where != EBellyWorld::Cave || FMath::FRand() < 0.5f)) switch (Where)
+	{
+	case EBellyWorld::Cave: return Pick({ TEXT("An iceberg has been hit by a penguin. For once."), TEXT("Nobody has ever sunk an iceberg from inside. Keep trying."), TEXT("You are now an exhibit. Please do not touch the penguin."), TEXT("The mammoth has moved up a little for you.") });
+	case EBellyWorld::Fire: return Pick({ TEXT("Head first into the ash. Well done. Extra well done."), TEXT("Medium rare."), TEXT("You will make a lovely fossil."), TEXT("The track was the part that was not on fire."), TEXT("Smells like chicken. Close enough."), TEXT("The volcano has seen better offerings.") });
+	case EBellyWorld::Deep: return Pick({ TEXT("Head first into the sand. The feet are waving. The fish are waving back."), TEXT("You have found the bottom of the sea. It was not lost."), TEXT("A starfish has given you one star."), TEXT("Twenty thousand leagues under the road."), TEXT("The track was the part without seaweed."), TEXT("A crab has already moved in.") });
+	case EBellyWorld::Moon: return Pick({ TEXT("One small step for a penguin. One giant splat."), TEXT("Houston has stopped answering."), TEXT("A new crater. They will name it after you."), TEXT("In space nobody can hear you flop."), TEXT("A sixth of the gravity. Six times the shame."), TEXT("The flag fell over. Out of pity.") });
+	default: break;
+	}
 	switch (How)
 	{
+	case EBellyDeath::Lava: return Pick({ TEXT("That was not a hot tub."), TEXT("The floor was lava. It said so on the map."), TEXT("Crispy. With a hint of beans."), TEXT("Your belly has reached its operating temperature."), TEXT("You are now the warmest penguin in history."), TEXT("The ice was the cold part. Easy to confuse.") });
+	case EBellyDeath::Fell: return Pick({ TEXT("It is going to rain penguin somewhere."), TEXT("There was exactly one thing up here to stay on."), TEXT("Penguins cannot fly. Thank you for checking again."), TEXT("The clouds look softer than they are. There is nothing in them."), TEXT("You have left the circuit through the bottom."), TEXT("Still falling. We will send a postcard."), TEXT("A very long short cut."), TEXT("The barrier was in your heart all along. It did not help.") });
+	case EBellyDeath::Loop: return Pick({ TEXT("Gravity has filed a complaint."), TEXT("A loop needs speed. You brought hope."), TEXT("You were upside down. Then you were down."), TEXT("Halfway round is not round."), TEXT("The ceiling did everything it could."), TEXT("What goes around did not come around.") });
 	case EBellyDeath::Squashed: return Pick({ TEXT("Flat is also a shape."), TEXT("You are now a rug."), TEXT("Ancient civilisations warned us about this.") });
 	case EBellyDeath::Eaten: return Pick({ TEXT("Rated five stars by a local orca."), TEXT("You were delicious."), TEXT("Nature is beautiful. Mostly from farther away."), TEXT("He says you taste of regret and beans.") });
 	case EBellyDeath::Snow: return Pick({ TEXT("Head first into the snow. The feet are waving."), TEXT("The track was the shiny part."), TEXT("You had one track."), TEXT("Congratulations, you are a snowman."), TEXT("The forest has asked you to knock next time."), TEXT("A brave new route. It has no route."), TEXT("Penguins cannot fly. Thank you for checking."), TEXT("Gravity: still undefeated."), TEXT("The snow says it was here first."), TEXT("That jump was sponsored by poor judgement.") });
@@ -81,8 +93,8 @@ FString BellyWords::Chain(int32 N)
 
 FString BellyWords::Rank(int32 Points, int32 Deaths)
 {
-	static const TCHAR* const Names[] = { TEXT("Wet Pebble"), TEXT("Apprentice Slipper"), TEXT("Certified Wobbler"), TEXT("Junior Flopper"), TEXT("Belly Engineer"), TEXT("Senior Slider"), TEXT("Doctor of Bellies"), TEXT("Minister of Slide"), TEXT("Gravity's Favourite"), TEXT("The Belly") };
-	static const int32 At[] = { 0, 3, 8, 14, 22, 31, 41, 52, 64, UBellySave::MostPoints };
+	static const TCHAR* const Names[] = { TEXT("Wet Pebble"), TEXT("Apprentice Slipper"), TEXT("Certified Wobbler"), TEXT("Junior Flopper"), TEXT("Belly Engineer"), TEXT("Senior Slider"), TEXT("Doctor of Bellies"), TEXT("Minister of Slide"), TEXT("Gravity's Favourite"), TEXT("Gravity's Lawyer"), TEXT("The Belly") };
+	static const int32 At[] = { 0, 3, 8, 14, 22, 31, 41, 52, 64, 86, UBellySave::MostPoints };
 	int32 i = 0;
 	while (i + 1 < (int32)UE_ARRAY_COUNT(At) && Points >= At[i + 1]) ++i;
 	return Names[i];

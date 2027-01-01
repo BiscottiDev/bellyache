@@ -1,0 +1,29 @@
+The Earth above Bellyache
+=========================
+
+On circuit 14, the Moon, one sees the Earth. It is made from three pictures (Art\race\earth.ps1 does it).
+
+Land and sea
+  "Land shallow topo", The Blue Marble
+  Reto Stoeckli / NASA Goddard Space Flight Center, and the teams named on the page
+  Public domain
+  https://visibleearth.nasa.gov/view.php?id=57752
+  https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg
+
+The lights of the cities
+  "Earth's City Lights"
+  Data: Marc Imhoff / NASA GSFC, Christopher Elvidge / NOAA NGDC. Image: Craig Mayhew and Robert Simmon / NASA GSFC
+  Public domain
+  https://visibleearth.nasa.gov/view.php?id=55167
+  https://commons.wikimedia.org/wiki/File:Earth%27s_City_Lights_by_DMSP,_1994-1995_(large).jpg
+
+The clouds
+  "2k earth clouds", Solar System Scope, https://www.solarsystemscope.com/textures/
+  Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+  https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_2k_earth_clouds.jpg
+  Changed: made smaller. Only the brightness is used, as the opacity of the clouds.
+  Solar System Scope has nothing to do with this game and does not endorse it.
+
+NASA does not endorse this game either.
+
+Looked up in December 2026 and January 2027.

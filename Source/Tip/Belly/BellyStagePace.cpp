@@ -20,7 +20,7 @@ void ABellyStage::BuildBends()
 	if (N < 60 || A.Num() < N) return;
 	const double Ds = L->Lap / N;
 	const auto Id = [N](int32 i) { return ((i % N) + N) % N; };
-	const auto Yaw = [&](int32 i) { const FVector& F = P[Id(i)].F; return FMath::Atan2(F.Y, F.X); };
+	const auto Yaw = [&](int32 i) { return P[Id(i)].Head(); };
 	const int32 R = FMath::Max(1, FMath::RoundToInt32(7.0 / Ds)), Rest = FMath::Max(1, FMath::RoundToInt32(18.0 / Ds));
 	TArray<double> K;
 	for (int32 i = 0; i < N; ++i) K.Add(FMath::FindDeltaAngleRadians(Yaw(i - R), Yaw(i + R)) / (2.0 * R * Ds));

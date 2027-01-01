@@ -21,6 +21,16 @@ jungle -3.2 140 Joyful Jungle
 jungle_last -3.5 155 Joyful Jungle
 darkness -2.2 165 Darkness Road
 darkness_last -3.4 180 Darkness Road
+cavern -1.6 100 Strange Factory
+cavern_last -2.8 200 Strange Factory
+magma -3.0 180 Heat Battle
+magma_last -2.4 165 Heat Boss Battle
+abyss -4.8 140 Ocean Trance
+abyss_last -2.6 150 Trance Boss Battle
+orbit -2.6 130 Space Battle
+orbit_last -2.7 175 Space Boss Battle
+aurora -4.3 140 Sky Trance
+aurora_last -3.0 140 Trance Battle
 grid -1.8 120 Start Grid
 final_lap -1.6 120 Final Lap
 best_first -2.1 132 Race Finish Best

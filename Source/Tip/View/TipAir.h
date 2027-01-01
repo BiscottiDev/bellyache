@@ -27,6 +27,8 @@ struct FTipAirIn
 	/** That point, 0..1 across the picture */
 	FVector2f RushAt = FVector2f(0.5f, 0.5f);
 	bool bUnder = false;
+	/** As FTipSkyIn::World */
+	int32 World = 0;
 	const ATipBerg* Berg = nullptr;
 	const ATipSky* Sky = nullptr;
 };

@@ -184,7 +184,7 @@ void ABellyStage::ShowRings(const FVector& P, bool bFly, bool bNow)
 	if (Rings->IsVisible() != bSee) Rings->SetVisibility(bSee);
 	if (!bSee) return;
 	FVector Hit = P - S.N * FBellyState::Radius, N = S.N;
-	if (bFly && !(BellySim::Below(*L, P, 9.0, Hit, N) && N.Z > 0.6)) { Hit = P - FVector(0, 0, 1.0); N = FVector::UpVector; }
+	if (bFly && !(BellySim::Below(*L, P, 9.0, Hit, N) && FVector::DotProduct(N, S.Up()) > 0.6)) { N = S.Up(); Hit = P - N; }
 	Rings->SetWorldLocationAndRotation((Hit + N * 0.05) * Cm, FQuat::FindBetweenNormals(FVector::UpVector, N));
 	const bool bTime = bNow || Fall <= BellySim::WindowEarly;
 	const float Near = bNow ? 1.f : Smooth(Fall, 0.55f, 0.03f), Gone = bNow ? 1.f - S.Ground / BellySim::WindowLate : 0.30f + 0.70f * Smooth(Fall, 1.1f, 0.25f);

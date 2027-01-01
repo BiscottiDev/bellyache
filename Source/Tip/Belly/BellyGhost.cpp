@@ -87,15 +87,19 @@ namespace
 
 const BellyRivals::FWho& BellyRivals::Who(int32 i) { return Rivals[FMath::Clamp(i, 0, Count - 1)]; }
 
-FBellySkill BellyRivals::Skill(int32 i, int32 Hard)
+FBellySkill BellyRivals::Skill(int32 i, int32 Hard, bool bPro)
 {
 	const FWho& W = Who(i);
 	// slowest and fastest of each mood. Measured against fingers on a keyboard (BellyBot): on the first evening somebody beats the
-	// slower half of the first mood, after some practice all of it and the slower half of the second
+	// slower half of the first mood, after some practice all of it and the slower half of the second. The second row is for the last
+	// five circuits: whoever gets there has beaten all of these. In the last mood the first of them goes through corners as hard as
+	// the quickest person so far
 	struct FRange { float Pace, Shaky, Hops, Beans; };
-	static const FRange Low[Moods] = { { 0.55f, 0.135f, 0.00f, 0.00f }, { 0.73f, 0.098f, 0.22f, 0.12f }, { 0.88f, 0.054f, 0.74f, 0.50f } };
-	static const FRange Top[Moods] = { { 0.77f, 0.090f, 0.28f, 0.20f }, { 0.91f, 0.050f, 0.72f, 0.55f }, { 1.00f, 0.012f, 1.00f, 1.00f } };
-	const FRange &A = Low[FMath::Clamp(Hard, 0, Moods - 1)], &B = Top[FMath::Clamp(Hard, 0, Moods - 1)];
+	static const FRange Low[2][Moods] = { { { 0.55f, 0.135f, 0.00f, 0.00f }, { 0.73f, 0.098f, 0.22f, 0.12f }, { 0.88f, 0.054f, 0.74f, 0.50f } },
+		{ { 0.55f, 0.135f, 0.00f, 0.00f }, { 0.80f, 0.076f, 0.48f, 0.32f }, { 0.96f, 0.032f, 0.90f, 0.80f } } };
+	static const FRange Top[2][Moods] = { { { 0.77f, 0.090f, 0.28f, 0.20f }, { 0.91f, 0.050f, 0.72f, 0.55f }, { 1.00f, 0.012f, 1.00f, 1.00f } },
+		{ { 0.77f, 0.090f, 0.28f, 0.20f }, { 0.97f, 0.028f, 0.90f, 0.82f }, { 1.12f, 0.010f, 1.00f, 1.00f } } };
+	const FRange &A = Low[bPro][FMath::Clamp(Hard, 0, Moods - 1)], &B = Top[bPro][FMath::Clamp(Hard, 0, Moods - 1)];
 	FBellySkill S;
 	S.Name = W.Name;
 	S.Hat = W.Hat;
@@ -104,7 +108,7 @@ FBellySkill BellyRivals::Skill(int32 i, int32 Hard)
 	S.Shaky = FMath::Lerp(A.Shaky, B.Shaky, W.Talent);
 	S.Hops = FMath::Lerp(A.Hops, B.Hops, W.Talent);
 	S.Beans = FMath::Lerp(A.Beans, B.Beans, W.Beans);
-	S.Nerve = W.Nerve * (Hard == 0 ? 0.25f : Hard == 1 ? 0.7f : 1.f);
+	S.Nerve = FMath::Min(1.f, W.Nerve * (Hard == 0 ? 0.25f : Hard == 1 ? 0.7f : bPro ? 1.6f : 1.f));
 	return S;
 }
 

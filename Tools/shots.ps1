@@ -4,6 +4,7 @@
 #   Tools\shots.ps1 tour -Level 6 -At 900:600,2400:675:12:40     at metre 900 at 600 (0 sunrise, 225 noon, 450 sunset, 675 midnight of 900), at 2400 looking 12 up and 40 to the right; c2/1500 is metre 1500 on the second short cut
 #   Tools\shots.ps1 play -Level 1,2,3     whole races, driven by a pilot      [-Rivals 0..2, 3 nobody] [-Pilot 0 the best, 1 used to it, 2 first evening, 4 drifts through everything]
 #   Tools\shots.ps1 speed -Level 10       how long a picture takes, in real time, half a minute
+#   Tools\shots.ps1 show -Level 11        the race behind the menus, as it is filmed there
 #   Tools\shots.ps1 death -Level 2 | clock -Level 1 | grand | net     [-Slot x: with a save file of its own]
 #   Tools\shots.ps1 keys                  presses every key and button there is
 #   Tools\shots.ps1 mix -Level 1,7        start, last lap and finish in real time; what could be heard goes into Saved\Shots\mix_<level>.wav, the loudspeakers stay silent

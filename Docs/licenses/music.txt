@@ -19,6 +19,15 @@ Menus                    Racing Game Menu       https://opengameart.org/content/
  8 Suzukold              Blossom Mountain       https://opengameart.org/content/blossom-mountainremake
  9 Spa-Frozenchamps      Joyful Jungle          https://opengameart.org/content/joyful-jungle
 10 The Nuerbergring      Darkness Road          https://opengameart.org/content/darkness-roadremake
+11 Interglacios          Strange Factory        https://opengameart.org/content/strange-factory
+12 Mount Panoramagma     Heat Battle            https://opengameart.org/content/heat-battle
+   its last lap          Heat Boss Battle       https://opengameart.org/content/heat-boss-battle
+13 Road Atlantis         Ocean Trance           https://opengameart.org/content/ocean-trance
+   its last lap          Trance Boss Battle     https://opengameart.org/content/trance-boss-battle
+14 Moonza                Space Battle           https://opengameart.org/content/space-battle
+   its last lap          Space Boss Battle      https://opengameart.org/content/space-boss-battle
+15 The Auroradrome       Sky Trance             https://opengameart.org/content/sky-trance
+   its last lap          Trance Battle          https://opengameart.org/content/trance-battle
 Grid, last lap, finish   Racing Game Finish     https://opengameart.org/content/racing-game-finish-jingle
 
-Looked up in December 2026.
+Looked up in December 2026 and January 2027.

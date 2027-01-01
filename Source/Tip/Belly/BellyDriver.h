@@ -17,6 +17,11 @@ struct FBellyLine
 	/** A way over a cut begins on the lap, long before it, and ends on it, long after: that many points */
 	static constexpr int32 Before = 150, After = 125;
 	TArray<TArray<FAt>> On;                // for the lap every point of it, for a cut every point of the way over it
+	/** Only where some of the lap turns over: the middle of it, rolled out flat, and how far one has come after a whole lap */
+	TArray<FVector2D> Flat;
+	FVector2D Whole = FVector2D::ZeroVector;
+	/** A place of the lap in that flat world: metres along, metres to the right */
+	FVector2D Rolled(const FBellyLevel& L, double Way, double Side) const;
 	/** Grip: how much of what the ice can give it counts on. First: the ribbon to begin with, if those before it are known */
 	void Make(const FBellyLevel& L, double Grip = 0.93, int32 First = 0);
 };
@@ -80,6 +85,10 @@ private:
 	FPlace Go(const FBellyLevel& L, FPlace From, double Metres) const;
 	const FBellyRibbon::FPoint& Point(const FBellyLevel& L, const FPlace& P) const;
 	FBellyLine::FAt Look(const FBellyLevel& L, const FBellyLine& Line, const FPlace& P) const;
+	/** From where somebody is to a place farther on: as the crow flies, and rolled out flat where the road turns over */
+	FVector Toward(const FBellyLevel& L, const FBellyLine& Line, const FBellyState& S, const FPlace& P, const FBellyLine::FAt& To) const;
+	/** Is there a loop or something like it so many metres ahead, or before that? */
+	bool Turns(const FBellyLevel& L, const FPlace& From, double Metres) const;
 	/** Would a jump from here end well? Extra: speed that comes on top */
 	bool Fine(const FBellyLevel& L, const FBellyLine& Line, const FBellyState& S, double Extra, bool bHop, double* Took = nullptr) const;
 };

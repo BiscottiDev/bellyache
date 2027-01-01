@@ -15,7 +15,7 @@
 //! out Op float Opacity
 #include "common.hlsl"
 #include "flakes.hlsl"
-// Kind: x what (0 snow 1 embers 2 petals 3 fireflies 4 glitter 5 far snow), y how strong, z from how near on (m), w share of the cards; Cam.a the clock
+// Kind: x what (0 snow 1 embers 2 petals 3 fireflies 4 glitter 5 far snow 6 bubbles 7 ash), y how strong, z from how near on (m), w share of the cards; Cam.a the clock
 float4 R = float4(KA, ZW);
 float3 P = WSDemote(WP) * 0.01, rel = P - Cam.xyz;
 float far = length(rel), r = length(Q), a = Fl.Fade(rel, Box.xyz, Kind.z) * Kind.y, t = Cam.a;
@@ -32,7 +32,22 @@ float3 V = rel / max(far, 1e-3), sun = SunCol.rgb * 2.3, sky = AmbSky.rgb * 1.25
 float toSun = pow(saturate(dot(V, SunDir.xyz)), 8.0);
 Op = 0.0;
 if (r > 1.0 || a <= 0.002) return 0.0;
-if (kind == 0 || kind == 5)
+if (kind == 6)
+{
+	// a bubble: a thin rim, and in it a small window with the sky
+	float rim = smoothstep(0.60, 0.93, r) * smoothstep(1.0, 0.93, r), hl = smoothstep(0.24, 0.10, length(Q - float2(-0.36, 0.42))) + 0.35 * smoothstep(0.30, 0.12, length(Q - float2(0.34, -0.40)));
+	c = (sky * 1.5 + sun * 0.5) * (rim * 0.55 + hl * 0.9 + 0.03) * a;
+	Op = a * (0.04 + 0.12 * rim);
+}
+else if (kind == 7)
+{
+	// burnt paper, as thin as nothing. Some of it still glows at the edge
+	float edge = 1.0 - 0.30 * sin(atan2(Q.y, Q.x) * (2.0 + floor(R.x * 4.0)) + R.y * 40.0);
+	a *= smoothstep(edge, edge * 0.55, r) * 0.85;
+	c = float3(0.10, 0.092, 0.090) * (sky * 1.3 + sun * 0.5 + 0.02) * a + float3(1.0, 0.20, 0.02) * a * step(0.86, R.z) * smoothstep(0.35, 0.8, r) * (0.6 + 0.4 * sin(t * 5.0 + R.y * 30.0));
+	Op = a;
+}
+else if (kind == 0 || kind == 5)
 {
 	// a clump of crystals: uneven at the edge, brighter where the sun shines through
 	float edge = 1.0 - 0.16 * sin(atan2(Q.y, Q.x) * (3.0 + floor(R.x * 4.0)) + R.y * 40.0);
@@ -82,11 +97,11 @@ return c;
 //! param Light texture /Engine/EngineResources/DefaultVolumeTexture.DefaultVolumeTexture volume
 //! global Berg
 #include "flakes.hlsl"
-// Drift: metres the air has travelled, a: how much they sway. Vel: how they move past the eye (m/s)
+// Drift: metres the air has travelled, a: how much they sway. Vel: how they move past the eye (m/s), a: the height below which there are none
 float4 R = float4(KA, ZW);
 float3 rel = Fl.Place(R, Drift.xyz, Box, Cam.xyz, Cam.a, Drift.a), P = Cam.xyz + rel;
 float far = max(length(rel), 1e-3), show = Fl.Fade(rel, Box.xyz, Kind.z);
-if (frac(R.x * 7.13 + R.w * 3.71 + R.y * 1.37) > Kind.w || P.z < -0.05) show = 0.0;
+if (frac(R.x * 7.13 + R.w * 3.71 + R.y * 1.37) > Kind.w || P.z < Vel.a - 0.05) show = 0.0;
 if (Berg.a > 0.5)
 {
 	float3 U = (P * 100.0 - Berg.xyz) / float3(6400.0, 6400.0, 11200.0);

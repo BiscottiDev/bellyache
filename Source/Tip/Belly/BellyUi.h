@@ -28,6 +28,7 @@ public:
 	void Construct(const FArguments& A);
 	void Step(float Dt);
 	bool Typing() const { return Field != 0; }
+	void Choose(int32 Level) { Chosen = Level; }
 
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1920, 1080); }
 	virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -89,9 +90,13 @@ private:
 	FString* FieldText = nullptr;
 	int32 FieldMax = 0;
 	int32 Chosen = 1;
+	int32 WasOf[2] = { 1, 11 };            // the last one chosen among the ten, and among the five for experts
 	struct FNoted { FString Name; TArray<FVector2f> Shape; float Speed = 0.f, Away = 0.f; };
 	FNoted Noted;                          // the corner the co-driver speaks about, also while the words fade
 	float HintTop = 0.f;                   // the upper edge of the hint that is on the screen: whoever speaks stays above it
+	FString Spoken;                        // the line that is on the screen, how long it has been, and whether it stands beside the map
+	float SpokenT = 0.f, AsideT = 0.f;
+	bool bAside = false;
 	TMap<int32, FBellyMap> Maps;
 	FString Joining, NameNow;
 	bool bNameRead = false, bWindowNew = false;

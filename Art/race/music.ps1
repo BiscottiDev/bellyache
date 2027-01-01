@@ -1,6 +1,6 @@
 # Brings the music into the game: fetches it, measures how loud it is and writes Content\Data\music.txt.   Art\race\music.ps1
 # All of it is by MintoDog, from https://opengameart.org/users/mintodog , and in the public domain (CC0).
-# Every circuit has a piece and a faster one for the last lap. The files are used as they come, each one loops exactly.
+# Every circuit has a piece and a wilder one for the last lap. The files are used as they come, each one loops exactly.
 param([string]$From = '')                      # a folder where the files are already, named like here
 $root = Split-Path (Split-Path $PSScriptRoot)
 $out = "$root\Content\Data\music"
@@ -31,6 +31,17 @@ $all = @(
 	@('jungle_last', 'joyful_jungle_climax_bpm155_0.ogg', 155, 'Joyful Jungle'),
 	@('darkness', 'darkness_road_remake_bpm165_0.ogg', 165, 'Darkness Road'),
 	@('darkness_last', 'darkness_road_climax_remake_bpm180_0.ogg', 180, 'Darkness Road'),
+	# the five for experts: what waits at the end is mostly a boss
+	@('cavern', 'strange_factory_bpm100_0.ogg', 100, 'Strange Factory'),
+	@('cavern_last', 'strange_factory_climax_bpm200_0.ogg', 200, 'Strange Factory'),
+	@('magma', 'heat_battle_bpm180_0.ogg', 180, 'Heat Battle'),
+	@('magma_last', 'heat_boss_battle_bpm165_0.ogg', 165, 'Heat Boss Battle'),
+	@('abyss', 'ocean_trance_bpm140_0.ogg', 140, 'Ocean Trance'),
+	@('abyss_last', 'trance_boss_battle_bpm150_0.ogg', 150, 'Trance Boss Battle'),
+	@('orbit', 'space_battle_bpm130_0.ogg', 130, 'Space Battle'),
+	@('orbit_last', 'space_boss_battle_bpm175_0.ogg', 175, 'Space Boss Battle'),
+	@('aurora', 'sky_trance_bpm140_0.ogg', 140, 'Sky Trance'),
+	@('aurora_last', 'trance_battle_bpm140_0.ogg', 140, 'Trance Battle'),
 	# these seven come in one archive
 	@('grid', 'zip:Start Grid (Jingle).ogg', 120, 'Start Grid'),
 	@('final_lap', 'zip:Final Lap (Jingle).ogg', 120, 'Final Lap'),

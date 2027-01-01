@@ -39,170 +39,269 @@
 0|6|1|1|ad:27
 1|6|1|1|ad:28
 2|6|1|1|ad:29
-3|6|1|1|fan:0
-4|6|1|1|fan:1
-5|6|1|1|fan:2
-6|6|1|1|fan:3
-7|6|1|1|fan:4
-0|7|1|1|fan:5
-1|7|1|1|fan:6
-2|7|1|1|fan:7
-3|7|1|1|fan:8
-4|7|1|1|fan:9
-5|7|1|1|fan:10
-6|7|1|1|fan:11
-7|7|1|1|fan:12
-0|8|1|1|fan:13
-1|8|1|1|fan:14
-2|8|1|1|fan:15
-3|8|1|1|fan:16
-4|8|1|1|fan:17
-5|8|1|1|place:Tin Opener Chicane
-6|8|1|1|place:Big Can
-7|8|1|1|place:The Brine
-0|9|1|1|place:Small Can
-1|9|1|1|place:Paddle Hill
-2|9|1|1|place:Fluids
-3|9|1|1|place:Graham Chill Bend
-4|9|1|1|place:Sweatys
-5|9|1|1|place:Pilchard Straight
-6|9|1|1|place:West Freeze
-7|9|1|1|place:Shiver Curve
-0|10|1|1|place:Stir Me Not
-1|10|1|1|place:Last Fish Before Motorway
-2|10|1|1|place:Flabby
-3|10|1|1|place:Chillage
-4|10|1|1|place:Wet Wellington Straight
-5|10|1|1|place:Bricklands
-6|10|1|1|place:Cops
-7|10|1|1|place:Maggots and Buckets
-0|11|1|1|place:Hangover Straight
-1|11|1|1|place:Stowaway
-2|11|1|1|place:Club Seal
-3|11|1|1|place:Antarctic Hairpin
-4|11|1|1|place:Regret
-5|11|1|1|place:More Regret
-6|11|1|1|place:Seal Beach
-7|11|1|1|place:The Corkscrewed
-0|12|1|1|place:Rainy Curve
-1|12|1|1|place:Popsicle
-2|12|1|1|place:Sunburn
-3|12|1|1|place:Nordic Curve
-4|12|1|1|place:Moss
-5|12|1|1|place:Parabellyka
-6|12|1|1|place:Spits-Careful
-7|12|1|1|place:Seal Arena
-0|13|1|1|place:Socks Corner
-1|13|1|1|place:Fishodrome
-2|13|1|1|place:Flop Bridge
-3|13|1|1|place:The Esses
-4|13|1|1|place:Tartare Rouge
-5|13|1|1|place:Les Sardinières
-6|13|1|1|place:Moule-sanne
-7|13|1|1|place:Indianapples
-0|14|1|1|place:Carnage
-1|14|1|1|place:Brioche Curves
-2|14|1|1|place:Fjord Chicane
-3|14|1|1|place:Sainte-Flotte
-4|14|1|1|place:Beau Riv-froid
-5|14|1|1|place:Casi-no
-6|14|1|1|place:Mira-brrr
-7|14|1|1|place:Grand Igloo Hairpin
-0|15|1|1|place:Portion
-1|15|1|1|place:Tunnel of Toots
-2|15|1|1|place:Nouvelle Chicken
-3|15|1|1|place:Tabasco
-4|15|1|1|place:Swimming Pool (Frozen)
-5|15|1|1|place:La Rascasse
-6|15|1|1|place:Worst Curve
-7|15|1|1|place:Wasabi Esses
-0|16|1|1|place:Downflop
-1|16|1|1|place:Deg-Never
-2|16|1|1|place:Hairpin, No Hair
-3|16|1|1|place:Soup Spoon
-4|16|1|1|place:130 Brrr
-5|16|1|1|place:Onigiri Triangle
-6|16|1|1|place:La Sauce
-7|16|1|1|place:Eau Froide
-0|17|1|1|place:Raidillion
-1|17|1|1|place:Camel Straight
-2|17|1|1|place:Les Bombes
-3|17|1|1|place:Mal de Mer
-4|17|1|1|place:Brussels Sprout
-5|17|1|1|place:Double Gauche, No Money
-6|17|1|1|place:Lasagnes
-7|17|1|1|place:Starve-a-lot
-0|18|1|1|place:Blanchi-moan
-1|18|1|1|place:Bus Stop, No Bus
-2|18|1|1|place:Tear Garden
-3|18|1|1|place:Hohenfreeze
-4|18|1|1|place:Hatzenback
-5|18|1|1|place:Hoch-Eichen-Ouch
-6|18|1|1|place:Fluffplatz
-7|18|1|1|place:Sweaty Cross
-0|19|1|1|place:Brrremberg
-1|19|1|1|place:The Fishröhre
-2|19|1|1|place:Adenauer Frost
-3|19|1|1|place:Fallenhard
-4|19|1|1|place:Wehr-Slippen
-5|19|1|1|place:Bratscheid
-6|19|1|1|place:Icebergwerk
-7|19|1|1|place:Kettlechen
-0|20|1|1|place:Steep Stretch
-1|20|1|1|place:The Carousseal
-2|20|1|1|place:Hohe Ouch
-3|20|1|1|place:Slippermann
-4|20|1|1|place:Brrrünnchen
-5|20|1|1|place:Eiskurve. Finally.
-6|20|1|1|place:Flopsgarten
-7|20|1|1|place:Swallowtail
-0|21|1|1|place:Gallows Head
-1|21|1|1|place:Tootinger Höhe
-2|21|1|1|cut:The Tin Opener
-3|21|1|1|cut:The Scarf
-4|21|1|1|cut:Gate 13
-5|21|1|1|cut:The Service Road
-6|21|1|1|cut:The Bottle
-7|21|1|1|cut:The Cork
-0|22|1|1|cut:The Woodcutter
-1|22|1|1|cut:Grandmother's House
-2|22|1|1|cut:The Baguette
-3|22|1|1|cut:The Pit Stop
-4|22|1|1|cut:The Balcony
-5|22|1|1|cut:Yacht Hopping
-6|22|1|1|cut:The Chopstick
-7|22|1|1|cut:The Other Chopstick
-0|23|1|1|cut:The Waffle
-1|23|1|1|cut:Missed the Bus
-2|23|1|1|cut:Hatzenshortcut
-3|23|1|1|cut:The Fox Hole
-4|23|1|1|cut:Over the Village
-5|23|1|1|cut:The Garden Fence
-6|23|1|1|cut:The Swallow Dive
-7|23|1|1|kmh:60
-0|24|1|1|kmh:70
-1|24|1|1|kmh:80
-2|24|1|1|kmh:90
-3|24|1|1|kmh:100
-4|24|1|1|kmh:110
-5|24|1|1|kmh:120
-6|24|1|1|kmh:130
-7|24|1|1|kmh:140
-0|25|1|1|kmh:150
-1|25|1|1|kmh:160
-2|25|1|1|kmh:170
-3|25|1|1|kmh:180
-4|25|1|1|kmh:190
-5|25|1|1|kmh:200
-6|25|1|1|kmh:210
-7|25|1|1|kmh:220
-0|26|1|1|kmh:230
-1|26|1|1|kmh:240
-2|26|1|1|kmh:250
-3|26|1|1|kmh:260
-4|26|1|1|kmh:270
-5|26|1|1|kmh:280
-6|26|1|1|kmh:290
-7|26|1|1|kmh:300
-0|27|1|1|kmh:310
-1|27|1|1|kmh:320
+3|6|1|1|local:1:0
+4|6|1|1|local:1:1
+5|6|1|1|local:1:2
+6|6|1|1|local:1:3
+7|6|1|1|local:1:4
+0|7|1|1|local:1:5
+1|7|1|1|local:2:0
+2|7|1|1|local:2:1
+3|7|1|1|local:2:2
+4|7|1|1|local:2:3
+5|7|1|1|local:2:4
+6|7|1|1|local:2:5
+7|7|1|1|local:3:0
+0|8|1|1|local:3:1
+1|8|1|1|local:3:2
+2|8|1|1|local:3:3
+3|8|1|1|local:3:4
+4|8|1|1|local:3:5
+5|8|1|1|local:4:0
+6|8|1|1|local:4:1
+7|8|1|1|local:4:2
+0|9|1|1|local:4:3
+1|9|1|1|local:4:4
+2|9|1|1|local:4:5
+3|9|1|1|local:5:0
+4|9|1|1|local:5:1
+5|9|1|1|local:5:2
+6|9|1|1|local:5:3
+7|9|1|1|local:5:4
+0|10|1|1|fan:0
+1|10|1|1|fan:1
+2|10|1|1|fan:2
+3|10|1|1|fan:3
+4|10|1|1|fan:4
+5|10|1|1|fan:5
+6|10|1|1|fan:6
+7|10|1|1|fan:7
+0|11|1|1|fan:8
+1|11|1|1|fan:9
+2|11|1|1|fan:10
+3|11|1|1|fan:11
+4|11|1|1|fan:12
+5|11|1|1|fan:13
+6|11|1|1|fan:14
+7|11|1|1|fan:15
+0|12|1|1|fan:16
+1|12|1|1|fan:17
+2|12|1|1|place:Tin Opener Chicane
+3|12|1|1|place:Big Can
+4|12|1|1|place:The Brine
+5|12|1|1|place:Small Can
+6|12|1|1|place:Paddle Hill
+7|12|1|1|place:Fluids
+0|13|1|1|place:Graham Chill Bend
+1|13|1|1|place:Sweatys
+2|13|1|1|place:Pilchard Straight
+3|13|1|1|place:West Freeze
+4|13|1|1|place:Shiver Curve
+5|13|1|1|place:Stir Me Not
+6|13|1|1|place:Last Fish Before Motorway
+7|13|1|1|place:Flabby
+0|14|1|1|place:Chillage
+1|14|1|1|place:Wet Wellington Straight
+2|14|1|1|place:Bricklands
+3|14|1|1|place:Cops
+4|14|1|1|place:Maggots and Buckets
+5|14|1|1|place:Hangover Straight
+6|14|1|1|place:Stowaway
+7|14|1|1|place:Club Seal
+0|15|1|1|place:Antarctic Hairpin
+1|15|1|1|place:Regret
+2|15|1|1|place:More Regret
+3|15|1|1|place:Seal Beach
+4|15|1|1|place:The Corkscrewed
+5|15|1|1|place:Rainy Curve
+6|15|1|1|place:Popsicle
+7|15|1|1|place:Sunburn
+0|16|1|1|place:Nordic Curve
+1|16|1|1|place:Moss
+2|16|1|1|place:Parabellyka
+3|16|1|1|place:Spits-Careful
+4|16|1|1|place:Seal Arena
+5|16|1|1|place:Socks Corner
+6|16|1|1|place:Fishodrome
+7|16|1|1|place:Flop Bridge
+0|17|1|1|place:The Esses
+1|17|1|1|place:Tartare Rouge
+2|17|1|1|place:Les Sardinières
+3|17|1|1|place:Moule-sanne
+4|17|1|1|place:Indianapples
+5|17|1|1|place:Carnage
+6|17|1|1|place:Brioche Curves
+7|17|1|1|place:Fjord Chicane
+0|18|1|1|place:Sainte-Flotte
+1|18|1|1|place:Beau Riv-froid
+2|18|1|1|place:Casi-no
+3|18|1|1|place:Mira-brrr
+4|18|1|1|place:Grand Igloo Hairpin
+5|18|1|1|place:Portion
+6|18|1|1|place:Tunnel of Toots
+7|18|1|1|place:Nouvelle Chicken
+0|19|1|1|place:Tabasco
+1|19|1|1|place:Swimming Pool (Frozen)
+2|19|1|1|place:La Rascasse
+3|19|1|1|place:Worst Curve
+4|19|1|1|place:Wasabi Esses
+5|19|1|1|place:Downflop
+6|19|1|1|place:Deg-Never
+7|19|1|1|place:Hairpin, No Hair
+0|20|1|1|place:Soup Spoon
+1|20|1|1|place:130 Brrr
+2|20|1|1|place:Onigiri Triangle
+3|20|1|1|place:La Sauce
+4|20|1|1|place:Eau Froide
+5|20|1|1|place:Raidillion
+6|20|1|1|place:Camel Straight
+7|20|1|1|place:Les Bombes
+0|21|1|1|place:Mal de Mer
+1|21|1|1|place:Brussels Sprout
+2|21|1|1|place:Double Gauche, No Money
+3|21|1|1|place:Lasagnes
+4|21|1|1|place:Starve-a-lot
+5|21|1|1|place:Blanchi-moan
+6|21|1|1|place:Bus Stop, No Bus
+7|21|1|1|place:Tear Garden
+0|22|1|1|place:Hohenfreeze
+1|22|1|1|place:Hatzenback
+2|22|1|1|place:Hoch-Eichen-Ouch
+3|22|1|1|place:Fluffplatz
+4|22|1|1|place:Sweaty Cross
+5|22|1|1|place:Brrremberg
+6|22|1|1|place:The Fishröhre
+7|22|1|1|place:Adenauer Frost
+0|23|1|1|place:Fallenhard
+1|23|1|1|place:Wehr-Slippen
+2|23|1|1|place:Bratscheid
+3|23|1|1|place:Icebergwerk
+4|23|1|1|place:Kettlechen
+5|23|1|1|place:Steep Stretch
+6|23|1|1|place:The Carousseal
+7|23|1|1|place:Hohe Ouch
+0|24|1|1|place:Slippermann
+1|24|1|1|place:Brrrünnchen
+2|24|1|1|place:Eiskurve. Finally.
+3|24|1|1|place:Flopsgarten
+4|24|1|1|place:Swallowtail
+5|24|1|1|place:Gallows Head
+6|24|1|1|place:Tootinger Höhe
+7|24|1|1|place:S do Sardine
+0|25|1|1|place:Curva do Cold
+1|25|1|1|place:Reta Frosta
+2|25|1|1|place:Descida do Frio
+3|25|1|1|place:Ferra-brr-dura
+4|25|1|1|place:Frozen Orange
+5|25|1|1|place:Pinguinhinho
+6|25|1|1|place:Bico de Penguin
+7|25|1|1|place:Mergulp
+0|26|1|1|place:Juncold
+1|26|1|1|place:Subida dos Blocks
+2|26|1|1|place:Arcticbancadas
+3|26|1|1|place:Hell Corner. Literally.
+4|26|1|1|place:Molten Straight
+5|26|1|1|place:Griffins Singe
+6|26|1|1|place:The Cooking
+7|26|1|1|place:Reheat Park
+0|27|1|1|place:Sulphur Park
+1|27|1|1|place:McFlammy Park
+2|27|1|1|place:Fryline
+3|27|1|1|place:The Ashes
+4|27|1|1|place:The Deep Fryer
+5|27|1|1|place:Burnt Elbow
+6|27|1|1|place:Hot Rod Straight
+7|27|1|1|place:The Cheese (Melted)
+0|28|1|1|place:Curry's Corner
+1|28|1|1|place:Squid Pro Quo
+2|28|1|1|place:Kelp Yourself
+3|28|1|1|place:The Eels
+4|28|1|1|place:Neptune's Knee
+5|28|1|1|place:The Blowhole
+6|28|1|1|place:Wall of Wet
+7|28|1|1|place:Doric Dip
+0|29|1|1|place:Mariana Flop
+1|29|1|1|place:Double Bubble
+2|29|1|1|place:Anchor Management
+3|29|1|1|place:Porpoise-Built Bend
+4|29|1|1|place:Last Gasp
+5|29|1|1|place:Variante del Crater
+6|29|1|1|place:Curva Gravity
+7|29|1|1|place:Curva Basalto
+0|30|1|1|place:One Small Step
+1|30|1|1|place:Variante della Rocket
+2|30|1|1|place:Lesmo Gravity
+3|30|1|1|place:Giant Leap
+4|30|1|1|place:Variante Asteroidi
+5|30|1|1|place:The Docking Manoeuvre
+6|30|1|1|place:Orbit
+7|30|1|1|place:Parabolica. Literally.
+0|31|1|1|place:First Regret
+1|31|1|1|place:Loop de Loop de Loop
+2|31|1|1|place:Hairpin of No Return
+3|31|1|1|place:The Plughole
+4|31|1|1|place:Corkscrew the Elder
+5|31|1|1|place:The Ribbons
+6|31|1|1|place:The Edge
+7|31|1|1|place:The Drop
+0|32|1|1|place:The Leap of Fish
+1|32|1|1|place:The Wall
+2|32|1|1|place:Dislocated Elbow
+3|32|1|1|place:Slalom of Sorrow
+4|32|1|1|place:Stairway to Aurora
+5|32|1|1|place:Home. Almost.
+6|32|1|1|cut:The Tin Opener
+7|32|1|1|cut:The Scarf
+0|33|1|1|cut:Gate 13
+1|33|1|1|cut:The Service Road
+2|33|1|1|cut:The Bottle
+3|33|1|1|cut:The Cork
+4|33|1|1|cut:The Woodcutter
+5|33|1|1|cut:Grandmother's House
+6|33|1|1|cut:The Baguette
+7|33|1|1|cut:The Pit Stop
+0|34|1|1|cut:The Balcony
+1|34|1|1|cut:Yacht Hopping
+2|34|1|1|cut:The Chopstick
+3|34|1|1|cut:The Other Chopstick
+4|34|1|1|cut:The Waffle
+5|34|1|1|cut:Missed the Bus
+6|34|1|1|cut:Hatzenshortcut
+7|34|1|1|cut:The Fox Hole
+0|35|1|1|cut:Over the Village
+1|35|1|1|cut:The Garden Fence
+2|35|1|1|cut:The Swallow Dive
+3|35|1|1|cut:The Crevasse
+4|35|1|1|cut:The Chimney
+5|35|1|1|cut:The Lava Tube
+6|35|1|1|cut:The Whale's Throat
+7|35|1|1|cut:The Drain
+0|36|1|1|cut:The Dark Side
+1|36|1|1|cut:Zero G Lane
+2|36|1|1|kmh:60
+3|36|1|1|kmh:70
+4|36|1|1|kmh:80
+5|36|1|1|kmh:90
+6|36|1|1|kmh:100
+7|36|1|1|kmh:110
+0|37|1|1|kmh:120
+1|37|1|1|kmh:130
+2|37|1|1|kmh:140
+3|37|1|1|kmh:150
+4|37|1|1|kmh:160
+5|37|1|1|kmh:170
+6|37|1|1|kmh:180
+7|37|1|1|kmh:190
+0|38|1|1|kmh:200
+1|38|1|1|kmh:210
+2|38|1|1|kmh:220
+3|38|1|1|kmh:230
+4|38|1|1|kmh:240
+5|38|1|1|kmh:250
+6|38|1|1|kmh:260
+7|38|1|1|kmh:270
+0|39|1|1|kmh:280
+1|39|1|1|kmh:290
+2|39|1|1|kmh:300
+3|39|1|1|kmh:310
+4|39|1|1|kmh:320

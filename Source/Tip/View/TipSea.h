@@ -28,6 +28,8 @@ public:
 	double Ring(const FVector& At) const;
 	/** Adds the veil of water in front of the camera */
 	void Lens(struct FMinimalViewInfo& Out) const;
+	/** As FTipSkyIn::World: what lies at height 0. Water, lava, or nothing at all */
+	int32 World = 0;
 
 private:
 	static constexpr int32 N = 384;
@@ -36,6 +38,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Mat;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Veil;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Lava;
+	int32 WorldWas = 0;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Rings;
 	double Near = 100.0;                          // how far the eye is above the water, metres
 	struct FDrop { float X, Y, R, S; };

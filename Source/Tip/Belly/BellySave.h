@@ -30,7 +30,7 @@ public:
 	UPROPERTY() int32 Version = 0;
 	UPROPERTY() TArray<FBellyLevelSave> Levels;
 	UPROPERTY() int32 Deaths = 0;
-	/** The Grand Slide, all ten in a row: the best place for each kind of rivals, 0 never finished */
+	/** The Grand Slide, ten in a row, and the Bad Idea Tour, the last five: the best place for each kind of rivals, 0 never finished */
 	UPROPERTY() TArray<int32> Cups;
 	UPROPERTY() int32 Rival = 0;           // whom to race: 0..2 how hard they are, 3 nobody but the clock
 	UPROPERTY() bool bOwnGhost = true;
@@ -41,7 +41,7 @@ public:
 	FBellyLevelSave& Of(int32 Level);
 	bool Open(int32 Level);
 	int32 Points() const;
-	static constexpr int32 MostPoints = 80;
+	static constexpr int32 MostPoints = 120;
 	static constexpr int32 Mercy = 25;     // so many deaths open the next level too
 
 	struct FHat { const TCHAR* Id; const TCHAR* Name; const TCHAR* Line; int32 Points, Was; };
