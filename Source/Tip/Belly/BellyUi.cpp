@@ -1123,6 +1123,7 @@ void SBellyRoot::Help(FTipCanvas& U)
 void SBellyRoot::Tags(FTipCanvas& U)
 {
 	const ABellyStage* S = Boss();
+	if (!S->Boss->Online()) return;                                    // friends have a name on the ice, the seven are in the list
 	struct FTag { const FBellyRacer* Of; FVector2f P; float Far; };
 	TArray<FTag, TInlineAllocator<8>> All;
 	for (const FBellyRacer& B : S->Others)
@@ -1228,14 +1229,6 @@ void SBellyRoot::Rhythm(FTipCanvas& U, float X, float Y)
 		const float Px1 = X + FMath::Clamp(S->BeatOff, -0.26f, 0.26f) * Px;
 		U.Veil(FMath::Clamp((0.9f - S->ChainT) / 0.3f, 0.f, 1.f));
 		U.Poly({ FVector2f(Px1, Y + 13.f), FVector2f(Px1 + 8.f, Y + 27.f), FVector2f(Px1 - 8.f, Y + 27.f) }, S->Beat.C);
-		U.Pop();
-	}
-	// ---- what it was
-	if (S->Beat.T < 0.85f && !S->Beat.Text.IsEmpty())
-	{
-		const float Come = FTipCanvas::Back(FMath::Clamp(S->Beat.T / 0.12f, 0.f, 1.f), 2.4f), Gone = FMath::Clamp((0.85f - S->Beat.T) / 0.3f, 0.f, 1.f);
-		U.Push(FVector2f(X, Y - 42.f), (0.5f + 0.5f * Come) * S->Beat.Big, 0.f, FVector2f(0.f, -10.f * S->Beat.T), Gone);
-		U.Text(S->Beat.Text, X, Y - 42.f, ETipFont::NumBold, 32.f, S->Beat.C, 1, 0.f, 3.f);
 		U.Pop();
 	}
 	// ---- the row
@@ -1407,7 +1400,7 @@ void SBellyRoot::Hud(FTipCanvas& U)
 		Circuit(U, Glass.In(12.f), L.Number, 3.2f, true);
 	}
 	Rhythm(U, Cx, H - 62.f);
-	if (S->Page == EBellyPage::Play) Pace(U, Cx, 158.f);
+	if (S->Page == EBellyPage::Play) Pace(U, W - 186.f, H - 346.f);
 	if (const UTipMusic* M = S->Music(); M && S->Mode == EBellyMode::Run && !S->bAgain && Q.Run < 9.0)
 		if (const UTipMusic::FPiece* Piece = M->Find(M->Now()))
 		{
@@ -1425,26 +1418,13 @@ void SBellyRoot::Hud(FTipCanvas& U)
 		}
 	Dial(U, W - 160.f, H - 156.f);
 	U.Pop();
-	// ---- the clock at an arch
-	if (S->SplitT < 2.8f && S->Mode != EBellyMode::Ready)
+	// ---- at an arch: how far ahead of yourself, beside the clock. Nothing comes up in the middle while somebody races
+	if (S->SplitT < 2.8f && S->bSplitGap && S->Mode != EBellyMode::Ready)
 	{
 		const float K = FMath::Min(FMath::Clamp(S->SplitT / 0.16f, 0.f, 1.f), FMath::Clamp((2.8f - S->SplitT) / 0.4f, 0.f, 1.f));
-		U.Push(FVector2f(Cx, 76.f), 1.f, 0.f, FVector2f(0.f, (1.f - K) * -40.f), K);
-		U.Box(FTipRect::Mid(Cx, 76.f, S->bSplitGap ? 360.f : 210.f, 58.f), Shade, 14.f);
-		U.Text(BellyWords::Time(S->SplitAt), S->bSplitGap ? Cx - 162.f : Cx, 76.f, ETipFont::NumBold, 34.f, White, S->bSplitGap ? 0 : 1);
-		if (S->bSplitGap) U.Text(BellyWords::Time(S->SplitGap, true), Cx + 162.f, 76.f, ETipFont::NumBold, 34.f, S->SplitGap <= 0.f ? Good : Bad, 2);
-		U.Pop();
+		U.Text(BellyWords::Time(S->SplitGap, true), Rx - U.Width(BellyWords::Time(Run), ETipFont::NumBold, 44.f) - 26.f, 96.f, ETipFont::NumBold, 30.f, Fade(S->SplitGap <= 0.f ? Good : Bad, K), 2, 0.f, 3.f);
 	}
-	else if (S->CornerT < 2.6f && !S->Corner.IsEmpty() && S->Mode == EBellyMode::Run)
-	{
-		const float K = FMath::Min(FMath::Clamp(S->CornerT / 0.2f, 0.f, 1.f), FMath::Clamp((2.6f - S->CornerT) / 0.4f, 0.f, 1.f));
-		const float Wide = U.Width(S->Corner, ETipFont::NumBold, 30.f) + 56.f;
-		U.Push(FVector2f(Cx, 70.f), 1.f, 0.f, FVector2f(0.f, (1.f - K) * -24.f), K);
-		U.Box(FTipRect::Mid(Cx, 70.f, Wide, 48.f), Shade, 12.f, Fade(Orange, 0.8f), 1.8f);
-		U.Text(S->Corner, Cx, 70.f, ETipFont::NumBold, 30.f, White, 1);
-		U.Pop();
-	}
-	// ---- large and short
+	// ---- when it is over: large and short
 	if (S->Pop.T < 1.35f)
 	{
 		const float Come = FTipCanvas::Back(FMath::Clamp(S->Pop.T / 0.16f, 0.f, 1.f), 2.f), Gone = FMath::Clamp((1.35f - S->Pop.T) / 0.35f, 0.f, 1.f), Py = H * 0.265f;
@@ -1452,13 +1432,13 @@ void SBellyRoot::Hud(FTipCanvas& U)
 		U.Text(S->Pop.Text, Cx, Py, ETipFont::NumBold, FMath::Min(74.f, 74.f * 0.72f * W / FMath::Max(1.f, S->Pop.Big * U.Width(S->Pop.Text, ETipFont::NumBold, 74.f))), S->Pop.C, 1, 0.f, 5.f);
 		U.Pop();
 	}
-	if (S->WrongT > 0.9f && FMath::Fmod(Clock, 0.7f) < 0.5f) { U.Glyph(TEXT("refresh"), Cx, H * 0.40f, 90.f, Bad, 0.f, 0.f, Rim, 4.f); U.Text(TEXT("WRONG WAY"), Cx, H * 0.40f + 84.f, ETipFont::NumBold, 54.f, Bad, 1, 0.f, 4.f); }
+	if (S->WrongT > 0.9f && FMath::Fmod(Clock, 0.7f) < 0.5f) { U.Glyph(TEXT("refresh"), Cx - 124.f, 60.f, 42.f, Bad, 0.f, 0.f, Rim, 3.f); U.Text(TEXT("WRONG WAY"), Cx + 18.f, 60.f, ETipFont::NumBold, 38.f, Bad, 1, 0.f, 3.f); }
 	Lights(U);
 	// ---- the first few times somebody explains it
 	const bool bNew = !UBellySave::Get()->Of(1).bDone && L.Number == 1;
 	int32 Tries = 0;
 	for (int32 i = 1; i <= BellyLevels::Count; ++i) Tries += UBellySave::Get()->Of(i).Tries;
-	if (S->Page == EBellyPage::Play && (S->Mode == EBellyMode::Ready || Q.Run < 9.0) && (bNew || Tries <= 3) && !Tumbles(L, Q, 15.0))
+	if (S->Page == EBellyPage::Play && (S->Mode == EBellyMode::Ready ? bNew || Tries <= 3 : bNew && Q.Run < 9.0) && !Tumbles(L, Q, 15.0))
 	{
 		const FString Keys = S->bPad ? TEXT("[padRT] paddle   [padLS] steer   [padLT] brake, or go round tighter   [padA] hop, and again on landing   [padX] beans") : TEXT("[W] paddle   [A] [D] steer   [S] brake, or go round tighter   [Space] hop, and again on landing   [Shift] beans");
 		const float Kw = U.Rich(Keys, 0.f, 0.f, ETipFont::TextMid, 20.f, White, 0, false);

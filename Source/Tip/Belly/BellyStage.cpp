@@ -124,14 +124,15 @@ void ABellyStage::Tone(FName Name, float Volume, float Pitch)
 
 void ABellyStage::Say(const FString& Text, float Seconds, bool bLoud)
 {
-	if (Text.IsEmpty()) return;
+	// whoever races wants to see the road: nobody says a word before it is over
+	if (Text.IsEmpty() || Mode == EBellyMode::Ready || Mode == EBellyMode::Run) return;
 	// nobody reads a queue: what is being said may finish, everything that waits is replaced
 	if (bLoud || (Lines.Num() && Lines[0].T > 1.2f)) Lines.Reset();
 	while (Lines.Num() > 1) Lines.Pop();
 	Lines.Add({ Text, 0.f, Seconds, bLoud });
 }
 
-void ABellyStage::Shout(const FString& Text, const FLinearColor& C, float Big) { if (!Text.IsEmpty()) Pop = { Text, 0.f, Big, C }; }
+void ABellyStage::Shout(const FString& Text, const FLinearColor& C, float Big) { if (!Text.IsEmpty() && Mode != EBellyMode::Ready && Mode != EBellyMode::Run) Pop = { Text, 0.f, Big, C }; }
 
 // ------------------------------------------------------------------------------------------------ the flow of a game
 

@@ -2279,7 +2279,7 @@ namespace
 		T.FishOver(0, 0.5f, 1.f, C);
 		T.Seal(1250, -2.6f);
 		T.Seal(2820, 2.6f);
-		T.Slider(TEXT("find_fridge"), 1870, 0.9f, 3.8f, 3.2f);
+		T.Slider(TEXT("find_fridge"), 1150, 0.9f, 3.8f, 3.2f);
 		T.Slider(TEXT("find_boombox"), 2930, 0.9f, 3.8f, 2.8f);
 		T.Place(330, TEXT("S do Sardine"));
 		T.Place(505, TEXT("Curva do Cold"));

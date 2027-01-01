@@ -45,7 +45,7 @@ The rings on the ice close where and when you will land. The bar at the bottom o
 - **Corners:** steer, and the belly follows, on the ice and nearly as well in the air. Most of them go flat out if you turn in early.
 - **For the tight ones hold the brake while you steer.** Now you lie on the edge of your belly and go round far tighter. Sparks fly:
   blue, then gold, then pink. Let go when you see the way out, and you *swish* out of the corner. The longer, the stronger.
-- **A sign** at the top of the picture announces the corners that need something: which way, how tight, how fast at most.
+- **A sign** above the speedometer announces the corners that need something: which way, how tight, how fast at most.
 - **Hills count.** Down is free speed, up takes it back.
 - **Beans** are for when it matters. A full tank burns for three seconds and takes more than a minute to come back. Tins on the ice
   and landings in time help.
